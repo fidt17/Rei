@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "Common/Time/TimeService.h"
 
 namespace rei::window
@@ -9,6 +11,7 @@ namespace rei::window
 
 namespace rei
 {
+    namespace physics { class PhysicsService; }
     namespace profiling { class ProfilingService; }
 
     namespace common::diagnostics
@@ -51,6 +54,9 @@ namespace rei
 
         void SetTime(const std::shared_ptr<time::TimeService>& value) { _time = value; }
         REI_API const time::TimeService& GetTime() const { return *_time; }
+
+        void SetPhysics(const std::shared_ptr<physics::PhysicsService>& value) { _physics = value; }
+        REI_API physics::PhysicsService& GetPhysics() const;
 
         void SetInternalWorld(const std::shared_ptr<ecs::World>& world) { _internalWorld = world; }
         REI_API std::shared_ptr<ecs::World> GetInternalWorld() const { return _internalWorld; }
@@ -100,9 +106,11 @@ namespace rei
         std::shared_ptr<common::diagnostics::DiagnosticsService> _diagnostics;
         std::shared_ptr<profiling::ProfilingService> _profiler;
         std::shared_ptr<render::Gizmos> _gizmos;
+        std::shared_ptr<physics::PhysicsService> _physics;
     };
 
     inline const time::TimeService& GetTime() { return Services::GetInstance()->GetTime(); }
+    inline physics::PhysicsService& GetPhysics() { return Services::GetInstance()->GetPhysics(); }
     inline internal::engine::Engine& GetEngine() { return Services::GetInstance()->GetEngine(); }
     inline std::shared_ptr<ecs::World> GetInternalWorld() { return Services::GetInstance()->GetInternalWorld(); }
     inline EntityManager& GetEntityManager() { return Services::GetInstance()->GetEntityManager(); }

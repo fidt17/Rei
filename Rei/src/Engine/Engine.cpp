@@ -30,10 +30,12 @@ namespace rei::internal::engine
         _editorEventsRelay(std::make_shared<api::EditorEventsRelay>()),
         _sceneSyncRelay(std::make_shared<api::SceneSyncRelay>()),
         _diagnostics(std::make_shared<common::diagnostics::DiagnosticsService>()),
-        _profiler(std::make_shared<profiling::ProfilingService>(mode))
+        _profiler(std::make_shared<profiling::ProfilingService>(mode)),
+        _physics(std::make_shared<physics::PhysicsService>())
     {
         Services::GetInstance()->SetEngine(this);
         Services::GetInstance()->SetTime(_time);
+        Services::GetInstance()->SetPhysics(_physics);
         Services::GetInstance()->SetAssetManager(_assetManager);
         Services::GetInstance()->SetInternalWorld(_internalWorld->GetWorld());
         Services::GetInstance()->SetEntityManager(_entityManager);
@@ -56,6 +58,7 @@ namespace rei::internal::engine
         _sceneManager.reset();
         _entityManager.reset();
         _internalWorld.reset();
+        _physics.reset();
         Services::GetInstance()->ReleaseEngineServices(this);
     }
 

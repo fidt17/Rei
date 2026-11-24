@@ -1,9 +1,17 @@
 #include "pch.h"
 #include "Services.h"
 
+#include "Modules/Physics/PhysicsService.h"
+
 namespace rei
 {
     Services* Services::_instance = nullptr;
+
+    physics::PhysicsService& Services::GetPhysics() const
+    {
+        REI_THROW_IF(_engine == nullptr || _physics == nullptr, "Physics service is unavailable")
+        return *_physics;
+    }
 
     void Services::ReleaseEngineServices(const internal::engine::Engine* engine)
     {
@@ -14,6 +22,7 @@ namespace rei
         _sceneManager.reset();
         _internalWorld.reset();
         _entityManager.reset();
+        _physics.reset();
         _editorEventsRelay.reset();
         _sceneSyncRelay.reset();
         _windowManager.reset();

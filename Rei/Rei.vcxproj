@@ -692,6 +692,11 @@
     <ClInclude Include="src\Modules\Input\Pointer\PointerCollisionListener.h" />
     <ClInclude Include="src\Modules\Input\Pointer\Colliders\SphereCollider.h" />
     <ClInclude Include="src\Modules\Input\Pointer\PointerCollisionSystem.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\BodyTransform.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\StaticBoxSettings.h" />
+    <ClInclude Include="src\Modules\Physics\PhysicsService.h" />
     <ClInclude Include="src\Modules\Render\Camera\AssignMainCameraSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\MainCameraTag.h" />
     <ClInclude Include="src\Modules\Render\Color\Color.h" />
@@ -887,6 +892,7 @@
     <ClCompile Include="src\Modules\Input\Input.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\Colliders\ModelCollider.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\Colliders\SphereCollider.cpp" />
+    <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\PointerCollisionSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Camera\AssignMainCameraSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Systems\DebugOverlayToggleSystem.cpp" />
