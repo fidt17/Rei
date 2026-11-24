@@ -3,8 +3,8 @@
 #include "support/InputTestFixture.h"
 #include "support/GeometryTestSupport.h"
 #include "Modules/Input/Pointer/PointerCollisionSystem.h"
-#include "Modules/Physics/PointerCollisionListener.h"
-#include "Modules/Physics/SphereCollider.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
 #include "Modules/Components/ActiveTag.h"
 #include "rei_behaviours/render/camera/Camera.h"
 

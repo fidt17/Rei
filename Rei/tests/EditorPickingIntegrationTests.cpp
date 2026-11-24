@@ -10,7 +10,7 @@
 #include "Modules/Editor/EditorPointerInteractionState.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
 #include "Modules/Input/Input.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include "Modules/Render/Mesh/VertexObjects/CubeVertexObject.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
 

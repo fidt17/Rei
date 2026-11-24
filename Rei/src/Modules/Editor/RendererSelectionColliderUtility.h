@@ -4,8 +4,8 @@
 #include "Modules/Editor/Components/EditorSelectionCollider.h"
 #include "Modules/Editor/Components/SelectableByPointerTag.h"
 #include "Modules/Editor/Components/SelectionByPointerBlockerTag.h"
-#include "Modules/Physics/ModelCollider.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/Colliders/ModelCollider.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 
 namespace rei::editor::renderer_selection
 {

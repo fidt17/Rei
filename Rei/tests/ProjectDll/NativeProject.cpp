@@ -4,7 +4,7 @@
 #include "support/NativeRenderPipelineFixture.h"
 #include "Modules/Editor/Components/SelectedTag.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include "NativeProjectJournal.h"
 #include "Modules/Editor/Actions/EntityMoveAction.h"
 #include "Modules/Editor/Actions/EntityScaleAction.h"

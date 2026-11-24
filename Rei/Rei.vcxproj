@@ -686,11 +686,11 @@
     <ClInclude Include="src\Modules\EntityManagement\EntityManager.h" />
     <ClInclude Include="src\Modules\Input\Input.h" />
     <ClInclude Include="src\Modules\Input\SimulatedInput.h" />
-    <ClInclude Include="src\Modules\Physics\Collider.h" />
-    <ClInclude Include="src\Modules\Physics\ColliderType.h" />
-    <ClInclude Include="src\Modules\Physics\ModelCollider.h" />
-    <ClInclude Include="src\Modules\Physics\PointerCollisionListener.h" />
-    <ClInclude Include="src\Modules\Physics\SphereCollider.h" />
+    <ClInclude Include="src\Modules\Input\Pointer\Colliders\Collider.h" />
+    <ClInclude Include="src\Modules\Input\Pointer\Colliders\ColliderType.h" />
+    <ClInclude Include="src\Modules\Input\Pointer\Colliders\ModelCollider.h" />
+    <ClInclude Include="src\Modules\Input\Pointer\PointerCollisionListener.h" />
+    <ClInclude Include="src\Modules\Input\Pointer\Colliders\SphereCollider.h" />
     <ClInclude Include="src\Modules\Input\Pointer\PointerCollisionSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\AssignMainCameraSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\MainCameraTag.h" />
@@ -885,8 +885,8 @@
     <ClCompile Include="src\Modules\Editor\TransformationControls\Systems\Update\UpdateTransformationControlsTargetsSystem.cpp"/>
     <ClCompile Include="src\Modules\EntityManagement\EntityManager.cpp" />
     <ClCompile Include="src\Modules\Input\Input.cpp" />
-    <ClCompile Include="src\Modules\Physics\ModelCollider.cpp" />
-    <ClCompile Include="src\Modules\Physics\SphereCollider.cpp" />
+    <ClCompile Include="src\Modules\Input\Pointer\Colliders\ModelCollider.cpp" />
+    <ClCompile Include="src\Modules\Input\Pointer\Colliders\SphereCollider.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\PointerCollisionSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Camera\AssignMainCameraSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Systems\DebugOverlayToggleSystem.cpp" />

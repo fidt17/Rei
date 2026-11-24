@@ -3,7 +3,7 @@
 #include "support/GeometryTestSupport.h"
 #include "support/NativeImageTestSupport.h"
 #include "Modules/Assets/Types/TextAsset.h"
-#include "Modules/Physics/ModelCollider.h"
+#include "Modules/Input/Pointer/Colliders/ModelCollider.h"
 #include "Modules/Render/Model/Model.h"
 #include "Modules/Resources/AssetBuilder.h"
 #include "Modules/Resources/Builders/FontBuilder.h"

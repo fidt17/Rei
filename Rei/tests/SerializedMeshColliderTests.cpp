@@ -2,7 +2,7 @@
 #include "support/AssetTestSupport.h"
 #include "support/GeometryTestSupport.h"
 #include "Modules/Assets/Registry/AssetRegistry.h"
-#include "Modules/Physics/ModelCollider.h"
+#include "Modules/Input/Pointer/Colliders/ModelCollider.h"
 #include "Modules/Render/Model/Model.h"
 #include <bit>
 

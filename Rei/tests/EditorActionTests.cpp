@@ -16,7 +16,7 @@
 #include "rei_behaviours/ui/Canvas.h"
 #include "rei_behaviours/render/camera/Camera.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include "Modules/Editor/EditorPointerInteractionState.h"
 #include "Modules/Editor/TransformationControls/Systems/Drag/HandleTransformationControlsMovementDragSystem.h"
 #include "Modules/Editor/TransformationControls/Systems/Drag/HandleTransformationControlsRectTransformDragSystem.h"

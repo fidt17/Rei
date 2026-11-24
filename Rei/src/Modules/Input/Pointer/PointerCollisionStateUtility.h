@@ -1,5 +1,5 @@
 #pragma once
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 
 namespace rei::input
 {

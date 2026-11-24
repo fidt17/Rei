@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "support/GeometryTestSupport.h"
-#include "Modules/Physics/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
 #include <array>
 
 using namespace rei::math;

@@ -1,5 +1,5 @@
 #pragma once
-#include "Modules/Physics/Collider.h"
+#include "Modules/Input/Pointer/Colliders/Collider.h"
 
 namespace rei::editor
 {

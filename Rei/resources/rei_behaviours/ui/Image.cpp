@@ -4,7 +4,7 @@
 
 #include "Engine/Engine.h"
 #include "Modules/Editor/Components/SelectableByPointerTag.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 
 namespace rei::ui
 {

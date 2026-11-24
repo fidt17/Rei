@@ -1,5 +1,5 @@
 #pragma once
-#include "Modules/Physics/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
 
 namespace rei::tests
 {

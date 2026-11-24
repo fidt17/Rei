@@ -13,7 +13,7 @@
 #include "Modules/Editor/Components/SelectedTag.h"
 #include "Modules/Editor/Components/SelectionByPointerBlockerTag.h"
 #include "Modules/Input/Input.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include "Modules/Render/UI/UIUtility.h"
 
 namespace rei::editor

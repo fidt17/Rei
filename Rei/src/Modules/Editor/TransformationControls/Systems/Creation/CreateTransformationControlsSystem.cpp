@@ -6,7 +6,7 @@
 #include "Modules/Editor/Components/SelectionByPointerBlockerTag.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
 #include "Modules/EntityManagement/EntityManager.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include "Modules/Render/Mesh/VertexObjects/ArrowVertexObject.h"
 #include "Modules/Render/Mesh/VertexObjects/CubeVertexObject.h"
 #include "Modules/Render/Mesh/VertexObjects/RingVertexObject.h"

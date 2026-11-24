@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "support/GeometryTestSupport.h"
-#include "Modules/Physics/SphereCollider.h"
-#include "Modules/Physics/ModelCollider.h"
+#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/ModelCollider.h"
 #include "Modules/Assets/Registry/AssetRegistry.h"
 
 using namespace rei::math;

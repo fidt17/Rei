@@ -391,7 +391,7 @@ public sealed class ViewportInputTests(ITestOutputHelper output)
     private const string PROBE_SOURCE = """
 #include "Startup/AppEntryPoint.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
-#include "Modules/Physics/PointerCollisionListener.h"
+#include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include <fstream>
 
 class TestApplication final : public rei::App
