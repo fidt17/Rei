@@ -58,6 +58,7 @@
     <ClCompile Include="tests\RendererPipelineTests.cpp" />
     <ClCompile Include="tests\SceneEngineLifecycleTests.cpp" />
     <ClCompile Include="tests\NativeHarnessCleanupTests.cpp" />
+    <ClCompile Include="tests\JoltPhysicsBackendTests.cpp" />
     <ClCompile Include="tests\JoltSmokeTests.cpp" />
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
@@ -888,12 +889,18 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.cpp" />
+    <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltConversions.h" />
     <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyTransform.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\StaticBoxSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsService.h" />
+    <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClCompile Include="src\Common\Time\TimeService.cpp"><Filter>src\Common\Time</Filter></ClCompile>
     <ClInclude Include="src\Common\Time\TimeService.h"><Filter>src\Common\Time</Filter></ClInclude>
     <ClCompile Include="tests\UiRenderTests.cpp" />

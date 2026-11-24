@@ -9,6 +9,7 @@ namespace rei::physics::internal
     {
         Success,
         InvalidHandle,
+        InvalidLayer,
         CapacityExceeded,
         BackendFailure
     };

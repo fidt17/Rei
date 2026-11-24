@@ -46,6 +46,6 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     set(definitions "$<FILTER:$<TARGET_PROPERTY:Jolt,INTERFACE_COMPILE_DEFINITIONS>,INCLUDE,^JPH_>")
     set(macros "$<LIST:TRANSFORM,${definitions},REPLACE,=, >")
     file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/$<CONFIG>/ReiJoltConfig.h"
-        CONTENT "#pragma once\n#define $<JOIN:${macros},\n#define >\n"
+        CONTENT "#pragma once\n#define $<JOIN:${macros},\n#define >\n$<$<CONFIG:Release>:#define JPH_NO_DEBUG\n>"
     )
 endif()

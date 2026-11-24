@@ -1,9 +1,12 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 
+#include "Modules/Physics/Backend/Jolt/JoltRegistration.h"
+
+#ifdef REI_USE_JOLT_CONFIG_HEADER
 #include "ReiJoltConfig.h"
+#endif
 #include <Jolt/Jolt.h>
-#include <Jolt/Core/Factory.h>
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
@@ -13,31 +16,10 @@
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/RegisterTypes.h>
 
-namespace
+TEST_CASE("Jolt simulates a sphere falling onto a static floor in successive worlds", "[native][jolt]")
 {
-    struct JoltRegistration
-    {
-        JoltRegistration()
-        {
-            JPH::RegisterDefaultAllocator();
-            JPH::Factory::sInstance = new JPH::Factory();
-            JPH::RegisterTypes();
-        }
-
-        ~JoltRegistration()
-        {
-            JPH::UnregisterTypes();
-            delete JPH::Factory::sInstance;
-            JPH::Factory::sInstance = nullptr;
-        }
-    };
-}
-
-TEST_CASE("Jolt simulates a sphere falling onto a static floor after repeated startup", "[native][jolt]")
-{
-    REQUIRE(JPH::VerifyJoltVersionID());
+    rei::physics::internal::InitializeJolt();
 
     constexpr JPH::ObjectLayer STATIC_LAYER = 0;
     constexpr JPH::ObjectLayer DYNAMIC_LAYER = 1;
@@ -48,9 +30,6 @@ TEST_CASE("Jolt simulates a sphere falling onto a static floor after repeated st
     for (i32 session = 0; session < 2; ++session)
     {
         CAPTURE(session);
-        REQUIRE(JPH::Factory::sInstance == nullptr);
-        JoltRegistration registration;
-
         JPH::BroadPhaseLayerInterfaceTable layers(2, 2);
         layers.MapObjectToBroadPhaseLayer(STATIC_LAYER, JPH::BroadPhaseLayer(0));
         layers.MapObjectToBroadPhaseLayer(DYNAMIC_LAYER, JPH::BroadPhaseLayer(1));
@@ -94,5 +73,4 @@ TEST_CASE("Jolt simulates a sphere falling onto a static floor after repeated st
         bodies.RemoveBody(floor);
         bodies.DestroyBody(floor);
     }
-    CHECK(JPH::Factory::sInstance == nullptr);
 }

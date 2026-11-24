@@ -1,0 +1,109 @@
+#include "pch.h"
+#include "JoltPhysicsBackend.h"
+
+#include <limits>
+#include <unordered_map>
+
+#include "JoltConversions.h"
+#include "JoltRegistration.h"
+#include "../IPhysicsBackend.h"
+
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
+#include <Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h>
+#include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/PhysicsSystem.h>
+
+namespace rei::physics::internal
+{
+    namespace
+    {
+        class JoltPhysicsBackend final : public IPhysicsBackend
+        {
+            static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
+
+        public:
+            explicit JoltPhysicsBackend(const PhysicsSettings& settings) :
+                _objectLayerCount(settings.ObjectLayerCount),
+                _broadPhaseLayers(_objectLayerCount, BROAD_PHASE_LAYER_COUNT),
+                _layerPairs(_objectLayerCount),
+                _broadPhaseFilter(_broadPhaseLayers, BROAD_PHASE_LAYER_COUNT, _layerPairs, _objectLayerCount)
+            {
+                // The table maps every object layer to broad-phase layer 0 by default.
+                _world.Init(settings.MaxBodies, 0, settings.MaxBodies, settings.MaxBodies,
+                    _broadPhaseLayers, _broadPhaseFilter, _layerPairs);
+            }
+
+            BodyOperationStatus AddStaticBox(const BodyHandle body, const StaticBoxSettings& box) override
+            {
+                if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
+                if (box.Layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
+                const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
+                if (!inserted) return BodyOperationStatus::InvalidHandle;
+
+                const auto& halfExtents = box.HalfExtents;
+                const JPH::BoxShapeSettings shapeSettings(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z), 0.0f);
+                const auto shape = shapeSettings.Create();
+                if (shape.HasError())
+                {
+                    _bodies.erase(entry);
+                    return BodyOperationStatus::BackendFailure;
+                }
+
+                const auto& transform = box.Transform;
+                const JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
+                    ToJoltRotation(transform.Rotation), JPH::EMotionType::Static, box.Layer);
+                const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::DontActivate);
+                if (id.IsInvalid())
+                {
+                    _bodies.erase(entry);
+                    return BodyOperationStatus::CapacityExceeded;
+                }
+                entry->second = id;
+                return BodyOperationStatus::Success;
+            }
+
+            BodyOperationStatus SetBodyTransform(const BodyHandle body, const BodyTransform& transform) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                _world.GetBodyInterface().SetPositionAndRotation(entry->second, ToJoltPosition(transform.Position),
+                    ToJoltRotation(transform.Rotation), JPH::EActivation::DontActivate);
+                return BodyOperationStatus::Success;
+            }
+
+            BodyOperationStatus RemoveBody(const BodyHandle body) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                auto& bodies = _world.GetBodyInterface();
+                bodies.RemoveBody(entry->second);
+                bodies.DestroyBody(entry->second);
+                _bodies.erase(entry);
+                return BodyOperationStatus::Success;
+            }
+
+        private:
+            const u32 _objectLayerCount;
+            JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;
+            JPH::ObjectLayerPairFilterTable _layerPairs;
+            JPH::ObjectVsBroadPhaseLayerFilterTable _broadPhaseFilter;
+            JPH::PhysicsSystem _world;
+            std::unordered_map<u64, JPH::BodyID> _bodies;
+        };
+    }
+
+    std::unique_ptr<IPhysicsBackend> CreateJoltPhysicsBackend(const PhysicsSettings& settings)
+    {
+        REI_THROW_IF(settings.MaxBodies == 0 || settings.MaxBodies > JPH::PhysicsSystem::cMaxBodiesLimit,
+            "MaxBodies is outside the supported Jolt range")
+        REI_THROW_IF(settings.ObjectLayerCount == 0 || settings.ObjectLayerCount > std::numeric_limits<u8>::max() + 1u,
+            "ObjectLayerCount is outside the range supported by body layers")
+
+        InitializeJolt();
+        return std::make_unique<JoltPhysicsBackend>(settings);
+    }
+}

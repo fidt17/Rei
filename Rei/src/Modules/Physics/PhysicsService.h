@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "PhysicsSettings.h"
+
 namespace rei::physics
 {
     namespace internal { class IPhysicsBackend; }
@@ -9,7 +11,7 @@ namespace rei::physics
     class PhysicsService
     {
     public:
-        PhysicsService();
+        explicit PhysicsService(const PhysicsSettings& settings = {});
         explicit PhysicsService(std::unique_ptr<internal::IPhysicsBackend> backend);
         ~PhysicsService();
 
