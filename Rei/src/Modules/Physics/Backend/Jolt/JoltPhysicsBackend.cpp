@@ -11,6 +11,7 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
 #include <Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h>
+#include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -52,8 +53,9 @@ namespace rei::physics::internal
                 }
 
                 const auto& transform = box.Transform;
-                const JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
+                JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
                     ToJoltRotation(transform.Rotation), JPH::EMotionType::Static, box.Layer);
+                settings.mUserData = body.BodyId;
                 const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::DontActivate);
                 if (id.IsInvalid())
                 {
@@ -84,6 +86,22 @@ namespace rei::physics::internal
                 bodies.DestroyBody(entry->second);
                 _bodies.erase(entry);
                 return BodyOperationStatus::Success;
+            }
+
+            std::optional<RaycastHit> Raycast(const math::Ray& ray, const f32 maxDistance) const override
+            {
+                const auto joltRay = ToJoltRay(ray, maxDistance);
+                JPH::RayCastResult hit;
+                if (!_world.GetNarrowPhaseQuery().CastRay(joltRay, hit)) return std::nullopt;
+
+                const BodyHandle body{_world.GetBodyInterface().GetUserData(hit.mBodyID)};
+                if (body.BodyId == 0) return std::nullopt;
+
+                return RaycastHit{
+                    .Body = body,
+                    .Position = FromJoltPosition(joltRay.GetPointOnRay(hit.mFraction)),
+                    .Distance = hit.mFraction * maxDistance
+                };
             }
 
         private:

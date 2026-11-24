@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Common/Math/Vector3.h"
+#include "Common/Math/Ray.h"
 #include "glm/gtc/quaternion.hpp"
 
 #ifdef REI_USE_JOLT_CONFIG_HEADER
@@ -9,6 +9,7 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Math/Quat.h>
 #include <Jolt/Math/Real.h>
+#include <Jolt/Physics/Collision/RayCast.h>
 
 namespace rei::physics::internal
 {
@@ -20,5 +21,16 @@ namespace rei::physics::internal
     inline JPH::Quat ToJoltRotation(const glm::quat& rotation)
     {
         return {rotation.x, rotation.y, rotation.z, rotation.w};
+    }
+
+    inline JPH::RRayCast ToJoltRay(const math::Ray& ray, const f32 maxDistance)
+    {
+        const auto& direction = ray.Direction;
+        return {ToJoltPosition(ray.Origin), JPH::Vec3(direction.x, direction.y, direction.z) * maxDistance};
+    }
+
+    inline math::Vector3 FromJoltPosition(JPH::RVec3Arg position)
+    {
+        return {static_cast<f32>(position.GetX()), static_cast<f32>(position.GetY()), static_cast<f32>(position.GetZ())};
     }
 }

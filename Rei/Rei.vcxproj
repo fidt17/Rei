@@ -701,6 +701,7 @@
     <ClInclude Include="src\Modules\Physics\Bodies\StaticBoxSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsService.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
+    <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
     <ClInclude Include="src\Modules\Render\Camera\AssignMainCameraSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\MainCameraTag.h" />
     <ClInclude Include="src\Modules\Render\Color\Color.h" />
@@ -1105,6 +1106,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'!='Tests|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="tests\PhysicsServiceTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\RemainingInputTextTests.cpp">

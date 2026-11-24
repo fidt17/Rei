@@ -1,12 +1,18 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
+#include "Bodies/BodyHandle.h"
+#include "Common/Math/Ray.h"
 #include "PhysicsSettings.h"
+#include "Queries/RaycastHit.h"
 
 namespace rei::physics
 {
     namespace internal { class IPhysicsBackend; }
+    struct BodyTransform;
+    struct StaticBoxSettings;
 
     class PhysicsService
     {
@@ -15,7 +21,17 @@ namespace rei::physics
         explicit PhysicsService(std::unique_ptr<internal::IPhysicsBackend> backend);
         ~PhysicsService();
 
+        // Returns an empty handle if the settings are invalid or the body could not be created.
+        REI_API BodyHandle AddStaticBox(const StaticBoxSettings& settings);
+        REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
+        REI_API bool RemoveBody(BodyHandle body);
+
+        // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.
+        // A ray starting inside a box hits at its origin. A miss or invalid input returns no hit.
+        REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const;
+
     private:
         std::unique_ptr<internal::IPhysicsBackend> _backend;
+        u64 _nextBodyId = 1;
     };
 }

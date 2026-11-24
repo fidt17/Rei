@@ -1,7 +1,11 @@
 #pragma once
 
+#include <optional>
+
+#include "Common/Math/Ray.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
+#include "Modules/Physics/Queries/RaycastHit.h"
 
 namespace rei::physics::internal
 {
@@ -23,5 +27,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus AddStaticBox(BodyHandle body, const StaticBoxSettings& box) = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
+
+        virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const = 0;
     };
 }
