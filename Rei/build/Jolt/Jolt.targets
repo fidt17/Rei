@@ -1,0 +1,26 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ReiJoltConfiguration Condition="'$(Configuration)' == 'Tests'">Debug</ReiJoltConfiguration>
+    <ReiJoltConfiguration Condition="'$(ReiJoltConfiguration)' == ''">$(Configuration)</ReiJoltConfiguration>
+    <ReiJoltBuildDir>$(ProjectDir)..\bin\int\Jolt\$(Platform)\$(ReiJoltConfiguration)</ReiJoltBuildDir>
+    <ReiJoltCMake Condition="'$(ReiJoltCMake)' == '' And Exists('$(VSInstallDir)Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe')">$(VSInstallDir)Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe</ReiJoltCMake>
+    <ReiJoltCMake Condition="'$(ReiJoltCMake)' == ''">cmake.exe</ReiJoltCMake>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <Link>
+      <AdditionalDependencies>$(ReiJoltBuildDir)\lib\$(ReiJoltConfiguration)\Jolt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Tests'">
+    <ClCompile Update="tests\JoltSmokeTests.cpp">
+      <AdditionalIncludeDirectories>$(ReiJoltBuildDir)\_deps\jolt-src;$(ReiJoltBuildDir)\$(ReiJoltConfiguration);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemGroup>
+
+  <Target Name="BuildReiJolt" BeforeTargets="ClCompile">
+    <Exec Command="&quot;$(ReiJoltCMake)&quot; -S &quot;$(MSBuildThisFileDirectory).&quot; -B &quot;$(ReiJoltBuildDir)&quot; -G &quot;Visual Studio 18 2026&quot; -A $(Platform) -T $(PlatformToolset)" />
+    <Exec Command="&quot;$(ReiJoltCMake)&quot; --build &quot;$(ReiJoltBuildDir)&quot; --config $(ReiJoltConfiguration) --target Jolt" />
+  </Target>
+</Project>

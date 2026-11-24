@@ -58,6 +58,7 @@
     <ClCompile Include="tests\RendererPipelineTests.cpp" />
     <ClCompile Include="tests\SceneEngineLifecycleTests.cpp" />
     <ClCompile Include="tests\NativeHarnessCleanupTests.cpp" />
+    <ClCompile Include="tests\JoltSmokeTests.cpp" />
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />

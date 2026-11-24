@@ -47,8 +47,11 @@ if(MSVC)
     target_compile_options(Rei PRIVATE /W3 /permissive- /FS /FIpch.h /FICore.h)
 endif()
 
+add_subdirectory(build/Jolt)
+
 target_link_libraries(Rei
     PRIVATE
+        Jolt
         opengl32
         Psapi
         "${REI_GLFW_LIB}"

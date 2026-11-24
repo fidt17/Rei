@@ -1086,6 +1086,9 @@
     <ClCompile Include="tests\NativeHarnessCleanupTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="tests\JoltSmokeTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'!='Tests|x64'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
@@ -1290,6 +1293,7 @@ xcopy /y /d "$(TargetDir)..\Rei\Rei.dll" "$(TargetDir)..\ReiSandbox\"
 xcopy /y /d "$(TargetDir)..\Rei\assimp-vc143-mt.dll" "$(TargetDir)..\ReiSandbox\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
+  <Import Project="build\Jolt\Jolt.targets" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
