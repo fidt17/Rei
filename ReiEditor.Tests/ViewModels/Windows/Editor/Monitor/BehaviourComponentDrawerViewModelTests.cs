@@ -1,4 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ReiEditor.Models.EditorApp.Scene.Commands.Entities;
 using ReiEditor.Models.Resources;
 using ReiEditor.Models.Services.Assets.Scripting;
@@ -7,10 +20,14 @@ using ReiEditor.Models.Services.Assets.Scripting.Serialization.Types;
 using ReiEditor.Models.Services.Components;
 using ReiEditor.Models.Services.Commands;
 using ReiEditor.Models.Services.Entities;
+using ReiEditor.Models.Services.TransformationControls;
+using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.ViewModels.Common;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Components;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property;
+using ReiEditor.Views.Windows.Editor.Monitor.Drawers.Component;
+using ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.Custom;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Monitor;
 
@@ -18,8 +35,30 @@ namespace ReiEditor.Tests.ViewModels.Windows.Editor.Monitor;
 /// Verifies behavior component drawer schema projection, custom fields, expansion, and required-component deletion guard.
 /// </summary>
 [Trait("Area", "Monitor")]
+[Collection(HeadlessCollection.NAME)]
 public sealed class BehaviourComponentDrawerViewModelTests
 {
+    private sealed class BoxEditingControls : ITransformationControlsService
+    {
+        public event Action? StateChanged;
+        public bool CanUseLocalSpace => true;
+        public bool CanUseWorldSpace => true;
+        public bool IsLocalSpace => false;
+        public bool IsWorldSpace => true;
+        public bool CanUseRectTransformMode => false;
+        public bool CanUseBoxColliderMode => true;
+        public bool EngineRunning => true;
+        public TransformationMode Mode { get; private set; }
+        public void SetWorldSpace() { }
+        public void SetLocalSpace() { }
+
+        public void SetMode(TransformationMode mode)
+        {
+            Mode = mode;
+            StateChanged?.Invoke();
+        }
+    }
+
     /// <summary>
     /// Supplies one behavior schema to component drawer.
     /// </summary>
@@ -82,10 +121,10 @@ public sealed class BehaviourComponentDrawerViewModelTests
     /// <summary>
     /// Inserts one synthetic custom editor and owns selected serialized names.
     /// </summary>
-    private sealed class TestRectTransformPropertiesProvider : IRectTransformCustomPropertiesProvider
+    private sealed class TestRectTransformPropertiesProvider(bool showMarker = true) : IRectTransformCustomPropertiesProvider
     {
         public TestMarkerViewModel Marker { get; } = new();
-        public IEnumerable<BaseViewModel> CreateProperties(GameEntity entity, BehaviourComponent component) => [Marker];
+        public IEnumerable<BaseViewModel> CreateProperties(GameEntity entity, BehaviourComponent component) => showMarker ? [Marker] : [];
         public bool OwnsSerializedProperty(BehaviourComponent component, string propertyName) => propertyName == "owned";
     }
 
@@ -179,12 +218,73 @@ public sealed class BehaviourComponentDrawerViewModelTests
         Assert.Equal(8, property.Value);
     }
 
+    [AvaloniaFact]
+    public void ColliderEditIconSitsBesideBothFieldsAndShowsCheckedState()
+    {
+        const int BOX_ID = 43;
+        const string SOURCE = "SERIALIZE math::Vector3 _size;\nSERIALIZE math::Vector3 _center;";
+        var parser = new SourceFilesUtility(null!, null!, null!);
+        var info = new BehaviourAssetInfo("rei::physics", EngineBehavioursConstants.BOX_COLLIDER, BOX_ID,
+            new ObjectFile<string>(SOURCE, "C:/BoxCollider.h"), parser.GetSerializedProperties(SOURCE), [], "BoxCollider.h");
+        var component = new BehaviourComponent(BOX_ID);
+        foreach (var name in new[] { "_size", "_center" })
+        {
+            var axes = new[] { "x", "y", "z" }.ToDictionary(axis => axis,
+                axis => new SerializedProperty(axis, SerializedTypeEnum.Float, 1f, "float", null));
+            component.AddProperty(new SerializedProperty(name, SerializedTypeEnum.Custom, axes, "Vector3", null));
+        }
+        var controls = new BoxEditingControls();
+        using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
+            new TestBehaviourComponentsService(), new TestEntityManagementService(), controls);
+        var theme = new FluentTheme();
+        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        Application.Current!.Styles.Add(theme);
+        Application.Current.Styles.Add(styles);
+        var view = new BehaviourComponentDrawer { DataContext = drawer };
+        var window = new Window { Width = 450, Height = 180, Content = new StackPanel { Children = { view } } };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var toggle = view.GetVisualDescendants().OfType<ToggleButton>()
+                .Single(button => AutomationProperties.GetName(button) == "Edit collider shape");
+            Assert.IsType<Image>(toggle.Content);
+            var rows = view.GetVisualDescendants().OfType<Vector3PropertyView>().ToArray();
+            Assert.Equal(2, rows.Length);
+            var left = toggle.TranslatePoint(default, window)!.Value;
+            var center = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), window)!.Value;
+            var firstBottom = rows[0].TranslatePoint(new Point(rows[0].Bounds.Width, rows[0].Bounds.Height), window)!.Value;
+            var secondTop = rows[1].TranslatePoint(default, window)!.Value;
+            Assert.True(left.X >= firstBottom.X);
+            Assert.InRange(center.Y, firstBottom.Y - 2, secondTop.Y + 2);
+
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(TransformationMode.EditBoxCollider, controls.Mode);
+            Assert.True(toggle.IsChecked);
+            var presenter = toggle.GetVisualDescendants().OfType<ContentPresenter>().Single();
+            Assert.Equal(Color.Parse("#68D68C"), Assert.IsAssignableFrom<ISolidColorBrush>(presenter.BorderBrush).Color);
+
+            controls.SetMode(TransformationMode.Movement);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(toggle.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+            Application.Current.Styles.Remove(styles);
+            Application.Current.Styles.Remove(theme);
+        }
+    }
+
     private static BehaviourComponentDrawerViewModel TestCreateDrawer(
         BehaviourAssetInfo info,
         BehaviourComponent component,
         TestRectTransformPropertiesProvider custom,
         TestBehaviourComponentsService requirements,
-        TestEntityManagementService entities)
+        TestEntityManagementService entities,
+        ITransformationControlsService? transformationControls = null)
     {
         var entity = new GameEntity(1, "Entity");
         entity.AddBehaviour(component);
@@ -208,7 +308,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
             null!,
             null!,
             custom,
-            new SetComponentPropertyCommand(commands, scenes, runner));
+            new SetComponentPropertyCommand(commands, scenes, runner), transformationControls!);
     }
 
     private static BehaviourAssetInfo TestBehaviourInfo(bool includeMissing)

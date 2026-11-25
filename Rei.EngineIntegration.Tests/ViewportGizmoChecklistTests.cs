@@ -55,6 +55,54 @@ public sealed class ViewportGizmoChecklistTests(ITestOutputHelper output)
     }
 
     [EngineFact]
+    public async Task BoxFaceDragSynchronizesInspectorAndSurvivesSceneReload()
+    {
+        await using var engine = new EngineIntegrationHarness();
+        await PrepareAsync(engine);
+        await engine.StartAsync();
+
+        var configured = await Command(engine, "configure", new() { ["Count"] = 1, ["Rect"] = false, ["Part"] = "box_x" });
+        var id = configured.GetProperty("Entities")[0].GetProperty("Id").GetInt32();
+        await engine.WaitUntilAsync(async () => (await engine.CallAsync("rei_editor_list_entities")).GetProperty("entities")
+            .EnumerateArray().Any(entity => entity.GetProperty("id").GetInt32() == id));
+        await AssertEditor(engine, configured);
+        await engine.WaitUntilAsync(async () => (await Command(engine)).GetProperty("Selected").EnumerateArray().Any(entity => entity.GetInt32() == id));
+        await Command(engine, "edit_box");
+        var before = await Command(engine, pointer: true);
+        var frame = await engine.CallAsync("rei_editor_capture_frame");
+        var target = before.GetProperty("DragTo");
+        await Drag(engine, before, frame, target[0].GetDouble(), target[1].GetDouble());
+
+        var after = await Command(engine);
+        var fields = after.GetProperty("Entities")[0].GetProperty("Fields");
+        var sizeX = fields.GetProperty("_size")[0].GetDouble();
+        var centerX = fields.GetProperty("_center")[0].GetDouble();
+        Assert.InRange(sizeX, 2.73, 2.77);
+        Assert.InRange(centerX - sizeX / 2, -0.801, -0.799);
+        await AssertEditor(engine, after);
+        await engine.CallAsync("rei_editor_capture_frame");
+
+        await engine.CallAsync("rei_editor_undo");
+        await AssertState(engine, configured);
+        Assert.False((await engine.CallAsync("rei_editor_get_command_state")).GetProperty("canUndo").GetBoolean());
+        await engine.CallAsync("rei_editor_redo");
+        await AssertState(engine, after);
+
+        await engine.CallAsync("rei_editor_save_project");
+        using (var saved = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(engine.ProjectDirectory, "Project", "Scenes", "New Scene.scene"))))
+        {
+            var entity = saved.RootElement.GetProperty("Entities").EnumerateArray().Single(item => item.GetProperty("Id").GetInt32() == id);
+            var box = entity.GetProperty("Behaviours").EnumerateArray().Select(item => item.GetProperty("SerializedData"))
+                .Single(data => data.TryGetProperty("_center", out _) && data.TryGetProperty("_size", out _));
+            Assert.Equal(centerX, box.GetProperty("_center").GetProperty("Value").GetProperty("x").GetProperty("Value").GetDouble(), 5);
+            Assert.Equal(sizeX, box.GetProperty("_size").GetProperty("Value").GetProperty("x").GetProperty("Value").GetDouble(), 5);
+        }
+        await engine.RunOperationAsync("rei_editor_open_scene", new() { ["scene"] = "Scenes/New Scene.scene" });
+        await Command(engine, "rebind_box", new() { ["Id"] = id });
+        await AssertState(engine, after);
+    }
+
+    [EngineFact]
     public async Task SceneSwitchDropsUndoForPreviousGizmoMove()
     {
         await using var engine = new EngineIntegrationHarness();

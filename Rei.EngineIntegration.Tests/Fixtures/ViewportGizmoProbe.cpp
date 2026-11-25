@@ -3,6 +3,7 @@
 #include "Common/Transform/RectTransformUtility.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
 #include "Modules/Input/Pointer/PointerCollisionListener.h"
+#include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/ui/Canvas.h"
 #include "rei_behaviours/ui/RectTransform.h"
 #include <fstream>
@@ -36,6 +37,7 @@ class TestApplication final : public rei::App
             {"scale_x", c.RightScaleArrow.Entity, c.RightScaleArrow.DragActive}, {"scale_y", c.UpScaleArrow.Entity, c.UpScaleArrow.DragActive}};
         if (c.Mode == Rotation) return {{"rotate_x", c.RightRotationRing.Entity, c.RightRotationRing.DragActive}, {"rotate_y", c.UpRotationRing.Entity, c.UpRotationRing.DragActive},
             {"rotate_z", c.ForwardRotationRing.Entity, c.ForwardRotationRing.DragActive}};
+        if (c.Mode != RectTransform) return {};
         return {{"rect_tl", c.TopLeftRectHandle.Entity, c.TopLeftRectHandle.DragActive}, {"rect_t", c.TopRectHandle.Entity, c.TopRectHandle.DragActive},
             {"rect_tr", c.TopRightRectHandle.Entity, c.TopRightRectHandle.DragActive}, {"rect_l", c.LeftRectHandle.Entity, c.LeftRectHandle.DragActive},
             {"rect_r", c.RightRectHandle.Entity, c.RightRectHandle.DragActive}, {"rect_bl", c.BottomLeftRectHandle.Entity, c.BottomLeftRectHandle.DragActive},
@@ -71,6 +73,12 @@ class TestApplication final : public rei::App
             if (!_rect)
             {
                 t.SetLocalPosition({count == 1 ? 0.0f : (i == 0 ? -1.0f : 1.0f), static_cast<f32>(i) * 0.5f, 0});
+                if (_part == "box_x")
+                {
+                    t.SetRotation(rei::math::Vector3(12, 20, 27));
+                    t.SetLocalScale({2, 1.25f, 0.65f});
+                    ADD_BEHAVIOUR(e, rei::physics::BoxCollider).SetBounds({0.2f, -0.1f, 0.15f}, {2, 1.4f, 1.8f});
+                }
             }
             else
             {
@@ -89,12 +97,25 @@ class TestApplication final : public rei::App
         rei::GetInternalWorld()->Refresh();
     }
 
-    nlohmann::json Pointer(const rei::editor::TransformationControl& control, const std::vector<Part>& parts) const
+    nlohmann::json Pointer(const rei::editor::TransformationControl& control, const std::vector<Part>& parts, f32 boxDragDistance = 0) const
     {
         ECS_WORLD(rei::GetInternalWorld());
         const auto camera = rei::render::Camera::GetMainCamera();
         const auto mouse = rei::Input::GetMouseState();
         if (!control.HasTargets() || camera.IsNull()) return nullptr;
+        if (_part == "box_x" && control.Mode == rei::editor::EditBoxCollider)
+        {
+            const auto e = control.PrimaryTargetEntity;
+            const auto& box = GET(e, rei::physics::BoxCollider);
+            const auto& transform = GET(e, rei::Transform);
+            auto face = box.GetCenter();
+            face.x += box.GetSize().x * 0.5f;
+            const auto rotation = transform.GetWorldRotation();
+            const auto world = transform.GetWorldPosition() + (face * transform.GetWorldScale()).Rotate(rotation)
+                + rei::math::Vector3(boxDragDistance, 0, 0).Rotate(rotation);
+            const auto projected = camera.Get().WorldToScreenPosition(world);
+            return {projected.x, projected.y};
+        }
         if (_part == "body")
         {
             const auto e = control.PrimaryTargetEntity;
@@ -153,6 +174,12 @@ class TestApplication final : public rei::App
             add3("_position", t.GetLocalPosition());
             add3("_rotation", rei::math::GetEulerAngles(t.GetLocalRotation()));
             add3("_scale", t.GetLocalScale());
+            if (HAS(e, rei::physics::BoxCollider))
+            {
+                const auto& box = GET(e, rei::physics::BoxCollider);
+                add3("_size", box.GetSize());
+                add3("_center", box.GetCenter());
+            }
             nlohmann::json bounds = nullptr;
             if (_rect)
             {
@@ -175,6 +202,7 @@ class TestApplication final : public rei::App
         const nlohmann::json result = {{"Step", _step}, {"Width", mouse.Width}, {"Height", mouse.Height}, {"Mode", static_cast<i32>(control.Mode)},
             {"Selected", selected}, {"RectTargets", control.HasRectTransformTargets},
             {"Pivot", {control.PivotScreenPosition.x, control.PivotScreenPosition.y}}, {"Hit", command.value("Pointer", false) ? Pointer(control, parts) : nlohmann::json(nullptr)},
+            {"DragTo", _part == "box_x" && command.value("Pointer", false) ? Pointer(control, parts, 1.5f) : nlohmann::json(nullptr)},
             {"ActivePart", _lastActive}, {"Entities", entities}};
         std::ofstream output(R"(__STATE__)");
         output << result.dump();
@@ -187,7 +215,7 @@ public:
             ECS_WORLD(rei::GetInternalWorld());
             const auto entity = FILTER(rei::editor::TransformationControl)->First();
             if (IS_DEAD(entity)) return;
-            const auto& control = GET(entity, rei::editor::TransformationControl);
+            auto& control = GET(entity, rei::editor::TransformationControl);
             const auto parts = Parts(control);
             for (const auto& part : parts) if (part.Active) _lastActive = part.Name;
             if (control.RectTransformBodyDragPending || control.RectTransformBodyDragActive) _lastActive = "body";
@@ -199,6 +227,8 @@ public:
             const std::string action = command.value("Action", "read");
             if (action == "configure") Configure(command);
             if (action == "arm") _lastActive.clear();
+            if (action == "edit_box") control.Mode = rei::editor::EditBoxCollider;
+            if (action == "rebind_box") _targets = {rei::GetEntityManager().GetBySceneId(command.at("Id").get<i32>())};
             Publish(command, control, parts);
         });
     }

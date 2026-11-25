@@ -255,7 +255,7 @@ public sealed class EngineApiActionCallbackTests
                 EntityMonitorDrawerViewModel CreateInspector(GameEntity inspectedEntity) => new(inspectedEntity,
                     new InspectorFactory<EntityInfoComponentDrawerViewModel>(args => new((GameEntity)args[0], null!, null!)),
                     new InspectorFactory<BehaviourComponentDrawerViewModel>(args => new((GameEntity)args[0], (BehaviourComponent)args[1],
-                        registry, delete, components, objects, null!, null!, null!, null!, null!, scenes, null!, null!, custom, setProperty)),
+                        registry, delete, components, objects, null!, null!, null!, null!, null!, scenes, null!, null!, custom, setProperty, null!)),
                     registry, add);
                 var theme = new FluentTheme();
                 var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
@@ -997,7 +997,7 @@ public sealed class EngineApiActionCallbackTests
                 }
                 RefreshInspector();
                 using var drawer = new BehaviourComponentDrawerViewModel(entity, entity.GetBehaviour(componentId)!,
-                    registry, null!, components, objects, dataAssetTypes!, new AssetSearchService(null!), assets, new AssetTypeMapper(), null!, scenes, null!, null!, custom, command);
+                    registry, null!, components, objects, dataAssetTypes!, new AssetSearchService(null!), assets, new AssetTypeMapper(), null!, scenes, null!, null!, custom, command, null!);
                 var value = Assert.Single(drawer.Properties);
                 var theme = new FluentTheme();
                 var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
@@ -1602,7 +1602,7 @@ public sealed class EngineApiActionCallbackTests
                 Assert.Empty(syncLogger.Entries);
 
                 BehaviourComponentDrawerViewModel Drawer(int componentId) => new(entity, entity.GetBehaviour(componentId)!,
-                    registry, null!, components, objects, null!, null!, null!, null!, null!, scenes, null!, null!, custom, command);
+                    registry, null!, components, objects, null!, null!, null!, null!, null!, scenes, null!, null!, custom, command, null!);
 
                 void RefreshFromNative()
                 {

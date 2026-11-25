@@ -60,6 +60,11 @@ void rei::render::Gizmos::DrawLines(const std::vector<glm::vec3>& vertices, cons
 
 void rei::render::Gizmos::DrawSelectionLines(const std::vector<glm::vec3>& vertices, const Color& color) const
 {
+    DrawSelectionLines(vertices, color, 0.2f);
+}
+
+void rei::render::Gizmos::DrawSelectionLines(const std::vector<glm::vec3>& vertices, const Color& color, const f32 occludedOpacity) const
+{
     if (vertices.empty()) return;
     const auto depthEnabled = glIsEnabled(GL_DEPTH_TEST);
     i32 depthFunction = GL_LESS;
@@ -69,7 +74,7 @@ void rei::render::Gizmos::DrawSelectionLines(const std::vector<glm::vec3>& verti
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
     glDepthFunc(GL_GREATER);
-    DrawLines(vertices, Color(color.r, color.g, color.b, color.a * 0.2f));
+    DrawLines(vertices, Color(color.r, color.g, color.b, color.a * occludedOpacity));
     glDepthFunc(GL_LEQUAL);
     DrawLines(vertices, color);
     glDepthFunc(depthFunction);
@@ -168,7 +173,13 @@ void rei::render::Gizmos::DrawWireframeBox(const math::Vector3& pos, const math:
 
 void rei::render::Gizmos::DrawSelectionBox(const math::Vector3& position, const math::Vector3& size, const glm::quat& rotation, const Color& color) const
 {
-    DrawSelectionLines(BuildBoxEdges(position, size, rotation), color);
+    DrawSelectionBox(position, size, rotation, color, 0.2f);
+}
+
+void rei::render::Gizmos::DrawSelectionBox(const math::Vector3& position, const math::Vector3& size, const glm::quat& rotation,
+    const Color& color, const f32 occludedOpacity) const
+{
+    DrawSelectionLines(BuildBoxEdges(position, size, rotation), color, occludedOpacity);
 }
 
 void rei::render::Gizmos::DrawCircle(const math::Vector3& center, const math::Vector3& forward, const math::Vector3& up, const f32 radius, const Color& color,

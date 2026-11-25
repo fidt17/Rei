@@ -2,6 +2,7 @@ using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Services.Assets.Scripting;
 using ReiEditor.Models.Services.Components;
 using ReiEditor.Models.Services.Entities;
+using ReiEditor.Models.Services.Engine.Playmode;
 using ReiEditor.Models.Services.TransformationControls;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
 
@@ -147,13 +148,50 @@ public sealed class TransformationControlsServiceTests
         Assert.Empty(context.Api.Changes);
     }
 
-    private static (TransformationControlsService Service, SelectionService Selection, TestApi Api, TestEngineRunner Runner) CreateContext(int? rectTransformId = null)
+    [Fact]
+    public void BoxShapeModeRequiresOneBoxInEditorAndExitsWhenTargetChanges()
+    {
+        const int BOX_ID = 43;
+        var context = CreateContext(boxColliderId: BOX_ID);
+        using var service = context.Service;
+        context.Runner.Active.Value = true;
+        context.Api.Changes.Clear();
+
+        service.SetMode(TransformationMode.EditBoxCollider);
+        Assert.Empty(context.Api.Changes);
+
+        var first = new GameEntity(1, "First");
+        first.AddBehaviour(new BehaviourComponent(BOX_ID));
+        var firstSelection = new TestSelectable(first);
+        context.Selection.SetSelection([firstSelection], firstSelection, sendToEngine: false);
+        Assert.True(service.CanUseBoxColliderMode);
+        service.SetMode(TransformationMode.EditBoxCollider);
+        Assert.Equal((TransformationMode.EditBoxCollider, false), Assert.Single(context.Api.Changes));
+
+        var second = new GameEntity(2, "Second");
+        second.AddBehaviour(new BehaviourComponent(BOX_ID));
+        var secondSelection = new TestSelectable(second);
+        context.Selection.SetSelection([secondSelection], secondSelection, sendToEngine: false);
+        Assert.Equal(TransformationMode.Movement, service.Mode);
+        Assert.Equal((TransformationMode.Movement, true), context.Api.Changes[^1]);
+
+        context.Selection.SetSelection([firstSelection, secondSelection], secondSelection, sendToEngine: false);
+        Assert.False(service.CanUseBoxColliderMode);
+        context.Selection.SetSelection([firstSelection], firstSelection, sendToEngine: false);
+        context.Runner.Active.Value = false;
+        context.Runner.ActiveMode = EngineRunMode.PlayMode;
+        context.Runner.Active.Value = true;
+        Assert.False(service.CanUseBoxColliderMode);
+    }
+
+    private static (TransformationControlsService Service, SelectionService Selection, TestApi Api, TestEngineRunner Runner) CreateContext(int? rectTransformId = null, int? boxColliderId = null)
     {
         var api = new TestApi();
         var runner = new TestEngineRunner();
         var selection = new SelectionService(new TestEntityApi());
         var registry = new TestBehaviourRegistry();
         if (rectTransformId.HasValue) registry.Ids[EngineBehavioursConstants.RECT_TRANSFORM] = rectTransformId.Value;
+        if (boxColliderId.HasValue) registry.Ids[EngineBehavioursConstants.BOX_COLLIDER] = boxColliderId.Value;
         return (new TransformationControlsService(api, runner, selection, registry), selection, api, runner);
     }
 }

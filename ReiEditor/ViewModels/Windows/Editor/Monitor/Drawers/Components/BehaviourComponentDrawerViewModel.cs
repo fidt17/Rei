@@ -1,6 +1,8 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia.Threading;
+using ReactiveUI;
 using ReiEditor.Models.EditorApp.Scene.Commands.Entities;
 using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Services.Assets;
@@ -12,6 +14,7 @@ using ReiEditor.Models.Services.Components;
 using ReiEditor.Models.Services.Entities;
 using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Models.Services.Scenes;
+using ReiEditor.Models.Services.TransformationControls;
 using ReiEditor.Utils.Common;
 using ReiEditor.ViewModels.Common;
 using ReiEditor.ViewModels.Controls;
@@ -28,6 +31,17 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     public BehaviourComponent BehaviourComponent { get; }
     public ObservableField<bool> Expanded { get; } = new(true);
     public ObservableCollection<BaseViewModel> Properties { get; } = new();
+    public bool IsBoxCollider { get; }
+    public bool CanEditBoxCollider => IsBoxCollider && _transformationControls.CanUseBoxColliderMode;
+    public bool IsEditingBoxCollider
+    {
+        get => IsBoxCollider && _transformationControls.Mode == TransformationMode.EditBoxCollider;
+        set
+        {
+            if (!CanEditBoxCollider || value == IsEditingBoxCollider) return;
+            _transformationControls.SetMode(value ? TransformationMode.EditBoxCollider : TransformationMode.Movement);
+        }
+    }
 
     private readonly GameEntity _entity;
     private readonly IBehaviourRegistry _behaviourRegistry;
@@ -44,6 +58,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     private readonly ITextEditorFileOpener _textEditorFileOpener;
     private readonly IRectTransformCustomPropertiesProvider _rectTransformCustomPropertiesProvider;
     private readonly SetComponentPropertyCommand _setComponentProperty;
+    private readonly ITransformationControlsService _transformationControls;
 
 #pragma warning disable CS8618
     public BehaviourComponentDrawerViewModel() { }
@@ -65,7 +80,8 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         ISelectionService selectionService,
         ITextEditorFileOpener textEditorFileOpener,
         IRectTransformCustomPropertiesProvider rectTransformCustomPropertiesProvider,
-        SetComponentPropertyCommand setComponentProperty)
+        SetComponentPropertyCommand setComponentProperty,
+        ITransformationControlsService transformationControls)
     {
         _entity = entity;
         BehaviourComponent = behaviourComponent;
@@ -83,6 +99,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         _textEditorFileOpener = textEditorFileOpener;
         _rectTransformCustomPropertiesProvider = rectTransformCustomPropertiesProvider;
         _setComponentProperty = setComponentProperty;
+        _transformationControls = transformationControls;
 
         if (!behaviourRegistry.TryGetById(behaviourComponent.Id, out var behaviourInfo))
         {
@@ -90,12 +107,15 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         }
         
         Name = behaviourInfo.ObjectName;
+        IsBoxCollider = behaviourComponent.Id == behaviourRegistry.GetIdByName(EngineBehavioursConstants.BOX_COLLIDER);
+        if (IsBoxCollider) _transformationControls.StateChanged += HandleTransformationModeChanged;
         ContextMenu = SetupContextMenu(behaviourInfo);
         SetupProperties();
     }
 
     public override void Dispose()
     {
+        if (IsBoxCollider) _transformationControls.StateChanged -= HandleTransformationModeChanged;
         base.Dispose();
         
         Properties.ClearAndDispose();
@@ -103,6 +123,12 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     }
 
     public void SwitchExpandState() => Expanded.Value = !Expanded.Value;
+
+    private void HandleTransformationModeChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        this.RaisePropertyChanged(nameof(CanEditBoxCollider));
+        this.RaisePropertyChanged(nameof(IsEditingBoxCollider));
+    });
 
     private async void DeleteComponent() => await _deleteComponent.DeleteAsync(_entity, BehaviourComponent);
 

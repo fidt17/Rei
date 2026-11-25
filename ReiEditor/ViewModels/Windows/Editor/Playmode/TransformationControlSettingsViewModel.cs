@@ -7,8 +7,8 @@ namespace ReiEditor.ViewModels.Windows.Editor.Playmode;
 
 public class TransformationControlSettingsViewModel : BaseViewModel
 {
-    public bool CanUseLocalSpace => _transformationControlsService.CanUseLocalSpace;
-    public bool CanUseWorldSpace => _transformationControlsService.CanUseWorldSpace;
+    public bool CanUseLocalSpace => _transformationControlsService.CanUseLocalSpace && _transformationControlsService.Mode != TransformationMode.EditBoxCollider;
+    public bool CanUseWorldSpace => _transformationControlsService.CanUseWorldSpace && _transformationControlsService.Mode != TransformationMode.EditBoxCollider;
     public bool IsLocalSpace => _transformationControlsService.IsLocalSpace;
     public bool IsWorldSpace => _transformationControlsService.IsWorldSpace;
     public bool CanUseRectTransformMode => _transformationControlsService.CanUseRectTransformMode;

@@ -18,6 +18,7 @@ namespace rei::render
         void DrawLines(const std::vector<glm::vec3>& vertices, const Color& color) const;
         REI_API void DrawSelectionLines(const std::vector<glm::vec3>& vertices, const Color& color) const;
         REI_API void DrawSelectionBox(const math::Vector3& position, const math::Vector3& size, const glm::quat& rotation, const Color& color) const;
+        REI_API void DrawSelectionBox(const math::Vector3& position, const math::Vector3& size, const glm::quat& rotation, const Color& color, f32 occludedOpacity) const;
 
         REI_API void DrawLine(const math::Vector3& start, const math::Vector3& end, const Color& color, bool useDepth = true) const;
 
@@ -33,6 +34,7 @@ namespace rei::render
         REI_API void EnqueueDrawCommand(const std::function<void(Gizmos& g)>& f);
 
     private:
+        void DrawSelectionLines(const std::vector<glm::vec3>& vertices, const Color& color, f32 occludedOpacity) const;
         void DrawBox(const glm::mat4& transformation, const Color& color, bool useDepth, bool wireframe) const;
 
     private:

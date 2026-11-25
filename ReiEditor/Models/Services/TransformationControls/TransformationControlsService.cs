@@ -7,6 +7,7 @@ using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Services.Assets.Scripting;
 using ReiEditor.Models.Services.Engine.Api;
 using ReiEditor.Models.Services.Engine.Playmode;
+using ReiEditor.Models.Services.Entities;
 
 namespace ReiEditor.Models.Services.TransformationControls;
 
@@ -21,6 +22,10 @@ public class TransformationControlsService : ITransformationControlsService, IDi
     public bool IsLocalSpace { get; private set; }
     public bool IsWorldSpace { get; private set; } = true;
     public bool CanUseRectTransformMode { get; private set; }
+    public bool CanUseBoxColliderMode => EngineRunning
+        && _engineRunner.ActiveMode == EngineRunMode.EditorMode
+        && _behaviourRegistry.GetIdByName(EngineBehavioursConstants.BOX_COLLIDER) is { } boxColliderId
+        && _singleSelectedEntity?.GetBehaviour(boxColliderId) != null;
     public bool EngineRunning { get; private set; } = true;
     public TransformationMode Mode { get; private set; } = TransformationMode.Movement;
 
@@ -31,6 +36,7 @@ public class TransformationControlsService : ITransformationControlsService, IDi
 
     private CancellationTokenSource? _runtimeSyncCts;
     private bool _hasRectTransformSelection;
+    private GameEntity? _singleSelectedEntity;
 
     public TransformationControlsService(IEngineApi engineApi, IEngineRunner engineRunner, ISelectionService selectionService, IBehaviourRegistry behaviourRegistry)
     {
@@ -53,14 +59,14 @@ public class TransformationControlsService : ITransformationControlsService, IDi
 
     public void SetWorldSpace()
     {
-        if (!CanUseWorldSpace) return;
+        if (!CanUseWorldSpace || Mode == TransformationMode.EditBoxCollider) return;
 
         ApplySpaceMode(worldSpace: true);
     }
 
     public void SetLocalSpace()
     {
-        if (!CanUseLocalSpace) return;
+        if (!CanUseLocalSpace || Mode == TransformationMode.EditBoxCollider) return;
 
         ApplySpaceMode(worldSpace: false);
     }
@@ -84,7 +90,8 @@ public class TransformationControlsService : ITransformationControlsService, IDi
         else
         {
             StopRuntimeSync();
-            NotifyStateChanged();
+            if (Mode == TransformationMode.EditBoxCollider) SetTransformationModeState(TransformationMode.Movement, IsWorldSpace);
+            else NotifyStateChanged();
         }
     }
 
@@ -98,6 +105,7 @@ public class TransformationControlsService : ITransformationControlsService, IDi
         var oldCanUseLocalSpace = CanUseLocalSpace;
         var oldCanUseWorldSpace = CanUseWorldSpace;
         var oldCanUseRectTransformMode = CanUseRectTransformMode;
+        var previousEntity = _singleSelectedEntity;
 
         var selectedEntities = selectedItems
             .OfType<IEntitySelectable>()
@@ -105,17 +113,20 @@ public class TransformationControlsService : ITransformationControlsService, IDi
             .GroupBy(entity => entity.Id)
             .Select(group => group.First())
             .ToList();
+        _singleSelectedEntity = selectedEntities.Count == 1 ? selectedEntities[0] : null;
 
         var rectTransformId = _behaviourRegistry.GetIdByName(EngineBehavioursConstants.RECT_TRANSFORM);
         _hasRectTransformSelection = rectTransformId != null && selectedEntities.Any(entity => entity.GetBehaviour(rectTransformId) != null);
         CanUseRectTransformMode = _hasRectTransformSelection;
         CanUseWorldSpace = !_hasRectTransformSelection;
         CanUseLocalSpace = selectedEntities.Count <= 1 || _hasRectTransformSelection;
-        var capabilitiesChanged = oldCanUseLocalSpace != CanUseLocalSpace
+        var targetChanged = !ReferenceEquals(previousEntity, _singleSelectedEntity);
+        var capabilitiesChanged = targetChanged || oldCanUseLocalSpace != CanUseLocalSpace
                                   || oldCanUseWorldSpace != CanUseWorldSpace
                                   || oldCanUseRectTransformMode != CanUseRectTransformMode;
 
-        if (!_hasRectTransformSelection && Mode == TransformationMode.RectTransform)
+        if ((!_hasRectTransformSelection && Mode == TransformationMode.RectTransform) ||
+            (targetChanged && Mode == TransformationMode.EditBoxCollider))
         {
             ApplyTransformationMode(TransformationMode.Movement, IsWorldSpace);
             if (capabilitiesChanged) NotifyStateChanged();
@@ -153,14 +164,16 @@ public class TransformationControlsService : ITransformationControlsService, IDi
     private void ApplyTransformationMode(TransformationMode mode, bool worldSpace)
     {
         if (mode == TransformationMode.RectTransform && !CanUseRectTransformMode) return;
+        if (mode == TransformationMode.EditBoxCollider && !CanUseBoxColliderMode) return;
 
         SetTransformationModeState(mode, worldSpace);
-        _engineApi.ChangeTransformationMode(mode, mode == TransformationMode.RectTransform ? false : worldSpace);
+        _engineApi.ChangeTransformationMode(mode, mode != TransformationMode.RectTransform && mode != TransformationMode.EditBoxCollider && worldSpace);
     }
 
     private bool SetTransformationModeState(TransformationMode mode, bool worldSpace)
     {
         if (mode == TransformationMode.RectTransform && !CanUseRectTransformMode) mode = TransformationMode.Movement;
+        if (mode == TransformationMode.EditBoxCollider && !CanUseBoxColliderMode) mode = TransformationMode.Movement;
 
         var isWorldSpace = mode != TransformationMode.RectTransform && worldSpace;
         var isLocalSpace = !isWorldSpace;

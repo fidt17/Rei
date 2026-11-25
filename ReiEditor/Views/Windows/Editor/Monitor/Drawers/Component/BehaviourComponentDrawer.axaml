@@ -89,7 +89,39 @@
                 Grid.Row="1"
                 IsVisible="{Binding Expanded.Value}"
                 MinHeight="48">
-                <property:PropertiesDisplayControl Value="{Binding Properties}" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <property:PropertiesDisplayControl Value="{Binding Properties}"
+                                                       ClipToBounds="{Binding IsBoxCollider}" />
+                    <ToggleButton Grid.Column="1"
+                                  Classes="EditorIconButton"
+                                  Width="28"
+                                  Height="28"
+                                  Margin="0,0,12,0"
+                                  VerticalAlignment="Center"
+                                  Background="{StaticResource Dark_4}"
+                                  BorderBrush="{StaticResource Gray_0}"
+                                  BorderThickness="1"
+                                  IsVisible="{Binding IsBoxCollider}"
+                                  IsEnabled="{Binding CanEditBoxCollider}"
+                                  IsChecked="{Binding IsEditingBoxCollider, Mode=TwoWay}"
+                                  ToolTip.Tip="Edit collider shape in the viewport">
+                        <ToggleButton.Styles>
+                            <Style Selector="ToggleButton">
+                                <Setter Property="AutomationProperties.Name" Value="Edit collider shape" />
+                            </Style>
+                            <Style Selector="ToggleButton:not(:checked):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="BorderBrush" Value="{StaticResource Gray_4}" />
+                            </Style>
+                            <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="#254437" />
+                                <Setter Property="BorderBrush" Value="#68D68C" />
+                            </Style>
+                        </ToggleButton.Styles>
+                        <Image Classes="EditorIcon" Width="16" Height="16"
+                               RenderOptions.BitmapInterpolationMode="HighQuality"
+                               Source="/Assets/Icons/Lucide/box.png" />
+                    </ToggleButton>
+                </Grid>
             </Border>
         </Grid>
     </Border>

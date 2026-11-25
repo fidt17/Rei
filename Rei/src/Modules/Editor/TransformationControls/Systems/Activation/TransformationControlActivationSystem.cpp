@@ -117,7 +117,7 @@ namespace rei::editor
             DisableScaleControls(transformationControl);
             EnableRotationControls(transformationControl);
         }
-        else if (transformationControl.Mode == RectTransform)
+        else
         {
             DisableMovementControls(transformationControl);
             DisableScaleControls(transformationControl);

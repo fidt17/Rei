@@ -2,6 +2,8 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="src\Modules\Editor\Actions\EditorActionStore.cpp" />
+    <ClCompile Include="src\Modules\Editor\Actions\BoxColliderChangeAction.cpp" />
+    <ClCompile Include="src\Modules\Editor\ColliderEditing\BoxColliderEditSystem.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\EntityMoveAction.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\RectTransformChangeAction.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\EntityScaleAction.cpp" />
@@ -118,6 +120,8 @@
   <ItemGroup>
     <ClInclude Include="src\Modules\Editor\Actions\IEditorAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EditorActionStore.h" />
+    <ClInclude Include="src\Modules\Editor\Actions\BoxColliderChangeAction.h" />
+    <ClInclude Include="src\Modules\Editor\ColliderEditing\BoxColliderEditSystem.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EditorActionTarget.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EntityMoveAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\RectTransformChangeAction.h" />

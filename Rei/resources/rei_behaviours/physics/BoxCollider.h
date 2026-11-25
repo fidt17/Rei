@@ -16,6 +16,7 @@ namespace rei::physics
     public:
         REI_API const math::Vector3& GetSize() const;
         REI_API const math::Vector3& GetCenter() const;
+        REI_API bool SetBounds(const math::Vector3& center, const math::Vector3& size);
         REI_API void Init() override;
         REI_API void OnGizmosSelected() override;
         REI_API void AfterREI_SET() override;

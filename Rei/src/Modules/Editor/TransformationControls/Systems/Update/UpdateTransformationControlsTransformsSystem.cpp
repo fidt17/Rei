@@ -268,7 +268,7 @@ namespace rei::editor
         if (IS_DEAD(controlEntity)) return;
 
         const auto& control = GET(controlEntity, TransformationControl);
-        if (!control.HasTargets()) return;
+        if (!control.HasTargets() || control.Mode == EditBoxCollider) return;
 
         const auto targetPosition = control.PivotWorldPosition;
         auto& primaryTargetTransform = GET(control.PrimaryTargetEntity, Transform);
