@@ -19,6 +19,7 @@
 #include "Modules/Input/Pointer/PointerCollisionSystem.h"
 #include "Modules/Input/Pointer/UIPointerCollisionSystem.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
+#include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Physics/Systems/SyncBoxCollidersSystem.h"
 #include "Modules/Render/Camera/AssignMainCameraSystem.h"
 #include "Modules/Render/Systems/DebugOverlayToggleSystem.h"
@@ -115,6 +116,7 @@ namespace rei::internal::engine
             });
         }
         _world->AddSystem<physics::SyncBoxCollidersSystem>();
+        if (GetEngine().IsPlaymode()) _world->AddSystem<physics::PhysicsStepSystem>();
 
         _world->AddSystem<ecs::DeleteHere<TransformChangedTag>>();
         _world->AddSystem<ecs::DeleteHere<physics::ColliderChangedTag>>();

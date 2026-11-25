@@ -1,11 +1,15 @@
 #include "pch.h"
 #include "support/NativeEngineFixture.h"
 
+#include <chrono>
 #include <limits>
+#include <thread>
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Engine/Services.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
 #include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Scenes/SceneManager.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -18,6 +22,13 @@ namespace
 
     const StaticBoxSettings BOX{.HalfExtents = {0.5f, 1.0f, 1.5f}};
     constexpr i32 BOX_COLLIDER_ID = 7312;
+
+    u64 PhysicsStepCalls(const profiling::Snapshot& snapshot)
+    {
+        for (u32 index = 0; index < snapshot.MetricCount; ++index)
+            if (snapshot.Metrics[index].Id == profiling::markers::PHYSICS_STEP.Id) return snapshot.Metrics[index].Calls;
+        throw std::runtime_error("Physics step profiler metric is missing");
+    }
 
     nlohmann::json VectorFields(const f32 x, const f32 y, const f32 z)
     {
@@ -39,6 +50,85 @@ namespace
             }))
         }));
     }
+}
+
+TEST_CASE("Physics step rejects invalid durations and accepts a static scene", "[native][physics-service][physics-step]")
+{
+    PhysicsService physics;
+    REQUIRE(physics.AddStaticBox(BOX) != BodyHandle{});
+    CHECK_FALSE(physics.Step(0.0f));
+    CHECK_FALSE(physics.Step(-1.0f));
+    CHECK_FALSE(physics.Step(std::numeric_limits<f32>::infinity()));
+    CHECK_FALSE(physics.Step(std::numeric_limits<f32>::quiet_NaN()));
+    REQUIRE(physics.Step(1.0f / 60.0f));
+    CHECK(physics.Raycast({{-3.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}}, 10.0f).has_value());
+}
+
+TEST_CASE("Physics loop accumulates frame time and limits catch-up work", "[native][physics-step]")
+{
+    PhysicsService physics;
+    PhysicsStepSystem system(std::make_shared<ecs::World>());
+    profiling::ProfilingService profiler;
+    REQUIRE(profiler.Register(std::array{profiling::markers::PHYSICS_STEP}));
+
+    const auto stepsInFrame = [&](const f64 deltaSeconds)
+    {
+        const auto capture = profiler.RequestCapture(1);
+        REQUIRE(std::string_view(capture.Status) == "queued");
+        profiler.BeginFrame();
+        const auto ms = system.Advance(physics, deltaSeconds);
+        profiler.EndFrame();
+        profiler.BeginFrame();
+        profiler.EndFrame();
+        const auto snapshot = profiler.CopySnapshot(profiling::SnapshotView::LastCapture);
+        REQUIRE(snapshot.State == profiling::CaptureState::Complete);
+        REQUIRE(snapshot.InvalidFrames == 0);
+        const auto steps = PhysicsStepCalls(snapshot);
+        if (steps == 0) CHECK(ms == 0.0f);
+        return steps;
+    };
+
+    CHECK(stepsInFrame(1.0 / 120.0) == 0);
+    CHECK(stepsInFrame(1.0 / 120.0) == 1);
+    CHECK(stepsInFrame(1.0 / 30.0) == 2);
+    CHECK(stepsInFrame(0.125) == 4);
+    CHECK(stepsInFrame(0.0) == 0);
+    CHECK(stepsInFrame(1.0 / 120.0) == 1);
+}
+
+TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor", "[native][physics-step][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        using namespace rei::internal::engine;
+        const auto mode = GENERATE(PlayMode, EditorMode);
+        NativeEngineFixture fixture(mode, "physics-step", PrepareBoxScene);
+        fixture.Start();
+        fixture.WaitForNextFrames(2);
+        u64 captureId = 0;
+        fixture.OnEngineThread([&]
+        {
+            const auto capture = GetProfiler().RequestCapture(1);
+            REQUIRE(std::string_view(capture.Status) == "queued");
+            captureId = capture.CaptureId;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        });
+        fixture.WaitForNextFrames(3);
+
+        const auto snapshot = GetProfiler().CopySnapshot(profiling::SnapshotView::LastCapture);
+        REQUIRE(snapshot.CaptureId == captureId);
+        REQUIRE(snapshot.State == profiling::CaptureState::Complete);
+        REQUIRE(snapshot.InvalidFrames == 0);
+        CHECK(PhysicsStepCalls(snapshot) == (mode == PlayMode ? 4 : 0));
+
+        fixture.OnEngineThread([]
+        {
+            const auto hit = GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(4.0f));
+        });
+        fixture.Stop();
+    }, 35000, 1536);
 }
 
 TEST_CASE("Physics service validates box geometry and reuses capacity without reusing handles", "[native][physics-service]")

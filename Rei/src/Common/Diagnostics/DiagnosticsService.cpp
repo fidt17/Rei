@@ -41,14 +41,16 @@ namespace rei::common::diagnostics
     void DiagnosticsService::Update()
     {
         const auto coreTimeMs = _rawExecutionTimes.WindowTimeMs + _rawExecutionTimes.UpdateTimeMs;
-        const auto activeFrameTimeMs = coreTimeMs + _rawExecutionTimes.RenderCpuTimeMs + _rawExecutionTimes.DiagnosticsTimeMs;
+        const auto activeFrameTimeMs = coreTimeMs + _rawExecutionTimes.PhysicsTimeMs + _rawExecutionTimes.RenderCpuTimeMs + _rawExecutionTimes.DiagnosticsTimeMs;
 
         PushSample(_coreTimeSamples, _coreTimeSampleIndex, _coreTimeSampleSize, coreTimeMs);
+        PushSample(_physicsTimeSamples, _physicsTimeSampleIndex, _physicsTimeSampleSize, _rawExecutionTimes.PhysicsTimeMs);
         PushSample(_renderTimeSamples, _renderTimeSampleIndex, _renderTimeSampleSize, _rawExecutionTimes.RenderCpuTimeMs);
         PushSample(_presentTimeSamples, _presentTimeSampleIndex, _presentTimeSampleSize, _rawExecutionTimes.PresentTimeMs);
         PushSample(_diagnosticsTimeSamples, _diagnosticsTimeSampleIndex, _diagnosticsTimeSampleSize, _rawExecutionTimes.DiagnosticsTimeMs);
 
         _snapshot.CoreTimeMs = ComputeAverage(_coreTimeSamples, _coreTimeSampleSize);
+        _snapshot.PhysicsTimeMs = ComputeAverage(_physicsTimeSamples, _physicsTimeSampleSize);
         _snapshot.RenderTimeMs = ComputeAverage(_renderTimeSamples, _renderTimeSampleSize);
         _snapshot.PresentTimeMs = ComputeAverage(_presentTimeSamples, _presentTimeSampleSize);
         _snapshot.DiagnosticsTimeMs = ComputeAverage(_diagnosticsTimeSamples, _diagnosticsTimeSampleSize);
@@ -81,6 +83,11 @@ namespace rei::common::diagnostics
     {
         _rawExecutionTimes.WindowTimeMs = executionTimes.WindowTimeMs;
         _rawExecutionTimes.UpdateTimeMs = executionTimes.UpdateTimeMs;
+    }
+
+    void DiagnosticsService::SetPhysicsTime(const f32 physicsTimeMs)
+    {
+        _rawExecutionTimes.PhysicsTimeMs = physicsTimeMs;
     }
 
     void DiagnosticsService::SetRenderCpuTime(const f32 renderCpuTimeMs)

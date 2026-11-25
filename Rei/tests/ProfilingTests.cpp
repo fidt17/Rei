@@ -203,16 +203,23 @@ TEST_CASE("Diagnostics separates complete wall delta from selected sections and 
     time->BeginFrame();
     rei::common::diagnostics::DiagnosticsService diagnostics;
     diagnostics.SetExecutionTimes({2, 3});
+    diagnostics.SetPhysicsTime(4);
     diagnostics.SetRenderCpuTime(7);
     diagnostics.SetDiagnosticsTime(1);
     diagnostics.SetPresentTime(20);
     diagnostics.Update();
     const auto& snapshot = diagnostics.GetSnapshot();
     REQUIRE(snapshot.CoreTimeMs == 5);
-    REQUIRE(snapshot.MeasuredSectionsTimeMs == 13);
+    REQUIRE(snapshot.PhysicsTimeMs == 4);
+    REQUIRE(snapshot.MeasuredSectionsTimeMs == 17);
     REQUIRE(snapshot.PresentTimeMs == 20);
     REQUIRE(snapshot.FrameTimeMs == Catch::Approx(time->GetDeltaSeconds() * 1000));
     REQUIRE(snapshot.Fps == Catch::Approx(1000 / snapshot.FrameTimeMs));
+
+    diagnostics.SetPhysicsTime(0);
+    diagnostics.Update();
+    CHECK(snapshot.PhysicsTimeMs == 2);
+    CHECK(snapshot.MeasuredSectionsTimeMs == 15);
 }
 
 TEST_CASE("Profiler log dumps match native snapshot controls and completed metrics", "[profiling][profiling-log]")

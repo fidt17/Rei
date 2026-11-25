@@ -6,6 +6,7 @@
 
 #include "Backend/IPhysicsBackend.h"
 #include "Backend/Jolt/JoltPhysicsBackend.h"
+#include "Common/Profiling/ProfileMarkers.h"
 
 namespace rei::physics
 {
@@ -66,6 +67,13 @@ namespace rei::physics
     bool PhysicsService::RemoveBody(const BodyHandle body)
     {
         return _backend->RemoveBody(body) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::Step(const f32 deltaSeconds)
+    {
+        if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) return false;
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
+        return _backend->Step(deltaSeconds);
     }
 
     std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, const f32 maxDistance) const

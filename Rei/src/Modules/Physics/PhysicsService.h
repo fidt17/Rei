@@ -26,6 +26,7 @@ namespace rei::physics
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool RemoveBody(BodyHandle body);
+        REI_API bool Step(f32 deltaSeconds);
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.
         // A ray starting inside a box hits at its origin. A miss or invalid input returns no hit.

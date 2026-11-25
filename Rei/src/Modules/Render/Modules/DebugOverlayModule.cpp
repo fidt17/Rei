@@ -123,6 +123,7 @@ namespace rei::render
         ImGui::Text("Frame wall: %.2f ms", diagnostics.FrameTimeMs);
         ImGui::Text("Measured sections: %.2f ms", diagnostics.MeasuredSectionsTimeMs);
         ImGui::Text("Core: %.2f ms", diagnostics.CoreTimeMs);
+        ImGui::Text("Physics: %.2f ms", diagnostics.PhysicsTimeMs);
         ImGui::Text("Render: %.2f ms", diagnostics.RenderTimeMs);
         ImGui::Text("Swap Buffers: %.2f ms", diagnostics.PresentTimeMs);
         ImGui::Text("Diagnostics: %.2f ms", diagnostics.DiagnosticsTimeMs);

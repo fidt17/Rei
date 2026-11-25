@@ -7,6 +7,8 @@
 #include "JoltConversions.h"
 #include "JoltRegistration.h"
 #include "../IPhysicsBackend.h"
+#include <Jolt/Core/JobSystemSingleThreaded.h>
+#include <Jolt/Core/TempAllocator.h>
 
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
@@ -23,6 +25,7 @@ namespace rei::physics::internal
         class JoltPhysicsBackend final : public IPhysicsBackend
         {
             static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
+            static constexpr u32 TEMP_STORAGE_BYTES = 1024 * 1024;
 
         public:
             explicit JoltPhysicsBackend(const PhysicsSettings& settings) :
@@ -97,6 +100,14 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            bool Step(const f32 deltaSeconds) override
+            {
+                const auto result = _world.Update(deltaSeconds, 1, &_tempStorage, &_jobs);
+                if (result == JPH::EPhysicsUpdateError::None) return true;
+                LOG_ERROR("Jolt physics step failed ({})", static_cast<u32>(result))
+                return false;
+            }
+
             std::optional<RaycastHit> Raycast(const math::Ray& ray, const f32 maxDistance) const override
             {
                 const auto joltRay = ToJoltRay(ray, maxDistance);
@@ -124,6 +135,8 @@ namespace rei::physics::internal
             JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;
             JPH::ObjectLayerPairFilterTable _layerPairs;
             JPH::ObjectVsBroadPhaseLayerFilterTable _broadPhaseFilter;
+            JPH::TempAllocatorImplWithMallocFallback _tempStorage{TEMP_STORAGE_BYTES};
+            JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
             JPH::PhysicsSystem _world;
             std::unordered_map<u64, JPH::BodyID> _bodies;
         };

@@ -28,6 +28,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
+        virtual bool Step(f32 deltaSeconds) = 0;
 
         virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const = 0;
     };
