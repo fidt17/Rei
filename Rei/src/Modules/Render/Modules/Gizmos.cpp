@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "Gizmos.h"
 
+#include <array>
+
 #include "Modules/Editor/Components/SelectedTag.h"
 #include "glad/glad.h"
 #include "glm/detail/type_quat.hpp"
@@ -131,45 +133,42 @@ void rei::render::Gizmos::DrawWireframeBox(const glm::mat4& transformation, cons
     DrawBox(transformation, color, useDepth, true);
 }
 
+namespace
+{
+    std::vector<glm::vec3> BuildBoxEdges(const rei::math::Vector3& position, const rei::math::Vector3& size, const glm::quat& rotation)
+    {
+        const auto halfSize = size / 2.0f;
+        const auto matrix = rei::math::GetRotationMatrix(rotation);
+        std::array<rei::math::Vector3, 8> corners = {{
+            {-halfSize.x, -halfSize.y, +halfSize.z},
+            {+halfSize.x, -halfSize.y, +halfSize.z},
+            {+halfSize.x, +halfSize.y, +halfSize.z},
+            {-halfSize.x, +halfSize.y, +halfSize.z},
+            {-halfSize.x, -halfSize.y, -halfSize.z},
+            {+halfSize.x, -halfSize.y, -halfSize.z},
+            {+halfSize.x, +halfSize.y, -halfSize.z},
+            {-halfSize.x, +halfSize.y, -halfSize.z}
+        }};
+        for (auto& corner : corners) corner = corner.Transform(matrix) + position;
+
+        constexpr std::array<u32, 24> EDGES{0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7};
+        std::vector<glm::vec3> lines;
+        lines.reserve(EDGES.size());
+        for (const auto corner : EDGES) lines.emplace_back(corners[corner]);
+        return lines;
+    }
+}
+
 void rei::render::Gizmos::DrawWireframeBox(const math::Vector3& pos, const math::Vector3& size, const glm::quat& rotation, const Color& color, const bool useDepth) const
 {
-    const math::Vector3 halfSize = size / 2.0f;
+    const auto edges = BuildBoxEdges(pos, size, rotation);
+    for (size_t i = 0; i < edges.size(); i += 2)
+        DrawLine(math::Vector3(edges[i]), math::Vector3(edges[i + 1]), color, useDepth);
+}
 
-    std::vector<math::Vector3> vertices = {
-        {-halfSize.x, -halfSize.y, +halfSize.z}, // bottom left front
-        {+halfSize.x, -halfSize.y, +halfSize.z}, // bottom right front
-        {+halfSize.x, +halfSize.y, +halfSize.z}, // top right front
-        {-halfSize.x, +halfSize.y, +halfSize.z}, // top left front
-        {-halfSize.x, -halfSize.y, -halfSize.z}, // bottom left back
-        {+halfSize.x, -halfSize.y, -halfSize.z}, // bottom right back
-        {+halfSize.x, +halfSize.y, -halfSize.z}, // top right back
-        {-halfSize.x, +halfSize.y, -halfSize.z} // top left back
-    };
-
-    const auto rotationMatrix = math::GetRotationMatrix(rotation);
-
-    for (auto& vertex : vertices)
-    {
-        vertex = vertex.Transform(rotationMatrix) + pos;
-    }
-
-    // Front face
-    DrawLine(vertices[0], vertices[1], color, useDepth); // bottom
-    DrawLine(vertices[1], vertices[2], color, useDepth); // right
-    DrawLine(vertices[2], vertices[3], color, useDepth); // top
-    DrawLine(vertices[3], vertices[0], color, useDepth); // left
-
-    // Back face
-    DrawLine(vertices[4], vertices[5], color, useDepth); // bottom
-    DrawLine(vertices[5], vertices[6], color, useDepth); // right
-    DrawLine(vertices[6], vertices[7], color, useDepth); // top
-    DrawLine(vertices[7], vertices[4], color, useDepth); // left
-
-    // Connecting edges between front and back faces
-    DrawLine(vertices[0], vertices[4], color, useDepth); // bottom left
-    DrawLine(vertices[1], vertices[5], color, useDepth); // bottom right
-    DrawLine(vertices[2], vertices[6], color, useDepth); // top right
-    DrawLine(vertices[3], vertices[7], color, useDepth); // top left
+void rei::render::Gizmos::DrawSelectionBox(const math::Vector3& position, const math::Vector3& size, const glm::quat& rotation, const Color& color) const
+{
+    DrawSelectionLines(BuildBoxEdges(position, size, rotation), color);
 }
 
 void rei::render::Gizmos::DrawCircle(const math::Vector3& center, const math::Vector3& forward, const math::Vector3& up, const f32 radius, const Color& color,

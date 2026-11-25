@@ -1,7 +1,10 @@
 #include "pch.h"
 #include "BoxCollider.h"
 
+#include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
+#include "Modules/Render/Modules/Gizmos.h"
+#include "rei_behaviours/transformation/Transform.h"
 
 namespace rei::physics
 {
@@ -13,6 +16,16 @@ namespace rei::physics
     void BoxCollider::Init()
     {
         MarkChanged();
+    }
+
+    void BoxCollider::OnGizmosSelected()
+    {
+        ECS_WORLD(GetInternalWorld());
+        const auto active = HAS(GetEntity(), ActiveTag) && IsEnabled();
+        const auto& transform = GetTransform();
+        const auto size = GetSize() * transform.GetWorldScale();
+        GetGizmos().DrawSelectionBox(transform.GetWorldPosition(), size, transform.GetWorldRotation(),
+            render::Color(0.32f, 0.94f, 0.46f, active ? 0.9f : 0.4f));
     }
 
     void BoxCollider::AfterREI_SET()

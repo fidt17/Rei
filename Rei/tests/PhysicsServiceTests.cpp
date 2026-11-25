@@ -1,13 +1,16 @@
 #include "pch.h"
-#include "support/NativeEngineFixture.h"
+#include "support/NativeRenderPipelineFixture.h"
 
 #include <chrono>
 #include <cmath>
+#include <fstream>
 #include <limits>
 #include <thread>
 
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Engine/Services.h"
+#include "Modules/Editor/Components/SelectedTag.h"
+#include "Modules/Render/Mesh/VertexObjects/CubeVertexObject.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
 #include "Modules/Physics/PhysicsService.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
@@ -582,5 +585,87 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&] { CHECK_FALSE(GetPhysics().Raycast(ray, 12.0f).has_value()); });
         fixture.Stop();
+    }, 35000, 1536);
+}
+
+TEST_CASE("Selected BoxCollider draws a green frame in the editor viewport", "[native][physics-gizmos][box-collider][engine-integration][gl][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(rei::internal::engine::EditorMode, "box collider frame", PrepareRenderResources, true);
+        engine.WindowSettings = {"BoxCollider preview", 720, 480, true, false, false};
+        engine.Start();
+
+        ecs::Entity box = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            GetEditorEventsRelay().GridRenderSettingsReceivedEvent(render::GridRenderSettings{false, false, false, 0});
+            const auto registry = GetInternalWorld()->GetRegistry();
+            const auto camera = CreateCamera();
+            registry->Get<render::Camera>(camera).REI_SET(SerializedField("_backgroundColor",
+                {{"r", {{"Value", 0.10f}}}, {"g", {{"Value", 0.12f}}}, {"b", {{"Value", 0.16f}}}, {"a", {{"Value", 1.0f}}}}));
+
+            box = CreateEntity("collider preview");
+            auto& transform = registry->Get<Transform>(box);
+            transform.SetLocalPosition({0, 0, 5});
+            transform.SetLocalScale({1.15f, 0.8f, 1.0f});
+            transform.SetRotation(math::Vector3(18, 32, -12));
+
+            auto& renderer = GetEntityManager().AddBehaviour<render::MeshRenderer>(box);
+            auto model = GetAssetManager().CreateAsset<render::Model>("preview cube",
+                render::CubeVertexObject({}, {1.95f, 1.65f, 1.8f}).GenerateMesh());
+            auto material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_ASSET_ID));
+            material->SetColor("_Color", render::Color(0.37f, 0.43f, 0.53f));
+            material->SetDepth(true);
+            renderer.SetModel(model);
+            renderer.SetMaterial(material);
+            registry->Get<editor::SelectedTag>(box);
+            Refresh();
+        });
+
+        const auto before = Capture(engine);
+        engine.OnEngineThread([&]
+        {
+            GetEntityManager().AddBehaviour(box, BOX_COLLIDER_ID, SerializedField("_size", VectorFields(2.2f, 1.8f, 2.0f)));
+            Refresh();
+        });
+        const auto selected = Capture(engine);
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Del<editor::SelectedTag>(box);
+            Refresh();
+        });
+        const auto deselected = Capture(engine);
+        REQUIRE(selected->Width == before->Width);
+        REQUIRE(selected->Height == before->Height);
+
+        const auto greenPixels = [](const CapturedFrame& frame)
+        {
+            size_t count = 0;
+            for (size_t i = 0; i < frame.Pixels.size(); i += 4)
+            {
+                const auto* rgba = frame.Pixels.data() + i;
+                if (rgba[1] > rgba[0] + 24 && rgba[1] > rgba[2] + 24) ++count;
+            }
+            return count;
+        };
+        CHECK(greenPixels(*selected) > greenPixels(*before) + 100);
+        CHECK(greenPixels(*deselected) == 0);
+
+        const auto saveCapture = [](const char* name, const CapturedFrame& frame)
+        {
+            std::array<wchar_t, 32768> directory{};
+            const auto size = GetEnvironmentVariableW(L"REI_NATIVE_TEST_RUN_DIR", directory.data(), static_cast<DWORD>(directory.size()));
+            if (size == 0 || size >= directory.size()) return;
+
+            std::ofstream output(std::filesystem::path(directory.data()) / name, std::ios::binary);
+            output << "P6\n" << frame.Width << ' ' << frame.Height << "\n255\n";
+            for (size_t i = 0; i < frame.Pixels.size(); i += 4)
+                output.write(reinterpret_cast<const char*>(frame.Pixels.data() + i), 3);
+            REQUIRE(output.good());
+        };
+        saveCapture("box-before.ppm", *before);
+        saveCapture("box-after.ppm", *selected);
+        engine.Stop();
     }, 35000, 1536);
 }

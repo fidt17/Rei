@@ -17,6 +17,7 @@ namespace rei::render
         void Render(bool drawSelectedBehaviours = false);
         void DrawLines(const std::vector<glm::vec3>& vertices, const Color& color) const;
         REI_API void DrawSelectionLines(const std::vector<glm::vec3>& vertices, const Color& color) const;
+        REI_API void DrawSelectionBox(const math::Vector3& position, const math::Vector3& size, const glm::quat& rotation, const Color& color) const;
 
         REI_API void DrawLine(const math::Vector3& start, const math::Vector3& end, const Color& color, bool useDepth = true) const;
 
