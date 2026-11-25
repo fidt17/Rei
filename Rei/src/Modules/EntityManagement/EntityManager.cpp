@@ -306,8 +306,8 @@ namespace rei
 
             auto& transform = AddBehaviour<Transform>(clone);
             transform.Reset();
-            transform.GetLocalPosition() = srcLocalPosition;
-            transform.GetLocalScale() = srcLocalScale;
+            transform.SetLocalPosition(srcLocalPosition);
+            transform.SetLocalScale(srcLocalScale);
             transform.SetRotation(srcLocalRotation);
             transform_utility::InsertWithOrder(transform, parent, order);
 

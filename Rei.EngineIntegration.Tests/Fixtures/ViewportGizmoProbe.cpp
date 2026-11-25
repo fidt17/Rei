@@ -51,7 +51,7 @@ class TestApplication final : public rei::App
         _rect = command.at("Rect");
         _part = command.at("Part");
         const auto camera = rei::render::Camera::GetMainCamera();
-        camera.Get().GetTransform().GetLocalPosition() = {6, 5, -10};
+        camera.Get().GetTransform().SetLocalPosition({6, 5, -10});
         camera.Get().GetTransform().SetRotation(rei::math::Vector3(23, -31, 0));
         auto canvas = rei::ecs::NULL_ENTITY;
         if (_rect)
@@ -70,7 +70,7 @@ class TestApplication final : public rei::App
             auto& t = GET(e, rei::Transform);
             if (!_rect)
             {
-                t.GetLocalPosition() = {count == 1 ? 0.0f : (i == 0 ? -1.0f : 1.0f), static_cast<f32>(i) * 0.5f, 0};
+                t.SetLocalPosition({count == 1 ? 0.0f : (i == 0 ? -1.0f : 1.0f), static_cast<f32>(i) * 0.5f, 0});
             }
             else
             {

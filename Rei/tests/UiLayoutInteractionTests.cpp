@@ -153,7 +153,7 @@ TEST_CASE("UI rotated scaled rect hit testing follows transformed quad", "[nativ
         BehaviourFixture fixture;
         const auto entity = fixture.Entity();
         auto& transform = fixture.Registry->Get<Transform>(entity);
-        transform.GetLocalScale() = {2, 0.5f, 1};
+        transform.SetLocalScale({2, 0.5f, 1});
         transform.SetRotation(math::Vector3(0, 0, 90));
         auto& rectTransform = AddRect(fixture, entity);
         const math::Rect rect{{0, 0}, {100, 20}};
@@ -180,7 +180,7 @@ TEST_CASE("UI pivot rotation keeps pivot fixed and collapses zero scale without 
         const auto pivot = model * glm::vec4(-0.5f, -0.5f, 0, 1);
         CHECK(pivot.x == Catch::Approx(10).margin(1e-4f));
         CHECK(pivot.y == Catch::Approx(20).margin(1e-4f));
-        transform.GetLocalScale() = {0, 1, 1};
+        transform.SetLocalScale({0, 1, 1});
         CHECK_FALSE(ui_utility::IsScreenPointInside({10, 20}, rect, rectTransform, transform));
         fixture.Registry->Del<RectTransform>(entity);
     });

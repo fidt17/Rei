@@ -21,7 +21,7 @@ TEST_CASE("Runtime frames omit editor light-source markers", "[native][camera][g
             CreateCamera();
             CreateMesh(2, Color::Green());
             const auto lightEntity = CreateEntity("runtime point light");
-            GetInternalWorld()->GetRegistry()->Get<Transform>(lightEntity).GetLocalPosition() = {0, 0, 1};
+            GetInternalWorld()->GetRegistry()->Get<Transform>(lightEntity).SetLocalPosition({0, 0, 1});
             GetEntityManager().AddBehaviour(lightEntity, 7306, nlohmann::json(), false);
             auto& light = GetInternalWorld()->GetRegistry()->Get<PointLight>(lightEntity);
             light.SetColor(Color::Red());

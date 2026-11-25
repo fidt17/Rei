@@ -71,7 +71,7 @@ namespace rei::editor
                     const auto* dragStartState = drag::FindDragStartTargetState(control, entity);
                     if (dragStartState == nullptr) continue;
 
-                    GET(entity, Transform).GetLocalScale() = dragStartState->LocalScale + scaleDelta;
+                    GET(entity, Transform).SetLocalScale(dragStartState->LocalScale + scaleDelta);
                 }
 
                 arrow.CurrentScaleMlt = scaleDeltaValue;
@@ -166,7 +166,7 @@ namespace rei::editor
                         const auto* dragStartState = drag::FindDragStartTargetState(control, entity);
                         if (dragStartState == nullptr) continue;
 
-                        GET(entity, Transform).GetLocalScale() = dragStartState->LocalScale + appliedScaleDelta;
+                        GET(entity, Transform).SetLocalScale(dragStartState->LocalScale + appliedScaleDelta);
                     }
                 }
 
@@ -240,7 +240,7 @@ namespace rei::editor
                             const auto* dragStartState = drag::FindDragStartTargetState(control, entity);
                             if (dragStartState == nullptr) continue;
 
-                            GET(entity, Transform).GetLocalScale() = dragStartState->LocalScale + scaleDelta;
+                            GET(entity, Transform).SetLocalScale(dragStartState->LocalScale + scaleDelta);
                         }
                     }
                 }

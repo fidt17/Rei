@@ -257,18 +257,18 @@ REI_EXTERN_API u64 NativeProjectRecordTransformAction(const i32 mode, const i32 
             const auto& target = ActionTargets.back();
             auto& transform = target.Get();
             const f32 offset = static_cast<f32>(index);
-            transform.GetLocalPosition() = {1 + offset, 2 + offset, 3 + offset};
-            transform.GetLocalScale() = {1 + offset, 1 + offset, 1 + offset};
+            transform.SetLocalPosition({1 + offset, 2 + offset, 3 + offset});
+            transform.SetLocalScale({1 + offset, 1 + offset, 1 + offset});
             if (mode == 0)
             {
                 const auto before = transform.GetLocalPosition();
-                transform.GetLocalPosition() += rei::math::Vector3(3, 3, 3);
+                transform.SetLocalPosition(before + rei::math::Vector3(3, 3, 3));
                 moves.push_back({target, before, transform.GetLocalPosition()});
             }
             else if (mode == 1)
             {
                 const auto before = transform.GetLocalScale();
-                transform.GetLocalScale() += rei::math::Vector3(1, 2, 3);
+                transform.SetLocalScale(before + rei::math::Vector3(1, 2, 3));
                 scales.push_back({target, before, transform.GetLocalScale()});
             }
             else if (mode == 2)

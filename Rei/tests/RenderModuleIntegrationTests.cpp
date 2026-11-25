@@ -373,7 +373,7 @@ TEST_CASE("RENDER14 point light count caps at eight and clears every unused nati
             lights[i] = fixture.Scene.Entity(101 + i);
             fixture.Scene.Add(lights[i], 7306, false);
             fixture.Scene.Registry->Get<ActiveTag>(lights[i]);
-            fixture.Scene.Registry->Get<Transform>(lights[i]).GetLocalPosition() = {1, 2, 3};
+            fixture.Scene.Registry->Get<Transform>(lights[i]).SetLocalPosition({1, 2, 3});
             auto& light = fixture.Scene.Registry->Get<render::PointLight>(lights[i]);
             light.SetStrength(0.25f);
             light.SetColor(render::Color::Red());
@@ -600,8 +600,8 @@ TEST_CASE("LIGHT_SNAPSHOT01 snapshot survives repeated draws and updates parent 
         light.SetRange(7);
         auto& transform = fixture.Scene.Registry->Get<Transform>(entity);
         transform.SetParent(parent);
-        transform.GetLocalPosition() = {1, 2, 3};
-        fixture.Scene.Registry->Get<Transform>(parent).GetLocalPosition() = {4, 5, 6};
+        transform.SetLocalPosition({1, 2, 3});
+        fixture.Scene.Registry->Get<Transform>(parent).SetLocalPosition({4, 5, 6});
         fixture.Scene.Registry->Get<ActiveTag>(entity);
         fixture.Scene.World->Refresh();
         fixture.Scene.World->RefreshAll();
@@ -609,7 +609,7 @@ TEST_CASE("LIGHT_SNAPSHOT01 snapshot survives repeated draws and updates parent 
         module.OnBeforeRender();
         module.SetLightValues(*shader.Get());
         light.SetStrength(8);
-        fixture.Scene.Registry->Get<Transform>(parent).GetLocalPosition() = {10, 20, 30};
+        fixture.Scene.Registry->Get<Transform>(parent).SetLocalPosition({10, 20, 30});
         module.SetLightValues(*shader.Get());
         REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[0].Strength") == 3);
         auto readPosition = [&]
@@ -1014,7 +1014,7 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
             auto& light = fixture.Scene.Registry->Get<render::PointLight>(entities[i]);
             light.SetStrength(static_cast<f32>(i + 1));
             light.SetRange(1);
-            fixture.Scene.Registry->Get<Transform>(entities[i]).GetLocalPosition() = i < 4 ? math::Vector3(100 + static_cast<f32>(i), 0, 0) : math::Vector3(i == 4 ? 0 : 2, 0, 0);
+            fixture.Scene.Registry->Get<Transform>(entities[i]).SetLocalPosition(i < 4 ? math::Vector3(100 + static_cast<f32>(i), 0, 0) : math::Vector3(i == 4 ? 0 : 2, 0, 0));
             fixture.Scene.Registry->Get<ActiveTag>(entities[i]);
         }
         fixture.Scene.World->Refresh();
@@ -1039,7 +1039,7 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
         REQUIRE(ReadPointLightCount(*shader.Get()) == 6);
         REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[0].Strength") == 1);
         // A moving source takes effect at next snapshot, never halfway through a frame.
-        fixture.Scene.Registry->Get<Transform>(entities[0]).GetLocalPosition() = {0, 0, 0};
+        fixture.Scene.Registry->Get<Transform>(entities[0]).SetLocalPosition({0, 0, 0});
         module.SetLightValues(*shader.Get(), bounds);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 2);
         module.OnBeforeRender();
@@ -1075,7 +1075,7 @@ void main() { FragColor = vec4(_PointLights[0].Position, 1); }
         REQUIRE(shader.GetLocation("_PointLightsCount") == -1);
         const auto entity = fixture.Scene.Entity(1300);
         fixture.Scene.Add(entity, 7306, false);
-        fixture.Scene.Registry->Get<Transform>(entity).GetLocalPosition() = {8, 9, 10};
+        fixture.Scene.Registry->Get<Transform>(entity).SetLocalPosition({8, 9, 10});
         fixture.Scene.Registry->Get<ActiveTag>(entity);
         fixture.Scene.World->Refresh();
         fixture.Scene.World->RefreshAll();
@@ -1197,15 +1197,15 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         glGetUniformfv(program, shader->GetLocation("_PointLights[0].Color"), color.data());
         REQUIRE(color == std::array<f32, 4>{1, 0, 0, 1});
         // Direct mutable references and parent movement must invalidate without setters on the child.
-        fixture.Scene.Registry->Get<Transform>(objectParent).GetLocalPosition() = {100, 0, 0};
+        fixture.Scene.Registry->Get<Transform>(objectParent).SetLocalPosition({100, 0, 0});
         verify(0, true);
-        fixture.Scene.Registry->Get<Transform>(objectParent).GetLocalPosition() = {0, 0, 0};
+        fixture.Scene.Registry->Get<Transform>(objectParent).SetLocalPosition({0, 0, 0});
         verify(1, true);
-        fixture.Scene.Registry->Get<Transform>(lightParent).GetLocalPosition() = {100, 0, 0};
+        fixture.Scene.Registry->Get<Transform>(lightParent).SetLocalPosition({100, 0, 0});
         verify(0, true);
         fixture.Scene.Registry->Get<render::PointLight>(first).SetRange(200);
         verify(1, true);
-        fixture.Scene.Registry->Get<Transform>(lightParent).GetLocalPosition() = {0, 0, 0};
+        fixture.Scene.Registry->Get<Transform>(lightParent).SetLocalPosition({0, 0, 0});
         fixture.Scene.Registry->Get<render::PointLight>(first).SetRange(1);
         verify(1, true);
         const auto second = fixture.Scene.Entity(1604);

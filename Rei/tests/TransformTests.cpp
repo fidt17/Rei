@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "support/GeometryTestSupport.h"
+#include "support/NativeEngineFixture.h"
 #include "rei_behaviours/transformation/Transform.h"
+#include "Common/Transform/TransformChangedTag.h"
 #include "Common/Transform/TransformHierarchyUtility.h"
 #include "Ecs/World.h"
 
@@ -52,6 +54,79 @@ namespace
     };
 }
 
+TEST_CASE("Transform setters mark actual edits on the modified entity", "[native][transform][transform-changed][isolated]")
+{
+    Isolated([]
+    {
+        TransformFixture fixture;
+        const auto entity = fixture.Add(1);
+        const auto parent = fixture.Add(2);
+        auto& transform = fixture.At(entity);
+        const auto& registry = fixture.Registry;
+        CHECK(registry->Has<TransformChangedTag>(entity));
+        registry->Del<TransformChangedTag>(entity);
+        registry->Del<TransformChangedTag>(parent);
+
+        transform.SetLocalPosition(transform.GetLocalPosition());
+        transform.SetLocalScale(transform.GetLocalScale());
+        transform.SetRotation(transform.GetLocalRotation());
+        CHECK_FALSE(registry->Has<TransformChangedTag>(entity));
+
+        transform.SetLocalPosition({2, 3, 4});
+        transform.SetLocalScale({2, 2, 2});
+        fixture.WorldState->Refresh();
+        const auto changed = fixture.WorldState->GetFiltersRegistry()->Get<TransformChangedTag>();
+        REQUIRE(changed->Entities() == std::vector<Entity>{entity});
+        CheckVector(transform.GetLocalPosition(), {2, 3, 4});
+        CheckVector(transform.GetLocalScale(), {2, 2, 2});
+        registry->Del<TransformChangedTag>(entity);
+
+        transform.SetWorldPosition({4, 3, 2});
+        CHECK(registry->Has<TransformChangedTag>(entity));
+        registry->Del<TransformChangedTag>(entity);
+
+        transform.RotateLocal(30.0f, {0, 1, 0});
+        CHECK(registry->Has<TransformChangedTag>(entity));
+        registry->Del<TransformChangedTag>(entity);
+
+        transform.SetChildOrder(1);
+        CHECK_FALSE(registry->Has<TransformChangedTag>(entity));
+        transform.SetParent(parent);
+        CHECK(registry->Has<TransformChangedTag>(entity));
+        CHECK_FALSE(registry->Has<TransformChangedTag>(parent));
+    });
+}
+
+TEST_CASE("Engine clears the transform change tag after a serialized edit", "[native][transform][transform-changed][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture fixture(internal::engine::EditorMode);
+        fixture.Start();
+        Entity entity = NULL_ENTITY;
+        fixture.OnEngineThread([&]
+        {
+            entity = GetEntityManager().CreateNewEntity("Transform change");
+            const auto registry = GetInternalWorld()->GetRegistry();
+            registry->Del<TransformChangedTag>(entity);
+            const nlohmann::json position = {{"x", {{"Value", 3}}}, {"y", {{"Value", 4}}}, {"z", {{"Value", 5}}}};
+            auto& behaviours = GetEntityManager().GetBehaviourRegistry();
+            behaviours.SetBehaviourData(entity, behaviours.GetId<Transform>(), SerializedField("_position", position));
+            CheckVector(registry->Get<Transform>(entity).GetLocalPosition(), {3, 4, 5});
+            CHECK(registry->Has<TransformChangedTag>(entity));
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            const auto registry = GetInternalWorld()->GetRegistry();
+            CHECK_FALSE(registry->Has<TransformChangedTag>(entity));
+            CheckVector(registry->Get<Transform>(entity).GetLocalPosition(), {3, 4, 5});
+        });
+        fixture.Stop();
+    }, 15000, 1024);
+}
+
 TEST_CASE("TRF-01 Reset restores identity root transform", "[native][transform][coverage][coverage-next][isolated]")
 {
     Isolated([]
@@ -59,8 +134,8 @@ TEST_CASE("TRF-01 Reset restores identity root transform", "[native][transform][
         TransformFixture fixture;
         const auto entity = fixture.Add(1);
         auto& transform = fixture.At(entity);
-        transform.GetLocalPosition() = {3, 4, 5};
-        transform.GetLocalScale() = {2, 3, 4};
+        transform.SetLocalPosition({3, 4, 5});
+        transform.SetLocalScale({2, 3, 4});
         transform.SetRotation(Vector3(20, 30, 40));
         transform.SetChildOrder(9);
         transform.Reset();
@@ -80,9 +155,9 @@ TEST_CASE("TRF-01 Local translation rotation and negative scale transform points
         TransformFixture fixture;
         const auto entity = fixture.Add(1);
         auto& transform = fixture.At(entity);
-        transform.GetLocalPosition() = {10, 20, 30};
+        transform.SetLocalPosition({10, 20, 30});
         transform.Translate({1, 2, 3});
-        transform.GetLocalScale() = {-2, 3, 4};
+        transform.SetLocalScale({-2, 3, 4});
         transform.SetRotation(Vector3(0, 0, 90));
         CheckVector(Vector3(1, 2, 3).Transform(transform.CalculateModelMatrix()), {5, 20, 45});
         CheckVector(transform.GetLocalPosition(), {11, 22, 33});
@@ -120,13 +195,13 @@ TEST_CASE("TRF-01 Three-level hierarchy has analytic world position and scale", 
         const auto root = fixture.Add(1);
         const auto child = fixture.Add(2);
         const auto leaf = fixture.Add(3);
-        fixture.At(root).GetLocalPosition() = {10, 0, 0};
-        fixture.At(root).GetLocalScale() = {2, 2, 2};
+        fixture.At(root).SetLocalPosition({10, 0, 0});
+        fixture.At(root).SetLocalScale({2, 2, 2});
         fixture.At(root).SetRotation(Vector3(0, 0, 90));
-        fixture.At(child).GetLocalPosition() = {1, 0, 0};
-        fixture.At(child).GetLocalScale() = {3, 3, 3};
+        fixture.At(child).SetLocalPosition({1, 0, 0});
+        fixture.At(child).SetLocalScale({3, 3, 3});
         fixture.At(child).SetParent(root);
-        fixture.At(leaf).GetLocalPosition() = {0, 1, 0};
+        fixture.At(leaf).SetLocalPosition({0, 1, 0});
         fixture.At(leaf).SetParent(child);
         CheckVector(fixture.At(leaf).GetWorldPosition(), {4, 2, 0});
         CheckVector(fixture.At(leaf).GetWorldScale(), {6, 6, 6});
@@ -142,8 +217,8 @@ TEST_CASE("TRF-01 World setters compute local values under nonsingular parent", 
         TransformFixture fixture;
         const auto parent = fixture.Add(1);
         const auto child = fixture.Add(2);
-        fixture.At(parent).GetLocalPosition() = {10, 0, 0};
-        fixture.At(parent).GetLocalScale() = {2, 2, 2};
+        fixture.At(parent).SetLocalPosition({10, 0, 0});
+        fixture.At(parent).SetLocalScale({2, 2, 2});
         fixture.At(parent).SetRotation(Vector3(0, 0, 90));
         fixture.At(child).SetParent(parent);
         fixture.At(child).SetWorldPosition({10, 4, 0});
@@ -164,8 +239,8 @@ TEST_CASE("TRF-02 Direct reparent and detach preserve local transform", "[native
         TransformFixture fixture;
         const auto parent = fixture.Add(1);
         const auto child = fixture.Add(2);
-        fixture.At(parent).GetLocalPosition() = {10, 0, 0};
-        fixture.At(child).GetLocalPosition() = {1, 2, 3};
+        fixture.At(parent).SetLocalPosition({10, 0, 0});
+        fixture.At(child).SetLocalPosition({1, 2, 3});
         fixture.At(child).SetParent(parent);
         CheckVector(fixture.At(child).GetLocalPosition(), {1, 2, 3});
         CheckVector(fixture.At(child).GetWorldPosition(), {11, 2, 3});
@@ -181,11 +256,11 @@ TEST_CASE("TRF-02 Ordered reparent and detach preserve nonsheared world TRS", "[
         TransformFixture fixture;
         const auto parent = fixture.Add(1);
         const auto child = fixture.Add(2);
-        fixture.At(parent).GetLocalPosition() = {10, 0, 0};
-        fixture.At(parent).GetLocalScale() = {2, 2, 2};
+        fixture.At(parent).SetLocalPosition({10, 0, 0});
+        fixture.At(parent).SetLocalScale({2, 2, 2});
         fixture.At(parent).SetRotation(Vector3(0, 0, 90));
-        fixture.At(child).GetLocalPosition() = {2, 3, 4};
-        fixture.At(child).GetLocalScale() = {3, 3, 3};
+        fixture.At(child).SetLocalPosition({2, 3, 4});
+        fixture.At(child).SetLocalScale({3, 3, 3});
         fixture.At(child).SetRotation(Vector3(0, 0, 30));
         const auto rotation = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 0, 1));
         for (const auto target : {parent, NULL_ENTITY})
@@ -206,14 +281,14 @@ TEST_CASE("TRF-02 Destroyed parent becomes root without binding reused slot", "[
         TransformFixture fixture;
         const auto parent = fixture.Add(1);
         const auto child = fixture.Add(2);
-        fixture.At(parent).GetLocalPosition() = {10, 0, 0};
-        fixture.At(child).GetLocalPosition() = {1, 2, 3};
+        fixture.At(parent).SetLocalPosition({10, 0, 0});
+        fixture.At(child).SetLocalPosition({1, 2, 3});
         fixture.At(child).SetParent(parent);
         fixture.Registry->DestroyEntity(parent);
         fixture.WorldState->Refresh();
         const auto replacement = fixture.Add(3);
         REQUIRE(replacement.Id == parent.Id);
-        fixture.At(replacement).GetLocalPosition() = {100, 0, 0};
+        fixture.At(replacement).SetLocalPosition({100, 0, 0});
         CheckVector(fixture.At(child).GetWorldPosition(), {1, 2, 3});
     });
 }

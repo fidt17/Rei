@@ -231,7 +231,13 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
         engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetPerspective(render::Perspective); });
         depth = Capture(engine);
         RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {188, 188, 188, 255});
-        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).GetLocalPosition().z = 2; });
+        engine.OnEngineThread([&]
+        {
+            auto& transform = GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity);
+            auto position = transform.GetLocalPosition();
+            position.z = 2;
+            transform.SetLocalPosition(position);
+        });
         depth = Capture(engine);
         RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {137, 137, 137, 255});
         engine.OnEngineThread([&]
@@ -459,7 +465,7 @@ TEST_CASE("PIPE_CULL01 real renderer chooses fifth nearby light and responds to 
             for (i32 i = 0; i < 4; ++i)
             {
                 const auto distant = CreatePointLight();
-                GetInternalWorld()->GetRegistry()->Get<Transform>(distant).GetLocalPosition() = {100 + static_cast<f32>(i), 0, 1};
+                GetInternalWorld()->GetRegistry()->Get<Transform>(distant).SetLocalPosition({100 + static_cast<f32>(i), 0, 1});
             }
             nearby = CreatePointLight();
             Refresh();
@@ -468,8 +474,8 @@ TEST_CASE("PIPE_CULL01 real renderer chooses fifth nearby light and responds to 
         engine.OnEngineThread([&]
         {
             // Move geometry away while keeping origin nearby: only complete model bounds can reject.
-            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).GetLocalScale() = {0.01f, 0.01f, 1};
-            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).GetLocalPosition() = {-30, 0, 0};
+            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).SetLocalScale({0.01f, 0.01f, 1});
+            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).SetLocalPosition({-30, 0, 0});
         });
         Capture(engine);
         const auto empty = ReadLightingState(engine);
@@ -477,13 +483,13 @@ TEST_CASE("PIPE_CULL01 real renderer chooses fifth nearby light and responds to 
         for (const auto strength : empty.PointStrengths) REQUIRE(strength == 0);
         engine.OnEngineThread([&]
         {
-            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).GetLocalScale() = {1, 1, 1};
-            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).GetLocalPosition() = {0, 0, 0};
+            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).SetLocalScale({1, 1, 1});
+            GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity).SetLocalPosition({0, 0, 0});
         });
         VerifyLightingFrame(engine, 1);
         engine.OnEngineThread([&]
         {
-            GetInternalWorld()->GetRegistry()->Get<Transform>(nearby).GetLocalPosition() = {-100, 0, 1};
+            GetInternalWorld()->GetRegistry()->Get<Transform>(nearby).SetLocalPosition({-100, 0, 1});
         });
         VerifyLightingFrame(engine, 0);
         engine.Stop();
@@ -558,7 +564,7 @@ TEST_CASE("PIPE_LIGHT_HELPERS01 point sources do not draw marker cubes in editor
             GetEditorEventsRelay().GridRenderSettingsReceivedEvent(render::GridRenderSettings{false, false, false, 0});
             CreateCamera();
             const auto light = CreatePointLight();
-            GetInternalWorld()->GetRegistry()->Get<Transform>(light).GetLocalPosition() = {0, 0, 2};
+            GetInternalWorld()->GetRegistry()->Get<Transform>(light).SetLocalPosition({0, 0, 2});
             GetInternalWorld()->GetRegistry()->Get<render::PointLight>(light).SetStrength(1);
             Refresh();
         });

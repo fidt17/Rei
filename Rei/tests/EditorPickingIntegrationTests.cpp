@@ -25,7 +25,7 @@ namespace
         const auto entity = CreateEntity("owned picking mesh");
         GetEntityManager().AddBehaviour(entity, 7308, nlohmann::json(), false);
         auto registry = GetInternalWorld()->GetRegistry();
-        registry->Get<Transform>(entity).GetLocalPosition() = {0, 0, 5};
+        registry->Get<Transform>(entity).SetLocalPosition({0, 0, 5});
         auto model = GetAssetManager().CreateAsset<render::Model>("picking cube", render::CubeVertexObject({}, {2, 2, 2}).GenerateMesh());
         registry->Get<render::MeshRenderer>(entity).SetModel(model);
         return entity;
@@ -179,7 +179,7 @@ TEST_CASE("Editor picking real engine input runs one scene query per click and c
             CHECK(query->Calls == 1);
             CHECK(editor::EditorPointerInteractionState::GetSelectionCandidate() == target);
             CHECK_FALSE(GetInternalWorld()->GetRegistry()->Has<editor::SelectedTag>(target));
-            GetInternalWorld()->GetRegistry()->Get<Transform>(target).GetLocalPosition() = {20, 0, 5};
+            GetInternalWorld()->GetRegistry()->Get<Transform>(target).SetLocalPosition({20, 0, 5});
         });
         engine.QueueMouse(WM_MOUSEMOVE, 0, 0);
         engine.QueueMouse(WM_LBUTTONUP, 0, 0);
@@ -233,7 +233,7 @@ TEST_CASE("Editor picking real engine FlyCamera hover and selection share update
             query->GeometryOverride = registry->Get<editor::EditorSelectionCollider>(target).Collider;
             registry->Get<editor::EditorSelectionCollider>(target).Collider = query;
             const auto blocker = CreateEntity("off-ray camera ordering blocker");
-            registry->Get<Transform>(blocker).GetLocalPosition() = {20, 0, 5};
+            registry->Get<Transform>(blocker).SetLocalPosition({20, 0, 5});
             registry->Get<editor::SelectionByPointerBlockerTag>(blocker);
             registry->Get<physics::PointerCollisionListener>(blocker).Collider = hover;
             query->ReadCameraPosition = [&, camera]
@@ -440,7 +440,7 @@ TEST_CASE("Editor picking real input cycles overlapping models by origin depth d
             for (const f32 depth : {5.0f, 7.0f, 9.0f})
             {
                 const auto target = CreatePickableMesh();
-                registry->Get<Transform>(target).GetLocalPosition() = {0, 0, depth};
+                registry->Get<Transform>(target).SetLocalPosition({0, 0, depth});
                 targets.push_back(target);
             }
             // Rotation tool leaves object body available; handle clicks remain blocked/consumed.

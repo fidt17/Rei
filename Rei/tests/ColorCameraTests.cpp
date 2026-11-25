@@ -114,11 +114,11 @@ TEST_CASE("Camera view and screen rays follow rotated translated parent", "[nati
         const auto parent = fixture.Entity(100);
         const auto entity = fixture.Entity(101);
         auto& parentTransform = fixture.Registry->Get<Transform>(parent);
-        parentTransform.GetLocalPosition() = {10, 20, 30};
+        parentTransform.SetLocalPosition({10, 20, 30});
         parentTransform.SetRotation(math::Vector3(0, 90, 0));
         auto& transform = fixture.Registry->Get<Transform>(entity);
         transform.SetParent(parent);
-        transform.GetLocalPosition() = {0, 0, 2};
+        transform.SetLocalPosition({0, 0, 2});
         auto& camera = AddCamera(fixture, entity);
         const auto ray = camera.GetScreenPointToRay(128, 128);
         CheckVector(ray.Origin, {12, 20, 30});

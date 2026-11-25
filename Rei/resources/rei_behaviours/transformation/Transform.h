@@ -15,8 +15,10 @@ namespace rei
         HIDE_IN_EDITOR SERIALIZE i32 _parent = 0;
         HIDE_IN_EDITOR SERIALIZE i32 _order = 0;
 
-        glm::quat _quaternion;
+        glm::quat _quaternion{1.0f, 0.0f, 0.0f, 0.0f};
         ecs::Entity _parentEntity = ecs::NULL_ENTITY;
+
+        void MarkChanged() const;
 
     public:
         REI_API void Reset();
@@ -24,11 +26,11 @@ namespace rei
         REI_API void AfterREI_SET() override;
         REI_API void BeforeREI_GET() override;
 
-        REI_API math::Vector3& GetLocalPosition();
         REI_API const math::Vector3& GetLocalPosition() const;
-        REI_API math::Vector3& GetLocalScale();
         REI_API const math::Vector3& GetLocalScale() const;
         REI_API const glm::quat& GetLocalRotation() const;
+        REI_API void SetLocalPosition(const math::Vector3& position);
+        REI_API void SetLocalScale(const math::Vector3& scale);
         REI_API void SetWorldPosition(const math::Vector3& worldPosition);
         REI_API void SetWorldRotation(const glm::quat& worldRotation);
         REI_API void SetWorldScale(const math::Vector3& worldScale);

@@ -26,7 +26,7 @@ namespace rei::editor
         }
         for (const auto& change : _changes)
         {
-            change.Target.Get().GetLocalScale() = undo ? change.Before : change.After;
+            change.Target.Get().SetLocalScale(undo ? change.Before : change.After);
         }
         return EditorActionReplayResult::Applied;
     }

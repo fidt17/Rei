@@ -118,6 +118,10 @@ AddEngineBehaviour("rei::ui", "Button", 7310, "ui/Button.h", new()
     ["_changeImageColor"] = Scalar(SerializedTypeEnum.Boolean, "bool"), ["_normalColor"] = Custom("rei::render::Color"),
     ["_hoverColor"] = Custom("rei::render::Color"), ["_pressedColor"] = Custom("rei::render::Color"), ["_disabledColor"] = Custom("rei::render::Color")
 }, ["RectTransform", "Image"]);
+AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h", new()
+{
+    ["_size"] = Custom("rei::math::Vector3")
+}, ["Transform"]);
 var generator = new BehaviourRegistrySourceGenerator(new OutputResources(output), new FixtureRegistry(objects));
 await generator.GenerateBehaviourRegistrySourceFile(behaviours, objects, [new DataAssetTypeInfo(7201, objects.Single(x => x.ObjectName == "ProbeDataAsset")), new DataAssetTypeInfo(7202, objects.Single(x => x.ObjectName == "RendererSettings"))]);
 

@@ -34,9 +34,9 @@ TEST_CASE("TRF-03 Zero scale preserves finite collapsed geometry", "[native][tra
         BehaviourFixture fixture;
         const auto parent = fixture.Entity(1);
         const auto child = fixture.Entity(2);
-        fixture.Registry->Get<Transform>(parent).GetLocalPosition() = {10, -3, 7};
-        fixture.Registry->Get<Transform>(parent).GetLocalScale() = {0, 2, 3};
-        fixture.Registry->Get<Transform>(child).GetLocalPosition() = {100, 4, 5};
+        fixture.Registry->Get<Transform>(parent).SetLocalPosition({10, -3, 7});
+        fixture.Registry->Get<Transform>(parent).SetLocalScale({0, 2, 3});
+        fixture.Registry->Get<Transform>(child).SetLocalPosition({100, 4, 5});
         fixture.Registry->Get<Transform>(child).SetParent(parent);
         const auto matrix = fixture.Registry->Get<Transform>(child).CalculateWorldModelMatrix();
         CheckVector(Vector3(matrix * glm::vec4(2, 3, 4, 1)), {10, 11, 34});
@@ -56,8 +56,8 @@ TEST_CASE("TRF-03 Singular parent rejects world position without corrupting loca
         BehaviourFixture fixture;
         const auto parent = fixture.Entity(1);
         const auto child = fixture.Entity(2);
-        fixture.Registry->Get<Transform>(parent).GetLocalScale() = {0, 2, 3};
-        fixture.Registry->Get<Transform>(child).GetLocalPosition() = {1, 2, 3};
+        fixture.Registry->Get<Transform>(parent).SetLocalScale({0, 2, 3});
+        fixture.Registry->Get<Transform>(child).SetLocalPosition({1, 2, 3});
         fixture.Registry->Get<Transform>(child).SetParent(parent);
         CHECK_THROWS(fixture.Registry->Get<Transform>(child).SetWorldPosition({4, 6, 9}));
         CheckVector(fixture.Registry->Get<Transform>(child).GetLocalPosition(), {1, 2, 3});
@@ -71,7 +71,7 @@ TEST_CASE("TRF-03 Zero parent axis permits reachable world scale changes", "[nat
         BehaviourFixture fixture;
         const auto parent = fixture.Entity(1);
         const auto child = fixture.Entity(2);
-        fixture.Registry->Get<Transform>(parent).GetLocalScale() = {0, 2, 3};
+        fixture.Registry->Get<Transform>(parent).SetLocalScale({0, 2, 3});
         fixture.Registry->Get<Transform>(child).SetParent(parent);
         REQUIRE_NOTHROW(fixture.Registry->Get<Transform>(child).SetWorldScale({0, 6, 9}));
         CheckVector(fixture.Registry->Get<Transform>(child).GetWorldScale(), {0, 6, 9});
@@ -85,8 +85,8 @@ TEST_CASE("TRF-03 Collapsed parent axis rejects unreachable world scale atomical
         BehaviourFixture fixture;
         const auto parent = fixture.Entity(1);
         const auto child = fixture.Entity(2);
-        fixture.Registry->Get<Transform>(parent).GetLocalScale() = {0, 2, 3};
-        fixture.Registry->Get<Transform>(child).GetLocalScale() = {1, 2, 3};
+        fixture.Registry->Get<Transform>(parent).SetLocalScale({0, 2, 3});
+        fixture.Registry->Get<Transform>(child).SetLocalScale({1, 2, 3});
         fixture.Registry->Get<Transform>(child).SetParent(parent);
         CHECK_THROWS(fixture.Registry->Get<Transform>(child).SetWorldScale({4, 6, 9}));
         CheckVector(fixture.Registry->Get<Transform>(child).GetLocalScale(), {1, 2, 3});
@@ -100,9 +100,9 @@ TEST_CASE("TRF-03 Nonuniform parent and rotated child preserve analytic shear ma
         BehaviourFixture fixture;
         const auto parent = fixture.Entity(1);
         const auto child = fixture.Entity(2);
-        fixture.Registry->Get<Transform>(parent).GetLocalPosition() = {10, -3, 7};
-        fixture.Registry->Get<Transform>(parent).GetLocalScale() = {2, 1, 1};
-        fixture.Registry->Get<Transform>(child).GetLocalPosition() = {1, 2, 3};
+        fixture.Registry->Get<Transform>(parent).SetLocalPosition({10, -3, 7});
+        fixture.Registry->Get<Transform>(parent).SetLocalScale({2, 1, 1});
+        fixture.Registry->Get<Transform>(child).SetLocalPosition({1, 2, 3});
         fixture.Registry->Get<Transform>(child).SetRotation(Vector3(0, 0, 45));
         fixture.Registry->Get<Transform>(child).SetParent(parent);
         const auto matrix = fixture.Registry->Get<Transform>(child).CalculateWorldModelMatrix();

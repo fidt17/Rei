@@ -25,7 +25,9 @@ public:
             if (command.value("Action", "read") == "move")
             {
                 const auto before = transform.GetLocalPosition();
-                transform.GetLocalPosition().x = command.at("X").get<f32>();
+                auto after = before;
+                after.x = command.at("X").get<f32>();
+                transform.SetLocalPosition(after);
                 _lastActionId = rei::GetEngine().GetEditorActions().RecordApplied(
                     std::make_unique<rei::editor::EntityMoveAction>(rei::ecs::ComponentRef<rei::Transform>(_ecs, entity), before, transform.GetLocalPosition()));
             }

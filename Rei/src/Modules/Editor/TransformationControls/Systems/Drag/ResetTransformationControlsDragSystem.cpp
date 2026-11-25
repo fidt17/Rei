@@ -57,7 +57,7 @@ namespace rei::editor
                 const auto after = transform.Get().GetLocalPosition();
                 if (glm::distance(glm::vec3(before), glm::vec3(after)) <= 1e-6f)
                 {
-                    transform.Get().GetLocalPosition() = before;
+                    transform.Get().SetLocalPosition(before);
                     continue;
                 }
                 changes.push_back({transform, before, after});

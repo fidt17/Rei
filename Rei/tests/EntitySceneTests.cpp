@@ -161,7 +161,7 @@ TEST_CASE("ENT-01 Shallow clone preserves scalar nested and primitive collection
         value.Settings.Value = 81;
         value.Values = {8, 9};
         value.Modes = {ProbeMode::Cold, ProbeMode::Hot, ProbeMode::Warm};
-        fixture.Registry->Get<Transform>(source).GetLocalPosition() = {1, 2, 3};
+        fixture.Registry->Get<Transform>(source).SetLocalPosition({1, 2, 3});
         const auto clone = fixture.Manager->Instantiate(source, "copy", false);
         fixture.World->RefreshAll();
         REQUIRE(clone != source);

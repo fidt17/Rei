@@ -8,6 +8,7 @@
 #include "Engine/Services.h"
 #include "Common/Diagnostics/Systems/DiagnosticsRunnerSystem.h"
 #include "Common/Time/Stopwatch.h"
+#include "Common/Transform/TransformChangedTag.h"
 #include "Ecs/Systems/DeleteHere.h"
 #include "Modules/Behaviour/Components/StartBehavioursEvent.h"
 #include "Modules/Behaviour/Systems/StartBehavioursSystem.h"
@@ -111,6 +112,8 @@ namespace rei::internal::engine
                 if (GetEngine().IsRunning()) GetSceneSyncRelay().Capture(GetInternalWorld());
             });
         }
+
+        _world->AddSystem<ecs::DeleteHere<TransformChangedTag>>();
 
         LOG_DEBUG("Configured internal world")
     }

@@ -226,7 +226,7 @@ namespace rei::editor
                 const auto* dragStartState = drag::FindDragStartTargetState(control, entity);
                 if (dragStartState == nullptr) continue;
 
-                GET(entity, Transform).GetLocalPosition() = dragStartState->LocalPosition + movementDelta;
+                GET(entity, Transform).SetLocalPosition(dragStartState->LocalPosition + movementDelta);
             }
 
             return true;
@@ -314,7 +314,7 @@ namespace rei::editor
                         const auto* dragStartState = drag::FindDragStartTargetState(control, entity);
                         if (dragStartState == nullptr) continue;
 
-                        GET(entity, Transform).GetLocalPosition() = dragStartState->LocalPosition + movementDelta;
+                        GET(entity, Transform).SetLocalPosition(dragStartState->LocalPosition + movementDelta);
                     }
                 }
             }

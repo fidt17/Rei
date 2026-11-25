@@ -46,8 +46,8 @@ namespace
 
     void ChangeValue(Transform& transform, const TransformationMode mode, const math::Vector3& value)
     {
-        if (mode == Movement) transform.GetLocalPosition() = value;
-        else if (mode == Scale) transform.GetLocalScale() = value;
+        if (mode == Movement) transform.SetLocalPosition(value);
+        else if (mode == Scale) transform.SetLocalScale(value);
         else transform.SetRotation(value);
     }
 
@@ -63,7 +63,7 @@ namespace
 
         TransformDragFixture()
         {
-            Native.Registry->Get<Transform>(Target).GetLocalPosition() = {1, 2, 3};
+            Native.Registry->Get<Transform>(Target).SetLocalPosition({1, 2, 3});
             Control().PrimaryTargetEntity = Target;
             Control().TargetEntities = {Target};
             Native.World->RefreshAll();
@@ -211,7 +211,7 @@ TEST_CASE("Editor action store records a completed move and restores its positio
         ecs::ComponentRef<Transform> transform(fixture.Registry, entity);
         const math::Vector3 before(1, 2, 3);
         const math::Vector3 after(4, 5, 6);
-        transform.Get().GetLocalPosition() = after;
+        transform.Get().SetLocalPosition(after);
 
         EditorActionStore actions;
         std::vector<u64> recorded;
@@ -223,7 +223,7 @@ TEST_CASE("Editor action store records a completed move and restores its positio
         CheckVector(transform.Get().GetLocalPosition(), after);
 
         // Later changes to other properties must survive a position Undo/Redo.
-        transform.Get().GetLocalScale() = {2, 3, 4};
+        transform.Get().SetLocalScale({2, 3, 4});
         transform.Get().SetRotation(math::Vector3(10, 20, 30));
         const auto rotation = transform.Get().GetLocalRotation();
         REQUIRE(actions.Undo(id) == EditorActionReplayResult::Applied);
@@ -246,10 +246,10 @@ TEST_CASE("Editor action store restores scale without changing position or rotat
         ecs::ComponentRef<Transform> transform(fixture.Registry, fixture.Entity());
         const math::Vector3 before(1, 2, -3);
         const math::Vector3 after(0, 4, 5);
-        transform.Get().GetLocalScale() = after;
+        transform.Get().SetLocalScale(after);
         EditorActionStore actions;
         const auto id = actions.RecordApplied(std::make_unique<EntityScaleAction>(transform, before, after));
-        transform.Get().GetLocalPosition() = {7, 8, 9};
+        transform.Get().SetLocalPosition({7, 8, 9});
         transform.Get().SetRotation(math::Vector3(10, 20, 30));
         const auto rotation = transform.Get().GetLocalRotation();
         REQUIRE(actions.Undo(id) == EditorActionReplayResult::Applied);
@@ -275,8 +275,8 @@ TEST_CASE("Editor action store restores rotation without changing position or sc
         const auto after = transform.Get().GetLocalRotation();
         EditorActionStore actions;
         const auto id = actions.RecordApplied(std::make_unique<EntityRotateAction>(transform, before, after));
-        transform.Get().GetLocalPosition() = {7, 8, 9};
-        transform.Get().GetLocalScale() = {2, 3, 4};
+        transform.Get().SetLocalPosition({7, 8, 9});
+        transform.Get().SetLocalScale({2, 3, 4});
         REQUIRE(actions.Undo(id) == EditorActionReplayResult::Applied);
         CheckRotation(transform.Get().GetLocalRotation(), before);
         CheckVector(transform.Get().GetLocalPosition(), {7, 8, 9});
@@ -295,8 +295,8 @@ TEST_CASE("Editor action store addresses independent edits by ID", "[native][edi
         BehaviourFixture fixture;
         ecs::ComponentRef<Transform> first(fixture.Registry, fixture.Entity(1));
         ecs::ComponentRef<Transform> second(fixture.Registry, fixture.Entity(2));
-        first.Get().GetLocalPosition() = {1, 0, 0};
-        second.Get().GetLocalPosition() = {2, 0, 0};
+        first.Get().SetLocalPosition({1, 0, 0});
+        second.Get().SetLocalPosition({2, 0, 0});
         EditorActionStore actions;
         const auto firstId = actions.RecordApplied(std::make_unique<EntityMoveAction>(first, math::Vector3{}, math::Vector3(1, 0, 0)));
         const auto secondId = actions.RecordApplied(std::make_unique<EntityMoveAction>(second, math::Vector3{}, math::Vector3(2, 0, 0)));
@@ -340,7 +340,7 @@ TEST_CASE("Editor action store records gizmo Move once on release and replays it
             CAPTURE(plane);
             TransformDragFixture fixture;
             fixture.Begin(Movement, plane ? 1 : 0);
-            fixture.TargetTransform().GetLocalPosition() = {4, 5, 6};
+            fixture.TargetTransform().SetLocalPosition({4, 5, 6});
             fixture.Finish.OnUpdate();
             fixture.Finish.OnUpdate();
             REQUIRE(fixture.Recorded.empty());
@@ -369,8 +369,8 @@ TEST_CASE("Editor action store skips unchanged and unsupported gizmo drags", "[n
             CAPTURE(reason);
             TransformDragFixture fixture;
             fixture.Begin();
-            if (reason != "unchanged") fixture.TargetTransform().GetLocalPosition() = {4, 5, 6};
-            if (reason == "returned") fixture.TargetTransform().GetLocalPosition() = {1, 2, 3};
+            if (reason != "unchanged") fixture.TargetTransform().SetLocalPosition({4, 5, 6});
+            if (reason == "returned") fixture.TargetTransform().SetLocalPosition({1, 2, 3});
             if (reason == "scale") fixture.Control().Mode = Scale;
             if (reason == "rotation") fixture.Control().Mode = Rotation;
             if (reason == "rect") fixture.Native.Registry->Get<ui::RectTransform>(fixture.Target);
@@ -395,7 +395,7 @@ TEST_CASE("Editor action store records Scale and Rotation handles once on releas
                 TransformDragFixture fixture;
                 fixture.Begin(mode, handle);
                 const auto before = fixture.Control().DragStartTargetStates.front();
-                if (mode == Scale) fixture.TargetTransform().GetLocalScale() = {-2, 0, 4};
+                if (mode == Scale) fixture.TargetTransform().SetLocalScale({-2, 0, 4});
                 else fixture.TargetTransform().SetRotation(math::Vector3(10, 20, 30));
                 const auto afterScale = fixture.TargetTransform().GetLocalScale();
                 const auto afterRotation = fixture.TargetTransform().GetLocalRotation();
@@ -437,12 +437,12 @@ TEST_CASE("Editor action store skips empty and unsupported Scale and Rotation dr
                 const auto before = fixture.Control().DragStartTargetStates.front();
                 if (reason != "unchanged")
                 {
-                    if (mode == Scale) fixture.TargetTransform().GetLocalScale() = {2, 3, 4};
+                    if (mode == Scale) fixture.TargetTransform().SetLocalScale({2, 3, 4});
                     else fixture.TargetTransform().SetRotation(math::Vector3(10, 20, 30));
                 }
                 if (reason == "returned")
                 {
-                    fixture.TargetTransform().GetLocalScale() = before.LocalScale;
+                    fixture.TargetTransform().SetLocalScale(before.LocalScale);
                     fixture.TargetTransform().SetRotation(before.LocalRotation);
                 }
                 if (reason == "equivalent_rotation") fixture.TargetTransform().SetRotation(-before.LocalRotation);
@@ -472,7 +472,7 @@ TEST_CASE("Editor action store records one gizmo action for all changed entities
             const auto child = fixture.Native.Entity(2);
             const auto unchanged = fixture.Native.Entity(3);
             fixture.Native.Registry->Get<Transform>(child).SetParent(fixture.Target);
-            fixture.Native.Registry->Get<Transform>(child).GetLocalPosition() = {10, 11, 12};
+            fixture.Native.Registry->Get<Transform>(child).SetLocalPosition({10, 11, 12});
             fixture.Control().TargetEntities = {fixture.Target, child, unchanged};
             fixture.Begin(mode);
             const auto beforeFirst = ReadState(fixture.TargetTransform());
@@ -651,19 +651,19 @@ TEST_CASE("Editor action store restores reparented entity and both sibling group
             const auto firstParent = fixture.Entity(10);
             const auto secondParent = fixture.Entity(11);
             auto& first = fixture.Registry->Get<Transform>(firstParent);
-            first.GetLocalPosition() = {10, 20, 30};
-            first.GetLocalScale() = {2, 2, 2};
+            first.SetLocalPosition({10, 20, 30});
+            first.SetLocalScale({2, 2, 2});
             first.SetRotation(math::Vector3(10, 20, 30));
             auto& second = fixture.Registry->Get<Transform>(secondParent);
-            second.GetLocalPosition() = {-5, 7, 3};
-            second.GetLocalScale() = {3, 3, 3};
+            second.SetLocalPosition({-5, 7, 3});
+            second.SetLocalScale({3, 3, 3});
             second.SetRotation(math::Vector3(30, 0, 45));
             const auto oldParent = mode == 2 ? ecs::NULL_ENTITY : firstParent;
             const auto newParent = mode == 1 ? ecs::NULL_ENTITY : secondParent;
             ecs::ComponentRef<Transform> target(fixture.Registry, fixture.Entity(1));
             target.Get().SetParent(oldParent);
-            target.Get().GetLocalPosition() = {1, 2, 3};
-            target.Get().GetLocalScale() = {1, 2, 3};
+            target.Get().SetLocalPosition({1, 2, 3});
+            target.Get().SetLocalScale({1, 2, 3});
             target.Get().SetRotation(math::Vector3(15, 25, 35));
             for (i32 i = 0; i < 4; i++)
             {
@@ -737,7 +737,7 @@ TEST_CASE("Editor action store rejects missing reparent targets before making ch
         target.Get().SetParent(parent);
         const EntityReparentAction::State before(target.Get());
         target.Get().SetParent(ecs::NULL_ENTITY);
-        target.Get().GetLocalPosition() = {7, 8, 9};
+        target.Get().SetLocalPosition({7, 8, 9});
         const EntityReparentAction::State after(target.Get());
         EntityReparentAction missingSibling(target, before, after, {{{}, 0, 1}});
         CHECK(missingSibling.Undo() != EditorActionReplayResult::Applied);
@@ -789,7 +789,7 @@ TEST_CASE("Editor action store restores grouped sibling moves with stable select
                     ecs::ComponentRef<Transform> transform(fixture.Registry, entity);
                     transform.Get().SetParent(parent);
                     transform.Get().SetChildOrder(i);
-                    transform.Get().GetLocalPosition() = {static_cast<f32>(i), 2, 3};
+                    transform.Get().SetLocalPosition({static_cast<f32>(i), 2, 3});
                     siblings.push_back(entity);
                     orders.push_back({transform, i, 0});
                 }
@@ -861,12 +861,12 @@ TEST_CASE("Editor action store restores grouped reparent local transforms and bo
                     const auto firstParent = fixture.Entity(10);
                     const auto secondParent = fixture.Entity(11);
                     auto& first = fixture.Registry->Get<Transform>(firstParent);
-                    first.GetLocalPosition() = {10, 20, 30};
-                    first.GetLocalScale() = {2, 2, 2};
+                    first.SetLocalPosition({10, 20, 30});
+                    first.SetLocalScale({2, 2, 2});
                     first.SetRotation(math::Vector3(0, 0, 30));
                     auto& second = fixture.Registry->Get<Transform>(secondParent);
-                    second.GetLocalPosition() = {-5, 7, 3};
-                    second.GetLocalScale() = {3, 3, 3};
+                    second.SetLocalPosition({-5, 7, 3});
+                    second.SetLocalScale({3, 3, 3});
                     second.SetRotation(math::Vector3(0, 0, -45));
                     const auto oldParent = mode == 2 ? ecs::NULL_ENTITY : firstParent;
                     const auto newParent = mode == 1 ? ecs::NULL_ENTITY : secondParent;
@@ -877,8 +877,8 @@ TEST_CASE("Editor action store restores grouped reparent local transforms and bo
                         auto& transform = fixture.Registry->Get<Transform>(entity);
                         transform.SetParent(i < 3 ? oldParent : newParent);
                         transform.SetChildOrder(i < 3 ? i : i - 3);
-                        transform.GetLocalPosition() = {static_cast<f32>(i + 1), 2, 3};
-                        transform.GetLocalScale() = {1.5f, 1.5f, 1.5f};
+                        transform.SetLocalPosition({static_cast<f32>(i + 1), 2, 3});
+                        transform.SetLocalScale({1.5f, 1.5f, 1.5f});
                         transform.SetRotation(math::Vector3(0, 0, 15 * static_cast<f32>(i)));
                         if (i < 3) source.push_back(entity);
                     }
@@ -975,7 +975,7 @@ TEST_CASE("Editor action store grouped reparent rejects invalid input and never 
         ecs::ComponentRef<Transform> target(fixture.Registry, first);
         const EntityReparentAction::State before(target.Get());
         target.Get().SetParent(parent);
-        target.Get().GetLocalPosition() = {7, 8, 9};
+        target.Get().SetLocalPosition({7, 8, 9});
         const EntityReparentAction::State after(target.Get());
         EntityReparentAction missingTarget(std::vector<EntityReparentAction::Change>{{target, before, after}, {{}, before, after}}, {});
         CHECK(missingTarget.Undo() != EditorActionReplayResult::Applied);
@@ -1010,9 +1010,9 @@ TEST_CASE("Editor action store mixed parent move preserves input order and resto
                 parents.push_back(entity);
                 auto& transform = fixture.Registry->Get<Transform>(entity);
                 transform.SetChildOrder(i);
-                transform.GetLocalPosition() = {10 * static_cast<f32>(i + 1), 2, 3};
+                transform.SetLocalPosition({10 * static_cast<f32>(i + 1), 2, 3});
                 const auto scale = static_cast<f32>(i + 2);
-                transform.GetLocalScale() = {scale, scale, scale};
+                transform.SetLocalScale({scale, scale, scale});
                 transform.SetRotation(math::Vector3(0, 0, 15 * static_cast<f32>(i + 1)));
             }
             const auto first = fixture.Entity(1);
@@ -1021,12 +1021,12 @@ TEST_CASE("Editor action store mixed parent move preserves input order and resto
             auto& a = fixture.Registry->Get<Transform>(first);
             a.SetParent(source);
             a.SetChildOrder(1);
-            a.GetLocalPosition() = {1, 2, 3};
+            a.SetLocalPosition({1, 2, 3});
             a.SetRotation(math::Vector3(0, 0, 10));
             auto& b = fixture.Registry->Get<Transform>(second);
             b.SetParent(parents[1]);
-            b.GetLocalPosition() = {4, 5, 6};
-            b.GetLocalScale() = {1.5f, 1.5f, 1.5f};
+            b.SetLocalPosition({4, 5, 6});
+            b.SetLocalScale({1.5f, 1.5f, 1.5f});
             b.SetRotation(math::Vector3(0, 0, -20));
             for (const auto id : {2, 3, 5, 6, 7})
             {
@@ -1113,7 +1113,7 @@ TEST_CASE("Editor action store RectTransform move restores only anchored positio
         target.Get().GetSizeDelta() = {250, 190};
         const nlohmann::json vector = {{"Value", {{"x", {{"Value", 0.25f}}}, {"y", {{"Value", 0.75f}}}}}};
         target.Get().REI_SET({{"_anchorMin", vector}, {"_anchorMax", vector}, {"_pivot", vector}});
-        fixture.TargetTransform().GetLocalScale() = {2, 3, 4};
+        fixture.TargetTransform().SetLocalScale({2, 3, 4});
         fixture.TargetTransform().SetRotation(math::Vector3(10, 20, 30));
         const auto transform = ReadState(fixture.TargetTransform());
         for (const bool undo : {true, false})
@@ -1212,7 +1212,7 @@ TEST_CASE("Editor action store RectTransform resize restores position and size w
         const auto id = fixture.Actions->RecordApplied(std::make_unique<RectTransformChangeAction>(RectFields::Rectangle, target, before, after));
         const nlohmann::json vector = {{"Value", {{"x", {{"Value", 0.25f}}}, {"y", {{"Value", 0.75f}}}}}};
         fixture.Rect().REI_SET({{"_anchorMin", vector}, {"_anchorMax", vector}, {"_pivot", vector}});
-        fixture.TargetTransform().GetLocalScale() = {2, 3, 4};
+        fixture.TargetTransform().SetLocalScale({2, 3, 4});
         fixture.TargetTransform().SetRotation(math::Vector3(10, 20, 30));
         const auto transform = ReadState(fixture.TargetTransform());
         for (const bool undo : {true, false})
@@ -1580,7 +1580,7 @@ TEST_CASE("Editor action store RectTransform pivot restores pivot position and s
         const nlohmann::json min = {{"Value", {{"x", {{"Value", 0}}}, {"y", {{"Value", 0}}}}}};
         const nlohmann::json max = {{"Value", {{"x", {{"Value", 1}}}, {"y", {{"Value", 1}}}}}};
         target.Get().REI_SET({{"_anchorMin", min}, {"_anchorMax", max}});
-        fixture.TargetTransform().GetLocalScale() = {2, 3, 4};
+        fixture.TargetTransform().SetLocalScale({2, 3, 4});
         fixture.TargetTransform().SetRotation(math::Vector3(10, 20, 30));
         const auto transform = ReadState(fixture.TargetTransform());
         for (const bool undo : {true, false})
@@ -1616,7 +1616,7 @@ TEST_CASE("Editor action store RectTransform anchors restore anchors position an
         target.Get().GetSizeDelta() = after.SizeDelta;
         const auto id = fixture.Actions->RecordApplied(std::make_unique<RectTransformChangeAction>(RectFields::Anchors, target, before, after));
         target.Get().GetPivot() = {0.25f, 0.75f};
-        fixture.TargetTransform().GetLocalScale() = {2, 3, 4};
+        fixture.TargetTransform().SetLocalScale({2, 3, 4});
         fixture.TargetTransform().SetRotation(math::Vector3(10, 20, 30));
         const auto transform = ReadState(fixture.TargetTransform());
         for (const bool undo : {true, false})

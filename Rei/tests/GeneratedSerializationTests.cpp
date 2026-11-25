@@ -34,6 +34,33 @@ namespace
     }
 }
 
+TEST_CASE("BoxCollider requires Transform and serializes its dimensions", "[native][serialization][generated][box-collider][isolated]")
+{
+    Isolated([]
+    {
+        BehaviourFixture fixture;
+        auto& behaviours = fixture.Manager->GetBehaviourRegistry();
+        const auto entity = fixture.Registry->NewEntity();
+        const auto colliderId = behaviours.GetId<physics::BoxCollider>();
+
+        CHECK_FALSE(fixture.Registry->Has<Transform>(entity));
+        const auto& collider = fixture.Manager->AddBehaviour<physics::BoxCollider>(entity);
+        REQUIRE(fixture.Registry->Has<Transform>(entity));
+        CheckVector(collider.GetSize(), {1.0f, 1.0f, 1.0f});
+
+        const json size = {{"x", {{"Value", 2.0f}}}, {"y", {{"Value", 3.0f}}}, {"z", {{"Value", 4.0f}}}};
+        behaviours.SetBehaviourData(entity, colliderId, Field("_size", size));
+        CheckVector(collider.GetSize(), {2.0f, 3.0f, 4.0f});
+        const auto savedSize = behaviours.GetBehaviourData(entity, colliderId).at("_size");
+        CHECK(savedSize.at("x") == 2.0f);
+        CHECK(savedSize.at("y") == 3.0f);
+        CHECK(savedSize.at("z") == 4.0f);
+
+        fixture.Registry->DestroyEntity(entity);
+        fixture.World->Refresh();
+    });
+}
+
 TEST_CASE("SER-03 Removing packed components releases their AssetRef fields without changing surviving owners", "[native][serialization][generated][regression][isolated]")
 {
     const auto firstRemoved = GENERATE(0, 1, 2);
@@ -211,7 +238,7 @@ TEST_CASE("SER-01 Generated ComponentRefs resolve native scene IDs and missing t
         BehaviourFixture fixture;
         const auto owner = fixture.Entity(42);
         const auto target = fixture.Entity(77);
-        fixture.Registry->Get<Transform>(target).GetLocalPosition() = {7, 8, 9};
+        fixture.Registry->Get<Transform>(target).SetLocalPosition({7, 8, 9});
         fixture.Add(owner, PROBE_A, false);
         const json data = {{"Target", {{"Value", Field("SceneEntityId", 77)}}}, {"Targets", {{"Value", json::array({Field("SceneEntityId", 77), Field("SceneEntityId", 999), Field("SceneEntityId", 0)})}}}};
         fixture.Manager->GetBehaviourRegistry().SetBehaviourData(owner, PROBE_A, data);
@@ -590,7 +617,7 @@ TEST_CASE("SER-01 Generated Transform setter resolves parent and updates native 
         BehaviourFixture fixture;
         const auto parent = fixture.Entity(7);
         const auto child = fixture.Entity(42);
-        fixture.Registry->Get<Transform>(parent).GetLocalPosition() = {10, 0, 0};
+        fixture.Registry->Get<Transform>(parent).SetLocalPosition({10, 0, 0});
         const json rotation = {{"x", {{"Value", 0}}}, {"y", {{"Value", 0}}}, {"z", {{"Value", 90}}}};
         const json position = {{"x", {{"Value", 1}}}, {"y", {{"Value", 2}}}, {"z", {{"Value", 3}}}};
         fixture.Manager->GetBehaviourRegistry().SetBehaviourData(child, PROBE_TRANSFORM, json{{"_parent", {{"Value", 7}}}, {"_rotation", {{"Value", rotation}}}, {"_position", {{"Value", position}}}});

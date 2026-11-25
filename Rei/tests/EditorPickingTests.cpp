@@ -36,7 +36,7 @@ namespace
             auto& camera = Native.Registry->Get<render::Camera>(CameraEntity);
             camera = render::Camera(7301, CameraEntity);
             camera.SetOutputSize(256, 256);
-            Native.Registry->Get<Transform>(Target).GetLocalPosition() = {0, 0, 5};
+            Native.Registry->Get<Transform>(Target).SetLocalPosition({0, 0, 5});
             Native.Registry->Get<ActiveTag>(Target);
             Native.Registry->Get<editor::SelectableByPointerTag>(Target);
             Native.Registry->Get<editor::EditorSelectionCollider>(Target).Collider = Collider;
@@ -90,14 +90,14 @@ TEST_CASE("Editor picking uses current object parent and camera transforms at pr
         SelectionFixture f;
         const auto parent = f.Native.Entity();
         f.Native.Registry->Get<Transform>(f.Target).SetParent(parent);
-        f.Native.Registry->Get<Transform>(parent).GetLocalPosition() = {20, 0, 0};
+        f.Native.Registry->Get<Transform>(parent).SetLocalPosition({20, 0, 0});
         f.Frame();
-        f.Native.Registry->Get<Transform>(parent).GetLocalPosition() = {3, 0, 0};
-        f.Native.Registry->Get<Transform>(f.CameraEntity).GetLocalPosition() = {3, 0, 0};
+        f.Native.Registry->Get<Transform>(parent).SetLocalPosition({3, 0, 0});
+        f.Native.Registry->Get<Transform>(f.CameraEntity).SetLocalPosition({3, 0, 0});
         f.Press();
         CHECK(editor::EditorPointerInteractionState::GetSelectionCandidate() == f.Target);
         CheckVector(f.Collider->LastRay.Origin, {3, 0, 0});
-        f.Native.Registry->Get<Transform>(parent).GetLocalPosition() = {20, 0, 0};
+        f.Native.Registry->Get<Transform>(parent).SetLocalPosition({20, 0, 0});
         f.Input.Cursor(f.Input.First, 0, 0);
         f.Release();
         CHECK(f.Selected(f.Target)); // Commit saved press candidate, without release re-query.
@@ -117,8 +117,8 @@ TEST_CASE("Editor picking prioritizes nearest surface and cycles overlapping obj
         f.Native.World->RefreshAll();
         const auto order = f.Native.World->GetFiltersRegistry()->Get<editor::SelectableByPointerTag, ActiveTag>()->Entities();
         REQUIRE(order.size() == 2);
-        f.Native.Registry->Get<Transform>(order.front()).GetLocalPosition() = {0, 0, 9};
-        f.Native.Registry->Get<Transform>(order.back()).GetLocalPosition() = {0, 0, 3};
+        f.Native.Registry->Get<Transform>(order.front()).SetLocalPosition({0, 0, 9});
+        f.Native.Registry->Get<Transform>(order.back()).SetLocalPosition({0, 0, 3});
         f.Press();
         f.Release();
         CHECK(f.Selected(order.back()));
@@ -169,7 +169,7 @@ TEST_CASE("Editor picking consumed drag preserves selection and does not repeat 
         rei::Input::Update();
         for (i32 frame = 0; frame < 8; ++frame)
         {
-            f.Native.Registry->Get<Transform>(f.Target).GetLocalPosition().x += 1;
+            f.Native.Registry->Get<Transform>(f.Target).Translate({1, 0, 0});
             f.Frame();
         }
         f.Release();
@@ -239,7 +239,7 @@ TEST_CASE("Editor picking gizmo blocker bypasses scene query and held entry rema
         f.Native.Registry->Get<editor::SelectionByPointerBlockerTag>(blocker);
         auto& listener = f.Native.Registry->Get<physics::PointerCollisionListener>(blocker);
         listener.Collider = std::make_shared<physics::SphereCollider>();
-        f.Native.Registry->Get<Transform>(blocker).GetLocalPosition() = {0, 0, 5};
+        f.Native.Registry->Get<Transform>(blocker).SetLocalPosition({0, 0, 5});
         f.Press();
         CHECK(listener.IsInside);
         CHECK(f.Collider->Calls == 0);
@@ -269,14 +269,17 @@ TEST_CASE("Editor picking cycles fresh hit lists despite pointer camera and hit 
             f.Native.Registry->Get<ActiveTag>(e);
             f.Native.Registry->Get<editor::SelectableByPointerTag>(e);
             f.Native.Registry->Get<editor::EditorSelectionCollider>(e).Collider = std::make_shared<physics::SphereCollider>();
-            f.Native.Registry->Get<Transform>(e).GetLocalPosition() = {0, 0, 7.0f + i * 2};
+            f.Native.Registry->Get<Transform>(e).SetLocalPosition({0, 0, 7.0f + i * 2});
             targets.push_back(e);
         }
         const f32 offsets[] = {0, 6, -6, 3, 0};
         for (i32 i = 0; i < 5; ++i)
         {
             f.Input.Cursor(f.Input.First, 128 + offsets[i], 128);
-            f.Native.Registry->Get<Transform>(f.CameraEntity).GetLocalPosition().x = i * 0.001f;
+            auto& cameraTransform = f.Native.Registry->Get<Transform>(f.CameraEntity);
+            auto position = cameraTransform.GetLocalPosition();
+            position.x = i * 0.001f;
+            cameraTransform.SetLocalPosition(position);
             f.Press(); f.Release();
             CHECK(f.Selected(targets[i % 4]));
         }
@@ -302,7 +305,7 @@ TEST_CASE("Editor picking consumed and invalid clicks cannot advance cycle or lo
         f.Native.Registry->Get<ActiveTag>(farEntity);
         f.Native.Registry->Get<editor::SelectableByPointerTag>(farEntity);
         f.Native.Registry->Get<editor::EditorSelectionCollider>(farEntity).Collider = std::make_shared<physics::SphereCollider>();
-        f.Native.Registry->Get<Transform>(farEntity).GetLocalPosition() = {0, 0, 9};
+        f.Native.Registry->Get<Transform>(farEntity).SetLocalPosition({0, 0, 9});
         f.Press(); f.Release();
         REQUIRE(f.Selected(f.Target));
         f.Press();
@@ -333,7 +336,7 @@ TEST_CASE("Editor picking cycles equal-depth overlaps and additive selections de
             f.Native.Registry->Get<ActiveTag>(e);
             f.Native.Registry->Get<editor::SelectableByPointerTag>(e);
             f.Native.Registry->Get<editor::EditorSelectionCollider>(e).Collider = std::make_shared<physics::SphereCollider>();
-            f.Native.Registry->Get<Transform>(e).GetLocalPosition() = {0, 0, 5};
+            f.Native.Registry->Get<Transform>(e).SetLocalPosition({0, 0, 5});
         }
         f.Press(); f.Release();
         REQUIRE(f.Selected(f.Target));
@@ -357,7 +360,7 @@ TEST_CASE("Editor picking skips an already selected hit without requiring click 
         f.Native.Registry->Get<ActiveTag>(other);
         f.Native.Registry->Get<editor::SelectableByPointerTag>(other);
         f.Native.Registry->Get<editor::EditorSelectionCollider>(other).Collider = std::make_shared<physics::SphereCollider>();
-        f.Native.Registry->Get<Transform>(other).GetLocalPosition() = {0, 0, 9};
+        f.Native.Registry->Get<Transform>(other).SetLocalPosition({0, 0, 9});
         f.Native.Registry->Get<editor::SelectedTag>(f.Target);
         f.Press(); f.Release();
         CHECK(f.Selected(other));
@@ -376,7 +379,7 @@ TEST_CASE("Editor picking depth uses object origins rather than first triangle o
         f.Native.Registry->Get<ActiveTag>(other);
         f.Native.Registry->Get<editor::SelectableByPointerTag>(other);
         f.Native.Registry->Get<editor::EditorSelectionCollider>(other).Collider = large;
-        f.Native.Registry->Get<Transform>(other).GetLocalPosition() = {0, 0, 7};
+        f.Native.Registry->Get<Transform>(other).SetLocalPosition({0, 0, 7});
         // Far object's surface is z=2, but its origin z=7 follows target origin z=5.
         f.Press(); f.Release();
         CHECK(f.Selected(f.Target));
@@ -398,7 +401,7 @@ TEST_CASE("Editor picking cancelled drag retains already visited overlapping obj
             f.Native.Registry->Get<ActiveTag>(e);
             f.Native.Registry->Get<editor::SelectableByPointerTag>(e);
             f.Native.Registry->Get<editor::EditorSelectionCollider>(e).Collider = std::make_shared<physics::SphereCollider>();
-            f.Native.Registry->Get<Transform>(e).GetLocalPosition() = {0, 0, depth};
+            f.Native.Registry->Get<Transform>(e).SetLocalPosition({0, 0, depth});
             targets.push_back(e);
         }
         f.Press(); f.Release();

@@ -26,7 +26,7 @@ namespace rei::editor
         }
         for (const auto& change : _changes)
         {
-            change.Target.Get().GetLocalPosition() = undo ? change.Before : change.After;
+            change.Target.Get().SetLocalPosition(undo ? change.Before : change.After);
         }
         return EditorActionReplayResult::Applied;
     }

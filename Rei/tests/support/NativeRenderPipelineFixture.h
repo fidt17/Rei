@@ -102,7 +102,7 @@ namespace rei::tests
     {
         const auto entity = CreateEntity("pipeline light");
         auto registry = GetInternalWorld()->GetRegistry();
-        registry->Get<Transform>(entity).GetLocalPosition() = {3, 0, 1}; // Keep marker cubes outside sampled center pixel.
+        registry->Get<Transform>(entity).SetLocalPosition({3, 0, 1}); // Keep marker cubes outside sampled center pixel.
         GetEntityManager().AddBehaviour(entity, 7306, nlohmann::json(), false);
         auto& light = registry->Get<render::PointLight>(entity);
         light.SetColor(render::Color::White());

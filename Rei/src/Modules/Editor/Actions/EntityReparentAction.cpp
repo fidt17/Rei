@@ -56,8 +56,8 @@ namespace rei::editor
             const auto& state = undo ? change.Before : change.After;
             auto& transform = change.Target.Get();
             transform.SetParent(state.ResolveParent());
-            transform.GetLocalPosition() = state.Position;
-            transform.GetLocalScale() = state.Scale;
+            transform.SetLocalPosition(state.Position);
+            transform.SetLocalScale(state.Scale);
             transform.SetRotation(state.Rotation);
             if (state.Rect)
             {

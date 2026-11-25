@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Transform.h"
+#include "Common/Transform/TransformChangedTag.h"
 #include "Common/Transform/TransformHierarchyUtility.h"
 
 #include "glm/gtc/quaternion.hpp"
@@ -19,6 +20,7 @@ namespace rei
         _order = 0;
         _quaternion = glm::quat(1, 0, 0, 0);
         _parentEntity = ecs::NULL_ENTITY;
+        MarkChanged();
     }
 
     void Transform::AfterREI_SET()
@@ -43,6 +45,7 @@ namespace rei
                 _parentEntity = ecs::NULL_ENTITY;
             }
         }
+        MarkChanged();
     }
 
     void Transform::BeforeREI_GET()
@@ -60,19 +63,9 @@ namespace rei
         }
     }
 
-    math::Vector3& Transform::GetLocalPosition()
-    {
-        return _position;
-    }
-
     const math::Vector3& Transform::GetLocalPosition() const
     {
         return _position;
-    }
-
-    math::Vector3& Transform::GetLocalScale()
-    {
-        return _scale;
     }
 
     const math::Vector3& Transform::GetLocalScale() const
@@ -85,13 +78,37 @@ namespace rei
         return _quaternion;
     }
 
+    void Transform::SetLocalPosition(const math::Vector3& position)
+    {
+        if (glm::vec3(_position) == glm::vec3(position)) return;
+        _position = position;
+        MarkChanged();
+    }
+
+    void Transform::SetLocalScale(const math::Vector3& scale)
+    {
+        if (glm::vec3(_scale) == glm::vec3(scale)) return;
+        _scale = scale;
+        MarkChanged();
+    }
+
+    void Transform::MarkChanged() const
+    {
+        const auto entity = GetEntity();
+        if (entity == ecs::NULL_ENTITY) return;
+        const auto world = GetInternalWorld();
+        if (!world) return;
+        const auto registry = world->GetRegistry();
+        if (registry->IsAlive(entity)) registry->Get<TransformChangedTag>(entity);
+    }
+
     void Transform::SetWorldPosition(const math::Vector3& worldPosition)
     {
         ECS_WORLD(GetInternalWorld())
 
         if (IS_DEAD(_parentEntity))
         {
-            _position = worldPosition;
+            SetLocalPosition(worldPosition);
             return;
         }
 
@@ -102,7 +119,7 @@ namespace rei
 
         const auto& parentTransform = GET(_parentEntity, Transform);
         const auto localPosition = glm::inverse(parentTransform.CalculateWorldModelMatrix()) * glm::vec4(glm::vec3(worldPosition), 1.0f);
-        _position = math::Vector3(localPosition);
+        SetLocalPosition(math::Vector3(localPosition));
     }
 
     void Transform::SetWorldRotation(const glm::quat& worldRotation)
@@ -131,7 +148,7 @@ namespace rei
 
         if (IS_DEAD(_parentEntity))
         {
-            _scale = worldScale;
+            SetLocalScale(worldScale);
             return;
         }
 
@@ -141,11 +158,11 @@ namespace rei
         }
 
         const auto parentScale = GET(_parentEntity, Transform).GetWorldScale();
-        _scale = {
+        SetLocalScale({
             parentScale.x == 0 ? worldScale.x : worldScale.x / parentScale.x,
             parentScale.y == 0 ? worldScale.y : worldScale.y / parentScale.y,
             parentScale.z == 0 ? worldScale.z : worldScale.z / parentScale.z
-        };
+        });
     }
 
     math::Vector3 Transform::GetWorldPosition() const
@@ -222,7 +239,7 @@ namespace rei
 
     void Transform::Translate(const math::Vector3& translation)
     {
-        _position += translation;
+        SetLocalPosition(_position + translation);
     }
 
     void Transform::SetRotation(const math::Vector3& eulerAngles)
@@ -232,8 +249,10 @@ namespace rei
 
     void Transform::SetRotation(const glm::quat& quaternion)
     {
+        if (_quaternion == quaternion) return;
         _quaternion = quaternion;
         _rotation = math::GetEulerAngles(_quaternion, _rotation);
+        MarkChanged();
     }
 
     void Transform::SetParent(const ecs::Entity parent)
@@ -242,6 +261,7 @@ namespace rei
 
         ECS_WORLD(GetInternalWorld())
 
+        const bool changed = _parentEntity != parent;
         _parentEntity = parent;
 
         if (IS_DEAD(parent) || !HAS(parent, EntityInfo))
@@ -252,6 +272,7 @@ namespace rei
         {
             _parent = GET(parent, EntityInfo).Id;
         }
+        if (changed) MarkChanged();
     }
 
     void Transform::SetParent(const ecs::Entity parent, const i32 order)
@@ -289,10 +310,7 @@ namespace rei
 
         const glm::quat delta = angleAxis(angleRad, glm::vec3(math::Vector3::Normalize(axis)));
 
-        _quaternion = delta * _quaternion;
-
-        _quaternion = normalize(_quaternion);
-        _rotation = math::GetEulerAngles(_quaternion, _rotation);
+        SetRotation(normalize(delta * _quaternion));
     }
 
     void Transform::RotateLocal(const f32 angle, const math::Vector3& axis)
@@ -301,10 +319,7 @@ namespace rei
 
         const glm::quat delta = angleAxis(angleRad, glm::vec3(math::Vector3::Normalize(axis)));
 
-        _quaternion = _quaternion * delta;
-
-        _quaternion = normalize(_quaternion);
-        _rotation = math::GetEulerAngles(_quaternion, _rotation);
+        SetRotation(normalize(_quaternion * delta));
     }
 
     glm::mat4 Transform::CalculateModelMatrix() const

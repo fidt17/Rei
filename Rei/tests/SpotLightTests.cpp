@@ -76,7 +76,7 @@ TEST_CASE("SPOT02 world direction follows parent rotation and ignores nonuniform
         auto& light = fixture.Registry->Get<render::SpotLight>(entity);
         for (const auto scale : {math::Vector3(2, 3, 4), math::Vector3(0, 0, 0), math::Vector3(-2, 1, 4)})
         {
-            ancestor.GetLocalScale() = scale;
+            ancestor.SetLocalScale(scale);
             const auto direction = static_cast<glm::vec3>(light.GetWorldDirection());
             REQUIRE(glm::length(direction - glm::vec3(1, 0, 0)) < 0.00001f);
             REQUIRE(light.GetRange() == 10);
@@ -280,7 +280,7 @@ TEST_CASE("SPOT_PIPE01 real renderer reacts to spot direction disable range and 
         {
             auto registry = GetInternalWorld()->GetRegistry();
             registry->Get<render::SpotLight>(lightEntity).SetRange(10);
-            registry->Get<Transform>(cameraEntity).GetLocalPosition() = {0.5f, 0, 0};
+            registry->Get<Transform>(cameraEntity).SetLocalPosition({0.5f, 0, 0});
         });
         REQUIRE(center(Capture(engine)) > 30);
         engine.Stop();
@@ -305,7 +305,7 @@ TEST_CASE("SPOT_GL03 selected light contours draw dim behind geometry and preser
         Services::GetInstance()->SetGizmos(gizmos);
         const auto entity = fixture.Scene.Entity(2);
         fixture.Scene.Add(entity, 7306, false);
-        fixture.Scene.Registry->Get<Transform>(entity).GetLocalPosition() = {0, 0, 2};
+        fixture.Scene.Registry->Get<Transform>(entity).SetLocalPosition({0, 0, 2});
         fixture.Scene.Registry->Get<render::PointLight>(entity).SetRange(1);
         fixture.Scene.Registry->Get<ActiveTag>(entity);
         fixture.Scene.World->Refresh();
@@ -369,7 +369,7 @@ TEST_CASE("SPOT_PIPE02 selected contours reach editor render pipeline and disapp
             CreateCamera();
             light = CreatePointLight();
             auto registry = GetInternalWorld()->GetRegistry();
-            registry->Get<Transform>(light).GetLocalPosition() = {0, 0, 2};
+            registry->Get<Transform>(light).SetLocalPosition({0, 0, 2});
             registry->Get<render::PointLight>(light).SetRange(0.5f);
             Refresh();
         });

@@ -26,7 +26,7 @@ namespace
             auto& camera = Native.Registry->Get<render::Camera>(CameraEntity);
             camera = render::Camera(7301, CameraEntity);
             camera.SetOutputSize(256, 256);
-            Native.Registry->Get<Transform>(Target).GetLocalPosition() = {0, 0, 5};
+            Native.Registry->Get<Transform>(Target).SetLocalPosition({0, 0, 5});
             Native.Registry->Get<ActiveTag>(Target);
             Native.Registry->Get<physics::PointerCollisionListener>(Target).Collider = std::make_shared<physics::SphereCollider>();
             Native.World->RefreshAll();
