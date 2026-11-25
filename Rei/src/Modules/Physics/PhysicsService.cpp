@@ -6,6 +6,7 @@
 
 #include "Backend/IPhysicsBackend.h"
 #include "Backend/Jolt/JoltPhysicsBackend.h"
+#include "Bodies/StaticBoxSettings.h"
 #include "Common/Profiling/ProfileMarkers.h"
 
 namespace rei::physics
@@ -42,14 +43,24 @@ namespace rei::physics
 
     BodyHandle PhysicsService::AddStaticBox(const StaticBoxSettings& settings)
     {
-        if (_nextBodyId == 0 || !IsValidTransform(settings.Transform)) return {};
-        if (!IsValidHalfExtents(settings.HalfExtents)) return {};
+        return AddBox(settings.Transform, settings.HalfExtents, BodyMotion::Static, settings.Layer);
+    }
+
+    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const BodyMotion motion, const u8 layer)
+    {
+        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents)) return {};
+        if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
 
         const BodyHandle body{_nextBodyId};
-        if (_backend->AddStaticBox(body, settings) != internal::BodyOperationStatus::Success) return {};
+        if (_backend->AddBox(body, transform, halfExtents, motion, layer) != internal::BodyOperationStatus::Success) return {};
 
         ++_nextBodyId;
         return body;
+    }
+
+    std::optional<BodyTransform> PhysicsService::GetBodyTransform(const BodyHandle body) const
+    {
+        return _backend->GetBodyTransform(body);
     }
 
     bool PhysicsService::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)

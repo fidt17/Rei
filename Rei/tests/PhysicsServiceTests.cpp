@@ -2,6 +2,7 @@
 #include "support/NativeEngineFixture.h"
 
 #include <chrono>
+#include <cmath>
 #include <limits>
 #include <thread>
 
@@ -129,6 +130,65 @@ TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor
         });
         fixture.Stop();
     }, 35000, 1536);
+}
+
+TEST_CASE("Dynamic box falls onto a static floor and stays there", "[native][physics-service]")
+{
+    constexpr f32 STEP_SECONDS = 1.0f / 60.0f;
+    const auto boxLayer = GENERATE(u8{0}, u8{1});
+    PhysicsService physics({.MaxBodies = 16, .ObjectLayerCount = 2});
+    const auto floor = physics.AddStaticBox({.Transform = {.Position = {0.0f, -0.5f, 0.0f}}, .HalfExtents = {5.0f, 0.5f, 5.0f}});
+    REQUIRE(floor != BodyHandle{});
+
+    const BodyTransform start{.Position = {0.0f, 4.0f, 0.0f}, .Rotation = glm::angleAxis(0.4f, glm::vec3(0.0f, 1.0f, 0.0f))};
+    const auto body = physics.AddBox(start, {0.5f, 0.5f, 0.5f}, BodyMotion::Dynamic, boxLayer);
+    REQUIRE(body != BodyHandle{});
+    REQUIRE_FALSE(physics.GetBodyTransform({}).has_value());
+    const auto initial = physics.GetBodyTransform(body);
+    REQUIRE(initial.has_value());
+    CHECK(initial->Position.y == Catch::Approx(4.0f));
+    CHECK(std::abs(glm::dot(initial->Rotation, start.Rotation)) == Catch::Approx(1.0f));
+
+    for (i32 step = 0; step < 180; ++step)
+    {
+        REQUIRE(physics.Step(STEP_SECONDS));
+        if (step != 14) continue;
+        const auto falling = physics.GetBodyTransform(body);
+        REQUIRE(falling.has_value());
+        CHECK(falling->Position.y < 3.9f);
+        CHECK(falling->Position.y > 1.0f);
+    }
+
+    const auto landed = physics.GetBodyTransform(body);
+    REQUIRE(landed.has_value());
+    CHECK(landed->Position.y == Catch::Approx(0.5f).margin(0.025f));
+    for (i32 step = 0; step < 30; ++step) REQUIRE(physics.Step(STEP_SECONDS));
+
+    const auto settled = physics.GetBodyTransform(body);
+    REQUIRE(settled.has_value());
+    CHECK(settled->Position.y == Catch::Approx(landed->Position.y).margin(0.005f));
+    const auto floorTransform = physics.GetBodyTransform(floor);
+    REQUIRE(floorTransform.has_value());
+    CHECK(floorTransform->Position.y == Catch::Approx(-0.5f));
+
+    const auto hit = physics.Raycast({{0.0f, 2.0f, 0.0f}, {0.0f, -1.0f, 0.0f}}, 3.0f);
+    REQUIRE(hit.has_value());
+    CHECK(hit->Body == body);
+
+    REQUIRE(physics.SetBodyTransform(body, start));
+    for (i32 step = 0; step < 15; ++step) REQUIRE(physics.Step(STEP_SECONDS));
+    const auto fallingAgain = physics.GetBodyTransform(body);
+    REQUIRE(fallingAgain.has_value());
+    CHECK(fallingAgain->Position.y < 3.9f);
+
+    REQUIRE(physics.SetBoxHalfExtents(body, {0.5f, 0.75f, 0.5f}));
+    for (i32 step = 0; step < 180; ++step) REQUIRE(physics.Step(STEP_SECONDS));
+    const auto resized = physics.GetBodyTransform(body);
+    REQUIRE(resized.has_value());
+    CHECK(resized->Position.y == Catch::Approx(0.75f).margin(0.025f));
+
+    REQUIRE(physics.RemoveBody(body));
+    CHECK_FALSE(physics.GetBodyTransform(body).has_value());
 }
 
 TEST_CASE("Physics service validates box geometry and reuses capacity without reusing handles", "[native][physics-service]")

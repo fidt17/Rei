@@ -4,6 +4,8 @@
 #include <optional>
 
 #include "Bodies/BodyHandle.h"
+#include "Bodies/BodyMotion.h"
+#include "Bodies/BodyTransform.h"
 #include "Common/Math/Ray.h"
 #include "PhysicsSettings.h"
 #include "Queries/RaycastHit.h"
@@ -11,7 +13,6 @@
 namespace rei::physics
 {
     namespace internal { class IPhysicsBackend; }
-    struct BodyTransform;
     struct StaticBoxSettings;
 
     class PhysicsService
@@ -23,6 +24,8 @@ namespace rei::physics
 
         // Returns an empty handle if the settings are invalid or the body could not be created.
         REI_API BodyHandle AddStaticBox(const StaticBoxSettings& settings);
+        REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, BodyMotion motion, u8 layer = 0);
+        REI_API std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const;
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool RemoveBody(BodyHandle body);

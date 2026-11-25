@@ -7,14 +7,12 @@
 #include "JoltConversions.h"
 #include "JoltRegistration.h"
 #include "../IPhysicsBackend.h"
+
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
-
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
-#include <Jolt/Physics/Collision/BroadPhase/ObjectVsBroadPhaseLayerFilterTable.h>
 #include <Jolt/Physics/Collision/CastResult.h>
-#include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
@@ -30,34 +28,34 @@ namespace rei::physics::internal
         public:
             explicit JoltPhysicsBackend(const PhysicsSettings& settings) :
                 _objectLayerCount(settings.ObjectLayerCount),
-                _broadPhaseLayers(_objectLayerCount, BROAD_PHASE_LAYER_COUNT),
-                _layerPairs(_objectLayerCount),
-                _broadPhaseFilter(_broadPhaseLayers, BROAD_PHASE_LAYER_COUNT, _layerPairs, _objectLayerCount)
+                _broadPhaseLayers(_objectLayerCount, BROAD_PHASE_LAYER_COUNT)
             {
                 // The table maps every object layer to broad-phase layer 0 by default.
                 _world.Init(settings.MaxBodies, 0, settings.MaxBodies, settings.MaxBodies,
                     _broadPhaseLayers, _broadPhaseFilter, _layerPairs);
             }
 
-            BodyOperationStatus AddStaticBox(const BodyHandle body, const StaticBoxSettings& box) override
+            BodyOperationStatus AddBox(const BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
+                const BodyMotion motion, const u8 layer) override
             {
                 if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
-                if (box.Layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
+                if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
                 const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
                 if (!inserted) return BodyOperationStatus::InvalidHandle;
 
-                const auto shape = CreateBoxShape(box.HalfExtents);
+                const auto shape = CreateBoxShape(halfExtents);
                 if (shape.HasError())
                 {
                     _bodies.erase(entry);
                     return BodyOperationStatus::BackendFailure;
                 }
 
-                const auto& transform = box.Transform;
+                const bool dynamic = motion == BodyMotion::Dynamic;
                 JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
-                    ToJoltRotation(transform.Rotation), JPH::EMotionType::Static, box.Layer);
+                    ToJoltRotation(transform.Rotation), dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, layer);
                 settings.mUserData = body.BodyId;
-                const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::DontActivate);
+                const auto activation = dynamic ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
+                const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, activation);
                 if (id.IsInvalid())
                 {
                     _bodies.erase(entry);
@@ -67,13 +65,24 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            std::optional<BodyTransform> GetBodyTransform(const BodyHandle body) const override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return std::nullopt;
+
+                JPH::RVec3 position;
+                JPH::Quat rotation;
+                _world.GetBodyInterface().GetPositionAndRotation(entry->second, position, rotation);
+                return BodyTransform{FromJoltPosition(position), FromJoltRotation(rotation)};
+            }
+
             BodyOperationStatus SetBodyTransform(const BodyHandle body, const BodyTransform& transform) override
             {
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
                 _world.GetBodyInterface().SetPositionAndRotation(entry->second, ToJoltPosition(transform.Position),
-                    ToJoltRotation(transform.Rotation), JPH::EActivation::DontActivate);
+                    ToJoltRotation(transform.Rotation), JPH::EActivation::Activate);
                 return BodyOperationStatus::Success;
             }
 
@@ -84,7 +93,7 @@ namespace rei::physics::internal
 
                 const auto shape = CreateBoxShape(halfExtents);
                 if (shape.HasError()) return BodyOperationStatus::BackendFailure;
-                _world.GetBodyInterface().SetShape(entry->second, shape.Get().GetPtr(), false, JPH::EActivation::DontActivate);
+                _world.GetBodyInterface().SetShape(entry->second, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
                 return BodyOperationStatus::Success;
             }
 
@@ -133,8 +142,8 @@ namespace rei::physics::internal
 
             const u32 _objectLayerCount;
             JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;
-            JPH::ObjectLayerPairFilterTable _layerPairs;
-            JPH::ObjectVsBroadPhaseLayerFilterTable _broadPhaseFilter;
+            JPH::ObjectLayerPairFilter _layerPairs;
+            JPH::ObjectVsBroadPhaseLayerFilter _broadPhaseFilter;
             JPH::TempAllocatorImplWithMallocFallback _tempStorage{TEMP_STORAGE_BYTES};
             JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
             JPH::PhysicsSystem _world;

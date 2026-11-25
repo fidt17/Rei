@@ -29,6 +29,11 @@ namespace rei::physics::internal
         return {ToJoltPosition(ray.Origin), JPH::Vec3(direction.x, direction.y, direction.z) * maxDistance};
     }
 
+    inline glm::quat FromJoltRotation(JPH::QuatArg rotation)
+    {
+        return {rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()};
+    }
+
     inline math::Vector3 FromJoltPosition(JPH::RVec3Arg position)
     {
         return {static_cast<f32>(position.GetX()), static_cast<f32>(position.GetY()), static_cast<f32>(position.GetZ())};

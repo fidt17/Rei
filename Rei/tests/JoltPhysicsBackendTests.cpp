@@ -9,7 +9,7 @@ namespace
     using namespace rei::physics;
     using namespace rei::physics::internal;
 
-    const StaticBoxSettings BOX{.HalfExtents = {0.5f, 1.0f, 1.5f}};
+    const rei::math::Vector3 BOX_HALF_EXTENTS{0.5f, 1.0f, 1.5f};
 }
 
 TEST_CASE("Jolt backend creates moves and removes a static body", "[native][jolt]")
@@ -18,9 +18,9 @@ TEST_CASE("Jolt backend creates moves and removes a static body", "[native][jolt
     const BodyHandle body{1};
     const BodyTransform destination{.Position = {4.0f, 2.0f, -3.0f}, .Rotation = {0.0f, 0.0f, 1.0f, 0.0f}};
 
-    CHECK(backend->AddStaticBox({}, BOX) == BodyOperationStatus::InvalidHandle);
-    REQUIRE(backend->AddStaticBox(body, BOX) == BodyOperationStatus::Success);
-    CHECK(backend->AddStaticBox(body, BOX) == BodyOperationStatus::InvalidHandle);
+    CHECK(backend->AddBox({}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::InvalidHandle);
+    REQUIRE(backend->AddBox(body, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::Success);
+    CHECK(backend->AddBox(body, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::InvalidHandle);
     CHECK(backend->SetBodyTransform(body, destination) == BodyOperationStatus::Success);
     REQUIRE(backend->RemoveBody(body) == BodyOperationStatus::Success);
     CHECK(backend->SetBodyTransform(body, destination) == BodyOperationStatus::InvalidHandle);
@@ -30,22 +30,19 @@ TEST_CASE("Jolt backend creates moves and removes a static body", "[native][jolt
 TEST_CASE("Jolt backend enforces the configured body capacity and reuses freed slots", "[native][jolt]")
 {
     const auto backend = CreateJoltPhysicsBackend({.MaxBodies = 2});
-    REQUIRE(backend->AddStaticBox({1}, BOX) == BodyOperationStatus::Success);
-    REQUIRE(backend->AddStaticBox({2}, BOX) == BodyOperationStatus::Success);
-    CHECK(backend->AddStaticBox({3}, BOX) == BodyOperationStatus::CapacityExceeded);
+    REQUIRE(backend->AddBox({1}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::Success);
+    REQUIRE(backend->AddBox({2}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::Success);
+    CHECK(backend->AddBox({3}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::CapacityExceeded);
     CHECK(backend->SetBodyTransform({3}, {}) == BodyOperationStatus::InvalidHandle);
     REQUIRE(backend->RemoveBody({1}) == BodyOperationStatus::Success);
-    CHECK(backend->AddStaticBox({3}, BOX) == BodyOperationStatus::Success);
+    CHECK(backend->AddBox({3}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 0) == BodyOperationStatus::Success);
 }
 
 TEST_CASE("Jolt backend rejects body layers outside the configured range", "[native][jolt]")
 {
     const auto backend = CreateJoltPhysicsBackend({.ObjectLayerCount = 2});
-    auto box = BOX;
-    box.Layer = 2;
-    CHECK(backend->AddStaticBox({1}, box) == BodyOperationStatus::InvalidLayer);
-    box.Layer = 1;
-    CHECK(backend->AddStaticBox({1}, box) == BodyOperationStatus::Success);
+    CHECK(backend->AddBox({1}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 2) == BodyOperationStatus::InvalidLayer);
+    CHECK(backend->AddBox({1}, {}, BOX_HALF_EXTENTS, BodyMotion::Static, 1) == BodyOperationStatus::Success);
 }
 
 TEST_CASE("Jolt backend rejects invalid physics settings", "[native][jolt]")
