@@ -26,6 +26,7 @@ namespace rei::physics::internal
         // The service assigns handles and validates geometry before dispatch.
         virtual BodyOperationStatus AddStaticBox(BodyHandle body, const StaticBoxSettings& box) = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
+        virtual BodyOperationStatus SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
 
         virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const = 0;

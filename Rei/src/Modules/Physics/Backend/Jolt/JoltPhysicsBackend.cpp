@@ -43,9 +43,7 @@ namespace rei::physics::internal
                 const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
                 if (!inserted) return BodyOperationStatus::InvalidHandle;
 
-                const auto& halfExtents = box.HalfExtents;
-                const JPH::BoxShapeSettings shapeSettings(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z), 0.0f);
-                const auto shape = shapeSettings.Create();
+                const auto shape = CreateBoxShape(box.HalfExtents);
                 if (shape.HasError())
                 {
                     _bodies.erase(entry);
@@ -73,6 +71,17 @@ namespace rei::physics::internal
 
                 _world.GetBodyInterface().SetPositionAndRotation(entry->second, ToJoltPosition(transform.Position),
                     ToJoltRotation(transform.Rotation), JPH::EActivation::DontActivate);
+                return BodyOperationStatus::Success;
+            }
+
+            BodyOperationStatus SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                const auto shape = CreateBoxShape(halfExtents);
+                if (shape.HasError()) return BodyOperationStatus::BackendFailure;
+                _world.GetBodyInterface().SetShape(entry->second, shape.Get().GetPtr(), false, JPH::EActivation::DontActivate);
                 return BodyOperationStatus::Success;
             }
 
@@ -105,6 +114,12 @@ namespace rei::physics::internal
             }
 
         private:
+            static JPH::ShapeSettings::ShapeResult CreateBoxShape(const math::Vector3& halfExtents)
+            {
+                const JPH::BoxShapeSettings settings(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z), 0.0f);
+                return settings.Create();
+            }
+
             const u32 _objectLayerCount;
             JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;
             JPH::ObjectLayerPairFilterTable _layerPairs;

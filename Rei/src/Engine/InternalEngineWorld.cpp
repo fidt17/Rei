@@ -18,6 +18,8 @@
 #include "Modules/Editor/TransformationControls/Systems/Core/TransformationControlsModule.h"
 #include "Modules/Input/Pointer/PointerCollisionSystem.h"
 #include "Modules/Input/Pointer/UIPointerCollisionSystem.h"
+#include "Modules/Physics/Components/ColliderChangedTag.h"
+#include "Modules/Physics/Systems/SyncBoxCollidersSystem.h"
 #include "Modules/Render/Camera/AssignMainCameraSystem.h"
 #include "Modules/Render/Systems/DebugOverlayToggleSystem.h"
 #include "Modules/Window/WindowManager.h"
@@ -112,8 +114,10 @@ namespace rei::internal::engine
                 if (GetEngine().IsRunning()) GetSceneSyncRelay().Capture(GetInternalWorld());
             });
         }
+        _world->AddSystem<physics::SyncBoxCollidersSystem>();
 
         _world->AddSystem<ecs::DeleteHere<TransformChangedTag>>();
+        _world->AddSystem<ecs::DeleteHere<physics::ColliderChangedTag>>();
 
         LOG_DEBUG("Configured internal world")
     }

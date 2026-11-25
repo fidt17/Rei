@@ -14,6 +14,13 @@ namespace rei::physics
 
     public:
         REI_API const math::Vector3& GetSize() const;
+        REI_API void Init() override;
+        REI_API void AfterREI_SET() override;
+        REI_API void Enable() override;
+        REI_API void Disable() override;
+
+    private:
+        void MarkChanged() const;
     };
 }
 

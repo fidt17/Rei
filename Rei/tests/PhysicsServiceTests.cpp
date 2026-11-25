@@ -6,6 +6,9 @@
 #include "Engine/Services.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
 #include "Modules/Physics/PhysicsService.h"
+#include "Modules/Scenes/SceneManager.h"
+#include "rei_behaviours/physics/BoxCollider.h"
+#include "rei_behaviours/transformation/Transform.h"
 
 namespace
 {
@@ -14,6 +17,28 @@ namespace
     using namespace rei::tests;
 
     const StaticBoxSettings BOX{.HalfExtents = {0.5f, 1.0f, 1.5f}};
+    constexpr i32 BOX_COLLIDER_ID = 7312;
+
+    nlohmann::json VectorFields(const f32 x, const f32 y, const f32 z)
+    {
+        return {{"x", {{"Value", x}}}, {"y", {{"Value", y}}}, {"z", {{"Value", z}}}};
+    }
+
+    void PrepareBoxScene(TemporaryDirectory& files)
+    {
+        auto parent = SerializedField("_position", VectorFields(4, 0, 0));
+        parent.update(SerializedField("_scale", VectorFields(2, 1, 1)));
+        auto child = SerializedField("_parent", 7);
+        child.update(SerializedField("_position", VectorFields(1, 0, 0)));
+        child.update(SerializedField("_scale", VectorFields(1, 1, 1)));
+        PrepareEngineResources(files, "box-collider", nlohmann::json::array({
+            SceneObject(7, "Parent", nlohmann::json::array({SceneBehaviour(PROBE_TRANSFORM, parent)})),
+            SceneObject(8, "Box", nlohmann::json::array({
+                SceneBehaviour(PROBE_TRANSFORM, child),
+                SceneBehaviour(BOX_COLLIDER_ID, SerializedField("_size", VectorFields(2, 2, 2)))
+            }))
+        }));
+    }
 }
 
 TEST_CASE("Physics service validates box geometry and reuses capacity without reusing handles", "[native][physics-service]")
@@ -34,11 +59,17 @@ TEST_CASE("Physics service validates box geometry and reuses capacity without re
     const auto original = physics.AddStaticBox(BOX);
     REQUIRE(original != BodyHandle{});
     CHECK(physics.AddStaticBox(BOX) == BodyHandle{});
+    CHECK_FALSE(physics.SetBoxHalfExtents(original, {0.0f, 1.0f, 1.0f}));
+    const auto originalHit = physics.Raycast({{-3.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}}, 10.0f);
+    REQUIRE(originalHit.has_value());
+    CHECK(originalHit->Body == original);
+    CHECK(originalHit->Distance == Catch::Approx(2.5f));
 
     BodyTransform transform;
     transform.Rotation = {0.0f, 0.0f, 0.0f, 0.0f};
     CHECK_FALSE(physics.SetBodyTransform(original, transform));
     REQUIRE(physics.RemoveBody(original));
+    CHECK_FALSE(physics.SetBoxHalfExtents(original, BOX.HalfExtents));
 
     const auto replacement = physics.AddStaticBox(BOX);
     REQUIRE(replacement != BodyHandle{});
@@ -128,4 +159,67 @@ TEST_CASE("Engine physics raycast follows a static box after movement and remova
         fixture.Engine.reset();
         CHECK_THROWS(GetPhysics());
     }, 15000, 1024);
+}
+
+TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on unload", "[native][physics-service][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        using namespace rei::internal::engine;
+        NativeEngineFixture fixture(GENERATE(PlayMode, EditorMode), "box-collider", PrepareBoxScene);
+        fixture.Start();
+        fixture.WaitForNextFrames(2);
+
+        const math::Ray ray{{}, {1, 0, 0}};
+        BodyHandle initialBody;
+        fixture.OnEngineThread([&]
+        {
+            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(4.0f));
+            initialBody = hit->Body;
+
+            const auto parent = GetEntityManager().GetBySceneId(7);
+            GetInternalWorld()->GetRegistry()->Get<Transform>(parent).SetLocalPosition({8, 0, 0});
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            CHECK_FALSE(GetPhysics().Raycast(ray, 6.0f).has_value());
+            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(8.0f));
+            CHECK(hit->Body == initialBody);
+
+            const auto child = GetEntityManager().GetBySceneId(8);
+            GetEntityManager().GetBehaviourRegistry().SetBehaviourData(child, BOX_COLLIDER_ID,
+                SerializedField("_size", VectorFields(4, 2, 2)));
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(6.0f));
+            CHECK(hit->Body == initialBody);
+
+            const auto parent = GetEntityManager().GetBySceneId(7);
+            GetInternalWorld()->GetRegistry()->DestroyEntity(parent);
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(0.0f));
+            GetSceneManager().UnloadCurrentScene();
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&] { CHECK_FALSE(GetPhysics().Raycast(ray, 12.0f).has_value()); });
+        fixture.Stop();
+    }, 35000, 1536);
 }

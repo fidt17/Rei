@@ -24,6 +24,7 @@ namespace rei::physics
         // Returns an empty handle if the settings are invalid or the body could not be created.
         REI_API BodyHandle AddStaticBox(const StaticBoxSettings& settings);
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
+        REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool RemoveBody(BodyHandle body);
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.

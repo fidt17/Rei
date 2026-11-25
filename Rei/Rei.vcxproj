@@ -568,6 +568,8 @@
     <ClInclude Include="resources\rei_behaviours\render\light\AmbientLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\PointLight.h" />
     <ClInclude Include="resources\rei_behaviours\physics\BoxCollider.h" />
+    <ClInclude Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.h" />
+    <ClInclude Include="src\Modules\Physics\Components\ColliderChangedTag.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\SpotLight.h" />
     <ClInclude Include="src\Modules\Render\Lighting\LightUtility.h" />
     <ClInclude Include="resources\rei_behaviours\render\MeshRenderer.h" />
@@ -903,6 +905,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\PointerCollisionSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Camera\AssignMainCameraSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Systems\DebugOverlayToggleSystem.cpp" />

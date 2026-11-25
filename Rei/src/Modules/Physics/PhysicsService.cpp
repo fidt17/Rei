@@ -22,6 +22,11 @@ namespace rei::physics
             const f32 lengthSquared = glm::dot(transform.Rotation, transform.Rotation);
             return IsFinite(transform.Position) && std::abs(lengthSquared - 1.0f) <= UNIT_ROTATION_TOLERANCE;
         }
+
+        bool IsValidHalfExtents(const math::Vector3& extents)
+        {
+            return IsFinite(extents) && extents.x > 0 && extents.y > 0 && extents.z > 0;
+        }
     }
 
     PhysicsService::PhysicsService(const PhysicsSettings& settings) : _backend(internal::CreateJoltPhysicsBackend(settings))
@@ -37,8 +42,7 @@ namespace rei::physics
     BodyHandle PhysicsService::AddStaticBox(const StaticBoxSettings& settings)
     {
         if (_nextBodyId == 0 || !IsValidTransform(settings.Transform)) return {};
-        const auto& halfExtents = settings.HalfExtents;
-        if (!IsFinite(halfExtents) || halfExtents.x <= 0 || halfExtents.y <= 0 || halfExtents.z <= 0) return {};
+        if (!IsValidHalfExtents(settings.HalfExtents)) return {};
 
         const BodyHandle body{_nextBodyId};
         if (_backend->AddStaticBox(body, settings) != internal::BodyOperationStatus::Success) return {};
@@ -51,6 +55,12 @@ namespace rei::physics
     {
         if (!IsValidTransform(transform)) return false;
         return _backend->SetBodyTransform(body, transform) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
+    {
+        if (!IsValidHalfExtents(halfExtents)) return false;
+        return _backend->SetBoxHalfExtents(body, halfExtents) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::RemoveBody(const BodyHandle body)

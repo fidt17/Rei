@@ -744,6 +744,8 @@
     <ClInclude Include="resources\rei_behaviours\render\light\AmbientLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\PointLight.h" />
     <ClInclude Include="resources\rei_behaviours\physics\BoxCollider.h" />
+    <ClInclude Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.h" />
+    <ClInclude Include="src\Modules\Physics\Components\ColliderChangedTag.h" />
     <ClInclude Include="resources\rei_behaviours\transformation\Transform.h" />
     <ClInclude Include="resources\rei_behaviours\transformation\TransformHierarchyOps.h" />
     <ClInclude Include="src\Common\ExitCodes.h" />
@@ -896,6 +898,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.cpp" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltConversions.h" />
