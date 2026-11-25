@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "SyncBoxCollidersSystem.h"
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
@@ -22,6 +23,7 @@ namespace rei::physics
     {
         if (_colliders->Entities().empty() && _bodies.empty()) return;
 
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_BOXES.Id);
         auto& physics = GetPhysics();
         const auto removed = std::erase_if(_bodies, [&](const auto& entry)
         {

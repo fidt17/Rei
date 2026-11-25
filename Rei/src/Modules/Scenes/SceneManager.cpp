@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 #include "SceneManager.h"
+#include "Common/Profiling/ProfileMarkers.h"
 
 #include "BuildScenesConfig.h"
 #include "Scene.h"
@@ -81,6 +82,7 @@ namespace rei::scenes
 
     bool SceneManager::LoadScene(const std::function<assets::AssetRef<Scene>()>& load)
     {
+        REI_PROFILE_SCOPE(profiling::markers::SCENE_LOAD.Id);
         // Five work phases: unload, scene data, asset reads, GPU post-load, entities.
         _loadProgressPercent.store(0);
         LoadProgressEvent(0);
