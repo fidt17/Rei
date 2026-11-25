@@ -5,10 +5,10 @@
 #include "Common/Transform/TransformChangedTag.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Physics/Bodies/StaticBoxSettings.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Physics/PhysicsService.h"
 #include "rei_behaviours/physics/BoxCollider.h"
+#include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace rei::physics
@@ -37,7 +37,7 @@ namespace rei::physics
 
     void SyncBoxCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, const bool colliderRemoved)
     {
-        const auto [entry, added] = _bodies.try_emplace(entity, Body{{}, {}, ecs::NULL_ENTITY});
+        const auto [entry, added] = _bodies.try_emplace(entity);
         auto& body = entry->second;
         const auto& collider = GET(entity, BoxCollider);
         if (!collider.IsEnabled())
@@ -46,7 +46,14 @@ namespace rei::physics
             return;
         }
 
-        bool changed = added || (colliderRemoved && body.Handle == BodyHandle{}) || HAS(entity, ColliderChangedTag);
+        auto motion = BodyMotion::Static;
+        if (HAS(entity, PhysicsBody))
+        {
+            const auto& settings = GET(entity, PhysicsBody);
+            if (settings.IsEnabled()) motion = settings.GetMotion();
+        }
+        const bool motionChanged = body.Motion != motion;
+        bool changed = added || motionChanged || (colliderRemoved && body.Handle == BodyHandle{}) || HAS(entity, ColliderChangedTag);
         auto root = entity;
         auto remaining = _ecs->GetAllEntities().size();
         for (auto ancestor = entity; IS_ALIVE(ancestor); ancestor = GET(ancestor, Transform).GetParent())
@@ -66,7 +73,7 @@ namespace rei::physics
         const auto halfExtents = collider.GetSize() * transform.GetWorldScale() * 0.5f;
         const BodyTransform pose{.Position = transform.GetWorldPosition(), .Rotation = transform.GetWorldRotation()};
         body.Root = root;
-        if (body.Handle != BodyHandle{} &&
+        if (!motionChanged && body.Handle != BodyHandle{} &&
             (glm::vec3(body.HalfExtents) == glm::vec3(halfExtents) || physics.SetBoxHalfExtents(body.Handle, halfExtents)) &&
             physics.SetBodyTransform(body.Handle, pose))
         {
@@ -75,7 +82,8 @@ namespace rei::physics
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddStaticBox({.Transform = pose, .HalfExtents = halfExtents});
+        body.Handle = physics.AddBox(pose, halfExtents, motion);
+        body.Motion = motion;
         body.HalfExtents = halfExtents;
     }
 

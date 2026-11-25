@@ -4,6 +4,7 @@
 
 #include "Ecs/System.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
+#include "Modules/Physics/Bodies/BodyMotion.h"
 #include "Common/Math/Vector3.h"
 
 namespace rei::physics
@@ -14,9 +15,10 @@ namespace rei::physics
     {
         struct Body
         {
-            BodyHandle Handle;
-            math::Vector3 HalfExtents;
-            ecs::Entity Root;
+            BodyHandle Handle{};
+            math::Vector3 HalfExtents{};
+            ecs::Entity Root = ecs::NULL_ENTITY;
+            BodyMotion Motion = BodyMotion::Static;
         };
 
     public:

@@ -2,9 +2,9 @@
 
 namespace rei::physics
 {
-    enum class BodyMotion
+    SERIALIZABLE_ENUM(BodyMotion)
     {
-        Static,
-        Dynamic
+        Static = 0,
+        Dynamic = 1
     };
 }

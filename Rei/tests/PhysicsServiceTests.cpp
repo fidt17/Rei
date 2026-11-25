@@ -13,6 +13,7 @@
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Scenes/SceneManager.h"
 #include "rei_behaviours/physics/BoxCollider.h"
+#include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace
@@ -309,6 +310,84 @@ TEST_CASE("Engine physics raycast follows a static box after movement and remova
         fixture.Engine.reset();
         CHECK_THROWS(GetPhysics());
     }, 15000, 1024);
+}
+
+TEST_CASE("Scene PhysicsBody sets collider motion as the component changes", "[native][physics-service][physics-body][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture fixture(rei::internal::engine::EditorMode, "physics-body", PrepareBoxScene);
+        fixture.Start();
+        BodyHandle previousBody;
+        const auto checkMotion = [&](const BodyMotion motion)
+        {
+            fixture.WaitForNextFrames(2);
+            fixture.OnEngineThread([&]
+            {
+                auto& physics = GetPhysics();
+                const auto hit = physics.Raycast({{}, {1, 0, 0}}, 12.0f);
+                REQUIRE(hit.has_value());
+                if (previousBody != BodyHandle{})
+                {
+                    CHECK(hit->Body != previousBody);
+                    CHECK_FALSE(physics.GetBodyTransform(previousBody).has_value());
+                }
+                previousBody = hit->Body;
+                const auto start = physics.GetBodyTransform(previousBody);
+                REQUIRE(start.has_value());
+                for (i32 step = 0; step < 30; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+                const auto pose = physics.GetBodyTransform(previousBody);
+                REQUIRE(pose.has_value());
+                if (motion == BodyMotion::Dynamic) CHECK(pose->Position.y < start->Position.y - 0.8f);
+                else CHECK(pose->Position.y == Catch::Approx(start->Position.y));
+            });
+        };
+        const auto setMotion = [&](const BodyMotion motion)
+        {
+            fixture.OnEngineThread([&]
+            {
+                auto& manager = GetEntityManager();
+                const auto child = manager.GetBySceneId(8);
+                auto& registry = manager.GetBehaviourRegistry();
+                const auto id = registry.GetId<PhysicsBody>();
+                registry.SetBehaviourData(child, id, SerializedField("_motion", static_cast<i32>(motion)));
+                CHECK(registry.GetBehaviourData(child, id).at("_motion") == static_cast<i32>(motion));
+            });
+        };
+
+        checkMotion(BodyMotion::Static);
+        fixture.OnEngineThread([]
+        {
+            auto& manager = GetEntityManager();
+            const auto& settings = manager.AddBehaviour<PhysicsBody>(manager.GetBySceneId(8));
+            CHECK(settings.GetMotion() == BodyMotion::Dynamic);
+        });
+        checkMotion(BodyMotion::Dynamic);
+        setMotion(BodyMotion::Static);
+        checkMotion(BodyMotion::Static);
+        setMotion(BodyMotion::Dynamic);
+        checkMotion(BodyMotion::Dynamic);
+
+        fixture.OnEngineThread([]
+        {
+            const auto child = GetEntityManager().GetBySceneId(8);
+            GetInternalWorld()->GetRegistry()->Get<PhysicsBody>(child).Disable();
+        });
+        checkMotion(BodyMotion::Static);
+        fixture.OnEngineThread([]
+        {
+            const auto child = GetEntityManager().GetBySceneId(8);
+            GetInternalWorld()->GetRegistry()->Get<PhysicsBody>(child).Enable();
+        });
+        checkMotion(BodyMotion::Dynamic);
+        fixture.OnEngineThread([]
+        {
+            auto& manager = GetEntityManager();
+            manager.DeleteBehaviour(manager.GetBySceneId(8), manager.GetBehaviourRegistry().GetId<PhysicsBody>());
+        });
+        checkMotion(BodyMotion::Static);
+        fixture.Stop();
+    }, 35000, 1536);
 }
 
 TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on unload", "[native][physics-service][engine-integration][isolated]")
