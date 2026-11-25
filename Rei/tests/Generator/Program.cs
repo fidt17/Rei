@@ -120,7 +120,7 @@ AddEngineBehaviour("rei::ui", "Button", 7310, "ui/Button.h", new()
 }, ["RectTransform", "Image"]);
 AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h", new()
 {
-    ["_size"] = Custom("rei::math::Vector3")
+    ["_size"] = Custom("rei::math::Vector3"), ["_center"] = Custom("rei::math::Vector3")
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h", new()
 {

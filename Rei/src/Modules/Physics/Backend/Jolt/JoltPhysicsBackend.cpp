@@ -14,6 +14,7 @@
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
 namespace rei::physics::internal
@@ -36,14 +37,14 @@ namespace rei::physics::internal
             }
 
             BodyOperationStatus AddBox(const BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
-                const BodyMotion motion, const u8 layer) override
+                const math::Vector3& center, const BodyMotion motion, const u8 layer) override
             {
                 if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
                 if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
                 const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
                 if (!inserted) return BodyOperationStatus::InvalidHandle;
 
-                const auto shape = CreateBoxShape(halfExtents);
+                const auto shape = CreateBoxShape(halfExtents, JPH::Vec3(center.x, center.y, center.z));
                 if (shape.HasError())
                 {
                     _bodies.erase(entry);
@@ -86,14 +87,18 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
-            BodyOperationStatus SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents) override
+            BodyOperationStatus SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents,
+                const std::optional<math::Vector3>& center) override
             {
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
-                const auto shape = CreateBoxShape(halfExtents);
+                auto& bodies = _world.GetBodyInterface();
+                // These boxes are symmetric, so their local center of mass is the shape offset.
+                const auto offset = center ? JPH::Vec3(center->x, center->y, center->z) : bodies.GetShape(entry->second)->GetCenterOfMass();
+                const auto shape = CreateBoxShape(halfExtents, offset);
                 if (shape.HasError()) return BodyOperationStatus::BackendFailure;
-                _world.GetBodyInterface().SetShape(entry->second, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+                bodies.SetShape(entry->second, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
                 return BodyOperationStatus::Success;
             }
 
@@ -134,10 +139,12 @@ namespace rei::physics::internal
             }
 
         private:
-            static JPH::ShapeSettings::ShapeResult CreateBoxShape(const math::Vector3& halfExtents)
+            static JPH::ShapeSettings::ShapeResult CreateBoxShape(const math::Vector3& halfExtents, JPH::Vec3Arg center)
             {
                 const JPH::BoxShapeSettings settings(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z), 0.0f);
-                return settings.Create();
+                auto box = settings.Create();
+                if (box.HasError() || center == JPH::Vec3::sZero()) return box;
+                return JPH::RotatedTranslatedShapeSettings(center, JPH::Quat::sIdentity(), box.Get().GetPtr()).Create();
             }
 
             const u32 _objectLayerCount;

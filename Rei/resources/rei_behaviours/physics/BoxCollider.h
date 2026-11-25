@@ -11,9 +11,11 @@ namespace rei::physics
         BEHAVIOUR_BODY(BoxCollider)
 
         SERIALIZE math::Vector3 _size = math::Vector3(1.0f, 1.0f, 1.0f);
+        SERIALIZE math::Vector3 _center = math::Vector3(0.0f, 0.0f, 0.0f);
 
     public:
         REI_API const math::Vector3& GetSize() const;
+        REI_API const math::Vector3& GetCenter() const;
         REI_API void Init() override;
         REI_API void OnGizmosSelected() override;
         REI_API void AfterREI_SET() override;

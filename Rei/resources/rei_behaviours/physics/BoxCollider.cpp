@@ -13,6 +13,11 @@ namespace rei::physics
         return _size;
     }
 
+    const math::Vector3& BoxCollider::GetCenter() const
+    {
+        return _center;
+    }
+
     void BoxCollider::Init()
     {
         MarkChanged();
@@ -23,8 +28,10 @@ namespace rei::physics
         ECS_WORLD(GetInternalWorld());
         const auto active = HAS(GetEntity(), ActiveTag) && IsEnabled();
         const auto& transform = GetTransform();
-        const auto size = GetSize() * transform.GetWorldScale();
-        GetGizmos().DrawSelectionBox(transform.GetWorldPosition(), size, transform.GetWorldRotation(),
+        const auto scale = transform.GetWorldScale();
+        const auto rotation = transform.GetWorldRotation();
+        const auto center = transform.GetWorldPosition() + (GetCenter() * scale).Rotate(rotation);
+        GetGizmos().DrawSelectionBox(center, GetSize() * scale, rotation,
             render::Color(0.32f, 0.94f, 0.46f, active ? 0.9f : 0.4f));
     }
 

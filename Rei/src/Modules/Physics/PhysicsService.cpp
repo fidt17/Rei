@@ -48,11 +48,17 @@ namespace rei::physics
 
     BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const BodyMotion motion, const u8 layer)
     {
-        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents)) return {};
+        return AddBox(transform, halfExtents, {0.0f, 0.0f, 0.0f}, motion, layer);
+    }
+
+    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
+        const math::Vector3& center, const BodyMotion motion, const u8 layer)
+    {
+        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents) || !IsFinite(center)) return {};
         if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
 
         const BodyHandle body{_nextBodyId};
-        if (_backend->AddBox(body, transform, halfExtents, motion, layer) != internal::BodyOperationStatus::Success) return {};
+        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer) != internal::BodyOperationStatus::Success) return {};
 
         ++_nextBodyId;
         return body;
@@ -72,7 +78,13 @@ namespace rei::physics
     bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
     {
         if (!IsValidHalfExtents(halfExtents)) return false;
-        return _backend->SetBoxHalfExtents(body, halfExtents) == internal::BodyOperationStatus::Success;
+        return _backend->SetBoxShape(body, halfExtents, std::nullopt) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center)
+    {
+        if (!IsValidHalfExtents(halfExtents) || !IsFinite(center)) return false;
+        return _backend->SetBoxShape(body, halfExtents, center) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::RemoveBody(const BodyHandle body)

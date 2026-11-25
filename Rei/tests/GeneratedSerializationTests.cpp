@@ -34,7 +34,7 @@ namespace
     }
 }
 
-TEST_CASE("BoxCollider requires Transform and serializes its dimensions", "[native][serialization][generated][box-collider][isolated]")
+TEST_CASE("BoxCollider requires Transform and serializes size and local center", "[native][serialization][generated][box-collider][isolated]")
 {
     Isolated([]
     {
@@ -47,6 +47,7 @@ TEST_CASE("BoxCollider requires Transform and serializes its dimensions", "[nati
         const auto& collider = fixture.Manager->AddBehaviour<physics::BoxCollider>(entity);
         REQUIRE(fixture.Registry->Has<Transform>(entity));
         CheckVector(collider.GetSize(), {1.0f, 1.0f, 1.0f});
+        CheckVector(collider.GetCenter(), {0.0f, 0.0f, 0.0f});
 
         const json size = {{"x", {{"Value", 2.0f}}}, {"y", {{"Value", 3.0f}}}, {"z", {{"Value", 4.0f}}}};
         behaviours.SetBehaviourData(entity, colliderId, Field("_size", size));
@@ -55,6 +56,15 @@ TEST_CASE("BoxCollider requires Transform and serializes its dimensions", "[nati
         CHECK(savedSize.at("x") == 2.0f);
         CHECK(savedSize.at("y") == 3.0f);
         CHECK(savedSize.at("z") == 4.0f);
+
+        const json center = {{"x", {{"Value", 0.25f}}}, {"y", {{"Value", -0.5f}}}, {"z", {{"Value", 0.75f}}}};
+        behaviours.SetBehaviourData(entity, colliderId, Field("_center", center));
+        CheckVector(collider.GetCenter(), {0.25f, -0.5f, 0.75f});
+        CheckVector(collider.GetSize(), {2.0f, 3.0f, 4.0f});
+        const auto savedCenter = behaviours.GetBehaviourData(entity, colliderId).at("_center");
+        CHECK(savedCenter.at("x") == 0.25f);
+        CHECK(savedCenter.at("y") == -0.5f);
+        CHECK(savedCenter.at("z") == 0.75f);
 
         fixture.Registry->DestroyEntity(entity);
         fixture.World->Refresh();

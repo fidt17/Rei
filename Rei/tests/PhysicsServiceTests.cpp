@@ -54,7 +54,9 @@ namespace
 
         PrepareEngineResources(files, "dynamic-hierarchy", nlohmann::json::array({
             SceneObject(22, "Dynamic child", nlohmann::json::array({
-                SceneBehaviour(PROBE_TRANSFORM, dynamicChild), SceneBehaviour(BOX_COLLIDER_ID), SceneBehaviour(PHYSICS_BODY_ID)
+                SceneBehaviour(PROBE_TRANSFORM, dynamicChild),
+                SceneBehaviour(BOX_COLLIDER_ID, SerializedField("_center", VectorFields(0.8f, 0, 0))),
+                SceneBehaviour(PHYSICS_BODY_ID)
             })),
             SceneObject(21, "Dynamic parent", nlohmann::json::array({
                 SceneBehaviour(PROBE_TRANSFORM, parent), SceneBehaviour(BOX_COLLIDER_ID), SceneBehaviour(PHYSICS_BODY_ID)
@@ -161,16 +163,17 @@ TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor
     }, 35000, 1536);
 }
 
-TEST_CASE("Dynamic box falls onto a static floor and stays there", "[native][physics-service]")
+TEST_CASE("Dynamic box falls onto a static floor with its local center offset", "[native][physics-service][box-center]")
 {
     constexpr f32 STEP_SECONDS = 1.0f / 60.0f;
     const auto boxLayer = GENERATE(u8{0}, u8{1});
+    const f32 centerY = GENERATE(0.0f, 0.75f);
     PhysicsService physics({.MaxBodies = 16, .ObjectLayerCount = 2});
     const auto floor = physics.AddStaticBox({.Transform = {.Position = {0.0f, -0.5f, 0.0f}}, .HalfExtents = {5.0f, 0.5f, 5.0f}});
     REQUIRE(floor != BodyHandle{});
 
     const BodyTransform start{.Position = {0.0f, 4.0f, 0.0f}, .Rotation = glm::angleAxis(0.4f, glm::vec3(0.0f, 1.0f, 0.0f))};
-    const auto body = physics.AddBox(start, {0.5f, 0.5f, 0.5f}, BodyMotion::Dynamic, boxLayer);
+    const auto body = physics.AddBox(start, {0.5f, 0.5f, 0.5f}, {0, centerY, 0}, BodyMotion::Dynamic, boxLayer);
     REQUIRE(body != BodyHandle{});
     REQUIRE_FALSE(physics.GetBodyTransform({}).has_value());
     const auto initial = physics.GetBodyTransform(body);
@@ -190,7 +193,7 @@ TEST_CASE("Dynamic box falls onto a static floor and stays there", "[native][phy
 
     const auto landed = physics.GetBodyTransform(body);
     REQUIRE(landed.has_value());
-    CHECK(landed->Position.y == Catch::Approx(0.5f).margin(0.025f));
+    CHECK(landed->Position.y == Catch::Approx(0.5f - centerY).margin(0.025f));
     for (i32 step = 0; step < 30; ++step) REQUIRE(physics.Step(STEP_SECONDS));
 
     const auto settled = physics.GetBodyTransform(body);
@@ -203,6 +206,7 @@ TEST_CASE("Dynamic box falls onto a static floor and stays there", "[native][phy
     const auto hit = physics.Raycast({{0.0f, 2.0f, 0.0f}, {0.0f, -1.0f, 0.0f}}, 3.0f);
     REQUIRE(hit.has_value());
     CHECK(hit->Body == body);
+    CHECK(hit->Position.y == Catch::Approx(1.0f).margin(0.025f));
 
     REQUIRE(physics.SetBodyTransform(body, start));
     for (i32 step = 0; step < 15; ++step) REQUIRE(physics.Step(STEP_SECONDS));
@@ -214,7 +218,7 @@ TEST_CASE("Dynamic box falls onto a static floor and stays there", "[native][phy
     for (i32 step = 0; step < 180; ++step) REQUIRE(physics.Step(STEP_SECONDS));
     const auto resized = physics.GetBodyTransform(body);
     REQUIRE(resized.has_value());
-    CHECK(resized->Position.y == Catch::Approx(0.75f).margin(0.025f));
+    CHECK(resized->Position.y == Catch::Approx(0.75f - centerY).margin(0.025f));
 
     REQUIRE(physics.RemoveBody(body));
     CHECK_FALSE(physics.GetBodyTransform(body).has_value());
@@ -234,11 +238,14 @@ TEST_CASE("Physics service validates box geometry and reuses capacity without re
     invalid = BOX;
     invalid.Transform.Position.x = std::numeric_limits<f32>::quiet_NaN();
     CHECK(physics.AddStaticBox(invalid) == BodyHandle{});
+    const math::Vector3 invalidCenter{0, std::numeric_limits<f32>::infinity(), 0};
+    CHECK(physics.AddBox(BOX.Transform, BOX.HalfExtents, invalidCenter, BodyMotion::Static) == BodyHandle{});
 
     const auto original = physics.AddStaticBox(BOX);
     REQUIRE(original != BodyHandle{});
     CHECK(physics.AddStaticBox(BOX) == BodyHandle{});
     CHECK_FALSE(physics.SetBoxHalfExtents(original, {0.0f, 1.0f, 1.0f}));
+    CHECK_FALSE(physics.SetBoxShape(original, BOX.HalfExtents, invalidCenter));
     const auto originalHit = physics.Raycast({{-3.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}}, 10.0f);
     REQUIRE(originalHit.has_value());
     CHECK(originalHit->Body == original);
@@ -364,7 +371,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
                 return hit->Body;
             };
             parentBody = bodyAt(0);
-            childBody = bodyAt(6);
+            childBody = bodyAt(7.6f);
             staticBody = bodyAt(-6);
             REQUIRE(physics.SetBodyTransform(parentBody, {.Position = {2, 30, 0}, .Rotation = parentRotation}));
             REQUIRE(physics.SetBodyTransform(childBody, {.Position = {10, 30, 0}, .Rotation = childRotation}));
@@ -393,6 +400,10 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
             };
             checkPose(parentBody, parent, 2, parentRotation);
             checkPose(childBody, child, 10, childRotation);
+            const auto childHit = physics.Raycast({{11.6f, 64, 0}, {0, -1, 0}}, 128);
+            REQUIRE(childHit.has_value());
+            CHECK(childHit->Body == childBody);
+            CHECK_FALSE(physics.Raycast({{10, 64, 0}, {0, -1, 0}}, 128).has_value());
             CHECK(child.GetLocalScale().y == 1.25f);
 
             const auto staticPose = physics.GetBodyTransform(staticBody);
@@ -426,7 +437,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
         fixture.OnEngineThread([&]
         {
             auto& physics = GetPhysics();
-            const auto hit = physics.Raycast({{14, 64, 0}, {0, -1, 0}}, 128);
+            const auto hit = physics.Raycast({{15.6f, 64, 0}, {0, -1, 0}}, 128);
             REQUIRE(hit.has_value());
             REQUIRE(hit->Body != childBody);
             childBody = hit->Body;
@@ -525,7 +536,7 @@ TEST_CASE("Scene PhysicsBody sets collider motion as the component changes", "[n
     }, 35000, 1536);
 }
 
-TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on unload", "[native][physics-service][engine-integration][isolated]")
+TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on unload", "[native][physics-service][box-center][engine-integration][isolated]")
 {
     Isolated([]
     {
@@ -569,6 +580,36 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
             CHECK(hit->Distance == Catch::Approx(6.0f));
             CHECK(hit->Body == initialBody);
 
+            const auto child = GetEntityManager().GetBySceneId(8);
+            GetEntityManager().GetBehaviourRegistry().SetBehaviourData(child, BOX_COLLIDER_ID,
+                SerializedField("_center", VectorFields(3, 0, 0)));
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            CHECK_FALSE(GetPhysics().Raycast(ray, 9.0f).has_value());
+            const auto hit = GetPhysics().Raycast(ray, 16.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(12.0f));
+            CHECK(hit->Body == initialBody);
+
+            const auto parent = GetEntityManager().GetBySceneId(7);
+            GetInternalWorld()->GetRegistry()->Get<Transform>(parent).SetRotation(math::Vector3(0, 0, 90));
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            CHECK_FALSE(GetPhysics().Raycast(ray, 12.0f).has_value());
+            const auto hit = GetPhysics().Raycast({{0, 8, 0}, {1, 0, 0}}, 12.0f);
+            REQUIRE(hit.has_value());
+            CHECK(hit->Distance == Catch::Approx(7.0f).margin(1e-4f));
+            CHECK(hit->Body == initialBody);
+
+            const auto child = GetEntityManager().GetBySceneId(8);
+            GetEntityManager().GetBehaviourRegistry().SetBehaviourData(child, BOX_COLLIDER_ID,
+                SerializedField("_center", VectorFields(0, 0, 0)));
             const auto parent = GetEntityManager().GetBySceneId(7);
             GetInternalWorld()->GetRegistry()->DestroyEntity(parent);
         });
@@ -632,6 +673,13 @@ TEST_CASE("Selected BoxCollider draws a green frame in the editor viewport", "[n
         const auto selected = Capture(engine);
         engine.OnEngineThread([&]
         {
+            GetEntityManager().GetBehaviourRegistry().SetBehaviourData(box, BOX_COLLIDER_ID,
+                SerializedField("_center", VectorFields(1.2f, 0, 0)));
+            Refresh();
+        });
+        const auto offset = Capture(engine);
+        engine.OnEngineThread([&]
+        {
             GetInternalWorld()->GetRegistry()->Del<editor::SelectedTag>(box);
             Refresh();
         });
@@ -642,15 +690,22 @@ TEST_CASE("Selected BoxCollider draws a green frame in the editor viewport", "[n
         const auto greenPixels = [](const CapturedFrame& frame)
         {
             size_t count = 0;
+            size_t sumX = 0;
             for (size_t i = 0; i < frame.Pixels.size(); i += 4)
             {
                 const auto* rgba = frame.Pixels.data() + i;
-                if (rgba[1] > rgba[0] + 24 && rgba[1] > rgba[2] + 24) ++count;
+                if (rgba[1] <= rgba[0] + 24 || rgba[1] <= rgba[2] + 24) continue;
+                ++count;
+                sumX += i / 4 % frame.Width;
             }
-            return count;
+            return std::pair(count, sumX);
         };
-        CHECK(greenPixels(*selected) > greenPixels(*before) + 100);
-        CHECK(greenPixels(*deselected) == 0);
+        const auto [selectedCount, selectedSumX] = greenPixels(*selected);
+        const auto [offsetCount, offsetSumX] = greenPixels(*offset);
+        REQUIRE(selectedCount > greenPixels(*before).first + 100);
+        REQUIRE(offsetCount > 100);
+        CHECK(offsetSumX / offsetCount > selectedSumX / selectedCount + 30);
+        CHECK(greenPixels(*deselected).first == 0);
 
         const auto saveCapture = [](const char* name, const CapturedFrame& frame)
         {
@@ -664,8 +719,8 @@ TEST_CASE("Selected BoxCollider draws a green frame in the editor viewport", "[n
                 output.write(reinterpret_cast<const char*>(frame.Pixels.data() + i), 3);
             REQUIRE(output.good());
         };
-        saveCapture("box-before.ppm", *before);
-        saveCapture("box-after.ppm", *selected);
+        saveCapture("box-before.ppm", *selected);
+        saveCapture("box-after.ppm", *offset);
         engine.Stop();
     }, 35000, 1536);
 }

@@ -18,6 +18,7 @@ namespace rei::physics
         {
             BodyHandle Handle{};
             math::Vector3 HalfExtents{};
+            math::Vector3 Center{};
             ecs::Entity Root = ecs::NULL_ENTITY;
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;

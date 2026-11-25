@@ -100,21 +100,26 @@ namespace rei::physics
         if (!changed && body.Root == root) return;
 
         const auto& transform = GET(entity, Transform);
-        const auto halfExtents = collider.GetSize() * transform.GetWorldScale() * 0.5f;
+        const auto scale = transform.GetWorldScale();
+        const auto halfExtents = collider.GetSize() * scale * 0.5f;
+        const auto center = collider.GetCenter() * scale;
         const BodyTransform pose{.Position = transform.GetWorldPosition(), .Rotation = transform.GetWorldRotation()};
         body.Root = root;
+        const bool shapeChanged = glm::vec3(body.HalfExtents) != glm::vec3(halfExtents) || glm::vec3(body.Center) != glm::vec3(center);
         if (!motionChanged && body.Handle != BodyHandle{} &&
-            (glm::vec3(body.HalfExtents) == glm::vec3(halfExtents) || physics.SetBoxHalfExtents(body.Handle, halfExtents)) &&
+            (!shapeChanged || physics.SetBoxShape(body.Handle, halfExtents, center)) &&
             physics.SetBodyTransform(body.Handle, pose))
         {
             body.HalfExtents = halfExtents;
+            body.Center = center;
             return;
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddBox(pose, halfExtents, motion);
+        body.Handle = physics.AddBox(pose, halfExtents, center, motion);
         body.Motion = motion;
         body.HalfExtents = halfExtents;
+        body.Center = center;
     }
 
     void SyncBoxCollidersSystem::RemoveBody(PhysicsService& physics, Body& body)
