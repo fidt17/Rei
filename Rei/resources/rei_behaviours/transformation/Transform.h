@@ -18,6 +18,7 @@ namespace rei
         glm::quat _quaternion{1.0f, 0.0f, 0.0f, 0.0f};
         ecs::Entity _parentEntity = ecs::NULL_ENTITY;
 
+        bool UpdateLocalRotation(const glm::quat& rotation);
         void MarkChanged() const;
 
     public:
@@ -33,6 +34,8 @@ namespace rei
         REI_API void SetLocalScale(const math::Vector3& scale);
         REI_API void SetWorldPosition(const math::Vector3& worldPosition);
         REI_API void SetWorldRotation(const glm::quat& worldRotation);
+        // Returns false if the parent matrix cannot be inverted.
+        REI_API bool SetWorldPositionAndRotation(const math::Vector3& worldPosition, const glm::quat& worldRotation);
         REI_API void SetWorldScale(const math::Vector3& worldScale);
         REI_API math::Vector3 GetWorldPosition() const;
         REI_API math::Vector3 GetWorldScale() const;

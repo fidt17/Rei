@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include <cmath>
+
 #include "Transform.h"
 #include "Common/Transform/TransformChangedTag.h"
 #include "Common/Transform/TransformHierarchyUtility.h"
@@ -11,6 +13,29 @@
 
 namespace rei
 {
+    namespace
+    {
+        math::Vector3 ExtractScale(const glm::mat4& matrix)
+        {
+            return {glm::length(glm::vec3(matrix[0])), glm::length(glm::vec3(matrix[1])), glm::length(glm::vec3(matrix[2]))};
+        }
+
+        glm::quat ExtractRotation(const glm::mat4& matrix)
+        {
+            const auto scale = ExtractScale(matrix);
+            glm::mat3 rotation;
+            rotation[0] = scale.x == 0 ? glm::vec3(1, 0, 0) : glm::vec3(matrix[0]) / scale.x;
+            rotation[1] = scale.y == 0 ? glm::vec3(0, 1, 0) : glm::vec3(matrix[1]) / scale.y;
+            rotation[2] = scale.z == 0 ? glm::vec3(0, 0, 1) : glm::vec3(matrix[2]) / scale.z;
+            return glm::normalize(glm::quat_cast(rotation));
+        }
+
+        math::Vector3 ToLocalPosition(const glm::mat4& parentMatrix, const math::Vector3& worldPosition)
+        {
+            return math::Vector3(glm::inverse(parentMatrix) * glm::vec4(glm::vec3(worldPosition), 1.0f));
+        }
+    }
+
     void Transform::Reset()
     {
         _position = math::Vector3(0, 0, 0);
@@ -99,7 +124,7 @@ namespace rei
         const auto world = GetInternalWorld();
         if (!world) return;
         const auto registry = world->GetRegistry();
-        if (registry->IsAlive(entity)) registry->Get<TransformChangedTag>(entity);
+        if (registry->IsAlive(entity)) registry->Get<TransformChangedTag>(entity).FromPhysics = false;
     }
 
     void Transform::SetWorldPosition(const math::Vector3& worldPosition)
@@ -118,8 +143,7 @@ namespace rei
         }
 
         const auto& parentTransform = GET(_parentEntity, Transform);
-        const auto localPosition = glm::inverse(parentTransform.CalculateWorldModelMatrix()) * glm::vec4(glm::vec3(worldPosition), 1.0f);
-        SetLocalPosition(math::Vector3(localPosition));
+        SetLocalPosition(ToLocalPosition(parentTransform.CalculateWorldModelMatrix(), worldPosition));
     }
 
     void Transform::SetWorldRotation(const glm::quat& worldRotation)
@@ -140,6 +164,34 @@ namespace rei
         const auto& parentTransform = GET(_parentEntity, Transform);
         const auto parentRotation = parentTransform.GetWorldRotation();
         SetRotation(glm::normalize(glm::inverse(parentRotation) * worldRotation));
+    }
+
+    bool Transform::SetWorldPositionAndRotation(const math::Vector3& worldPosition, const glm::quat& worldRotation)
+    {
+        ECS_WORLD(GetInternalWorld())
+
+        auto localPosition = worldPosition;
+        auto localRotation = worldRotation;
+        if (IS_ALIVE(_parentEntity))
+        {
+            if (!HAS(_parentEntity, Transform))
+            {
+                REI_THROW("Parent entity is missing Transform")
+            }
+
+            const auto parentMatrix = GET(_parentEntity, Transform).CalculateWorldModelMatrix();
+            const auto determinant = glm::determinant(parentMatrix);
+            if (!std::isfinite(determinant) || determinant == 0.0f) return false;
+
+            localPosition = ToLocalPosition(parentMatrix, worldPosition);
+            localRotation = glm::normalize(glm::inverse(ExtractRotation(parentMatrix)) * worldRotation);
+        }
+
+        const bool positionChanged = glm::vec3(_position) != glm::vec3(localPosition);
+        const bool rotationChanged = UpdateLocalRotation(localRotation);
+        if (positionChanged) _position = localPosition;
+        if (positionChanged || rotationChanged) MarkChanged();
+        return true;
     }
 
     void Transform::SetWorldScale(const math::Vector3& worldScale)
@@ -173,30 +225,12 @@ namespace rei
 
     math::Vector3 Transform::GetWorldScale() const
     {
-        const auto worldMatrix = CalculateWorldModelMatrix();
-
-        const glm::vec3 right(worldMatrix[0]);
-        const glm::vec3 up(worldMatrix[1]);
-        const glm::vec3 forward(worldMatrix[2]);
-
-        return {
-            glm::length(right),
-            glm::length(up),
-            glm::length(forward)
-        };
+        return ExtractScale(CalculateWorldModelMatrix());
     }
 
     glm::quat Transform::GetWorldRotation() const
     {
-        const auto worldMatrix = CalculateWorldModelMatrix();
-        const auto worldScale = GetWorldScale();
-
-        glm::mat3 rotationMatrix;
-        rotationMatrix[0] = worldScale.x == 0 ? glm::vec3(1, 0, 0) : glm::vec3(worldMatrix[0]) / worldScale.x;
-        rotationMatrix[1] = worldScale.y == 0 ? glm::vec3(0, 1, 0) : glm::vec3(worldMatrix[1]) / worldScale.y;
-        rotationMatrix[2] = worldScale.z == 0 ? glm::vec3(0, 0, 1) : glm::vec3(worldMatrix[2]) / worldScale.z;
-
-        return glm::normalize(glm::quat_cast(rotationMatrix));
+        return ExtractRotation(CalculateWorldModelMatrix());
     }
 
     ecs::Entity Transform::GetParent() const
@@ -249,10 +283,15 @@ namespace rei
 
     void Transform::SetRotation(const glm::quat& quaternion)
     {
-        if (_quaternion == quaternion) return;
-        _quaternion = quaternion;
+        if (UpdateLocalRotation(quaternion)) MarkChanged();
+    }
+
+    bool Transform::UpdateLocalRotation(const glm::quat& rotation)
+    {
+        if (_quaternion == rotation) return false;
+        _quaternion = rotation;
         _rotation = math::GetEulerAngles(_quaternion, _rotation);
-        MarkChanged();
+        return true;
     }
 
     void Transform::SetParent(const ecs::Entity parent)

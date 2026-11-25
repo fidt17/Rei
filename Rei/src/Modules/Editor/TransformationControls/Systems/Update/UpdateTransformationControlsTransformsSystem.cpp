@@ -69,17 +69,8 @@ namespace rei::editor
         controlScale *= isPointerInside ? 1.01f : 1;
 
         auto& t = GET(arrow.Entity, Transform);
-        t.SetWorldPosition(targetPosition);
-
-        if (control.IsUsingWorldSpace())
-        {
-            t.SetWorldRotation(LookAt(arrow.Direction, math::Vector3::Up()));
-        }
-        else
-        {
-            t.SetWorldRotation(LookAt(arrow.Direction.Rotate(targetRotation), math::Vector3::Up()));
-        }
-
+        const auto direction = control.IsUsingWorldSpace() ? arrow.Direction : arrow.Direction.Rotate(targetRotation);
+        t.SetWorldPositionAndRotation(targetPosition, LookAt(direction, math::Vector3::Up()));
         t.SetWorldScale(math::Vector3(controlScale, controlScale, controlScale));
     }
 
@@ -98,8 +89,7 @@ namespace rei::editor
 
         const auto normal = math::Vector3::Normalize(math::Vector3::Cross(firstDirection, secondDirection));
         auto& t = GET(plane.Entity, Transform);
-        t.SetWorldPosition(targetPosition);
-        t.SetWorldRotation(LookAt(normal, secondDirection));
+        t.SetWorldPositionAndRotation(targetPosition, LookAt(normal, secondDirection));
         t.SetWorldScale(math::Vector3(controlScale, controlScale, controlScale));
     }
 
@@ -109,17 +99,8 @@ namespace rei::editor
         controlScale *= isPointerInside ? 1.01f : 1;
 
         auto& t = GET(arrow.Entity, Transform);
-        t.SetWorldPosition(targetPosition);
-
-        if (control.IsUsingWorldSpace())
-        {
-            t.SetWorldRotation(LookAt(arrow.Direction, math::Vector3::Up()));
-        }
-        else
-        {
-            t.SetWorldRotation(LookAt(arrow.Direction.Rotate(targetRotation), math::Vector3::Up()));
-        }
-
+        const auto direction = control.IsUsingWorldSpace() ? arrow.Direction : arrow.Direction.Rotate(targetRotation);
+        t.SetWorldPositionAndRotation(targetPosition, LookAt(direction, math::Vector3::Up()));
         t.SetWorldScale({controlScale, controlScale, controlScale * (1 + arrow.CurrentScaleMlt)});
     }
 
@@ -129,8 +110,7 @@ namespace rei::editor
         controlScale *= (isPointerInside ? 1.01f : 1) * 0.3f;
 
         auto& t = GET(root.Entity, Transform);
-        t.SetWorldPosition(targetPosition);
-        t.SetWorldRotation(control.IsUsingWorldSpace() ? glm::quat(1, 0, 0, 0) : targetRotation);
+        t.SetWorldPositionAndRotation(targetPosition, control.IsUsingWorldSpace() ? glm::quat(1, 0, 0, 0) : targetRotation);
         t.SetWorldScale(math::Vector3(controlScale, controlScale, controlScale));
     }
 
@@ -140,7 +120,6 @@ namespace rei::editor
         controlScale *= isPointerInside ? 1.01f : 1;
 
         auto& t = GET(ring.Entity, Transform);
-        t.SetWorldPosition(targetPosition);
 
         auto axisDirection = ring.Direction;
         if (!control.IsUsingWorldSpace())
@@ -148,7 +127,7 @@ namespace rei::editor
             axisDirection = axisDirection.Rotate(targetRotation);
         }
 
-        t.SetWorldRotation(LookAt(axisDirection, math::Vector3::Up()));
+        t.SetWorldPositionAndRotation(targetPosition, LookAt(axisDirection, math::Vector3::Up()));
         t.SetWorldScale(math::Vector3(controlScale, controlScale, controlScale));
     }
 
@@ -253,8 +232,7 @@ namespace rei::editor
         }
 
         auto& transform = GET(handle.Entity, Transform);
-        transform.SetWorldPosition(position);
-        transform.SetWorldRotation(rotation);
+        transform.SetWorldPositionAndRotation(position, rotation);
         transform.SetWorldScale(scale);
     }
 
@@ -277,8 +255,7 @@ namespace rei::editor
         if (isVerticalEdge) scale = math::Vector3(baseSize * 0.75f, baseSize * 2.4f, baseSize * 0.75f);
 
         auto& transform = GET(handle.Entity, Transform);
-        transform.SetWorldPosition(targetPosition + offset);
-        transform.SetWorldRotation(cameraRotation);
+        transform.SetWorldPositionAndRotation(targetPosition + offset, cameraRotation);
         transform.SetWorldScale(scale);
     }
 

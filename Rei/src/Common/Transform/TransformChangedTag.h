@@ -2,7 +2,10 @@
 
 namespace rei
 {
-    struct TransformChangedTag {};
+    struct TransformChangedTag
+    {
+        bool FromPhysics = false;
+    };
 }
 
 EXPORT_COMPONENT(rei::TransformChangedTag)

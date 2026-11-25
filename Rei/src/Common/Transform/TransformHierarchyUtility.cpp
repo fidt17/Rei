@@ -296,8 +296,7 @@ namespace rei::transform_utility
 
         transform.SetParent(parent);
         transform.SetChildOrder(newOrder);
-        transform.SetWorldPosition(worldPosition);
-        transform.SetWorldRotation(worldRotation);
+        transform.SetWorldPositionAndRotation(worldPosition, worldRotation);
         transform.SetWorldScale(worldScale);
     }
 }

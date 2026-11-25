@@ -232,6 +232,48 @@ TEST_CASE("TRF-01 World setters compute local values under nonsingular parent", 
     });
 }
 
+TEST_CASE("Combined world pose handles roots and scaled parents and marks actual edits", "[native][transform][transform-pose][isolated]")
+{
+    Isolated([]
+    {
+        TransformFixture fixture;
+        const auto parent = fixture.Add(1);
+        const auto child = fixture.Add(2);
+        auto& parentTransform = fixture.At(parent);
+        auto& transform = fixture.At(child);
+        const auto parentRotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 0, 1));
+
+        REQUIRE(parentTransform.SetWorldPositionAndRotation({10, 0, 0}, parentRotation));
+        CheckVector(parentTransform.GetWorldPosition(), {10, 0, 0});
+        CheckRotation(parentTransform.GetWorldRotation(), parentRotation);
+        parentTransform.SetLocalScale({2, 2, 2});
+        transform.SetParent(parent);
+        transform.SetLocalScale({3, 4, 5});
+        fixture.Registry->Del<TransformChangedTag>(child);
+
+        const Vector3 targetPosition{10, 4, 0};
+        const glm::quat targetRotation(1, 0, 0, 0);
+        REQUIRE(transform.SetWorldPositionAndRotation(targetPosition, targetRotation));
+        CheckVector(transform.GetLocalPosition(), {2, 0, 0});
+        CheckVector(transform.GetWorldPosition(), targetPosition);
+        CheckRotation(transform.GetWorldRotation(), targetRotation);
+        CheckVector(transform.GetLocalScale(), {3, 4, 5});
+        CHECK(fixture.Registry->Has<TransformChangedTag>(child));
+
+        fixture.Registry->Del<TransformChangedTag>(child);
+        REQUIRE(transform.SetWorldPositionAndRotation(targetPosition, targetRotation));
+        CHECK_FALSE(fixture.Registry->Has<TransformChangedTag>(child));
+
+        const auto localPosition = transform.GetLocalPosition();
+        const auto localRotation = transform.GetLocalRotation();
+        parentTransform.SetLocalScale({0, 2, 2});
+        CHECK_FALSE(transform.SetWorldPositionAndRotation({4, 5, 6}, parentRotation));
+        CheckVector(transform.GetLocalPosition(), localPosition);
+        CheckRotation(transform.GetLocalRotation(), localRotation);
+        CHECK_FALSE(fixture.Registry->Has<TransformChangedTag>(child));
+    });
+}
+
 TEST_CASE("TRF-02 Direct reparent and detach preserve local transform", "[native][transform][coverage][coverage-next][isolated]")
 {
     Isolated([]

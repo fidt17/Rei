@@ -1,20 +1,25 @@
 #include "pch.h"
 #include "SyncBoxCollidersSystem.h"
 
+#include <algorithm>
+
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSyncContext.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace rei::physics
 {
-    SyncBoxCollidersSystem::SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world) :
+    SyncBoxCollidersSystem::SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world,
+        const std::shared_ptr<PhysicsSyncContext>& context) :
         System(world),
+        _context(context),
         _colliders(FILTER(Transform, BoxCollider, ActiveTag))
     {
     }
@@ -25,20 +30,42 @@ namespace rei::physics
 
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_BOXES.Id);
         auto& physics = GetPhysics();
+        bool dynamicBodiesChanged = false;
         const auto removed = std::erase_if(_bodies, [&](const auto& entry)
         {
             const auto entity = entry.first;
             if (IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, BoxCollider) && HAS(entity, ActiveTag)) return false;
-            if (entry.second.Handle != BodyHandle{}) physics.RemoveBody(entry.second.Handle);
+            const auto& body = entry.second;
+            dynamicBodiesChanged |= body.GetDynamicHandle() != BodyHandle{};
+            if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle);
             return true;
         });
-        for (const auto entity : _colliders->Entities()) Synchronize(physics, entity, removed != 0);
+        for (const auto entity : _colliders->Entities())
+        {
+            const auto [entry, added] = _bodies.try_emplace(entity);
+            auto& body = entry->second;
+            const auto previousHandle = body.GetDynamicHandle();
+            const auto previousDepth = body.Depth;
+            Synchronize(physics, entity, body, added || (removed != 0 && body.Handle == BodyHandle{}));
+            const auto handle = body.GetDynamicHandle();
+            dynamicBodiesChanged |= previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
+        }
+        if (dynamicBodiesChanged) RefreshDynamicBodies();
     }
 
-    void SyncBoxCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, const bool colliderRemoved)
+    void SyncBoxCollidersSystem::RefreshDynamicBodies()
     {
-        const auto [entry, added] = _bodies.try_emplace(entity);
-        auto& body = entry->second;
+        _context->ClearDynamicBodies();
+        for (const auto& [entity, body] : _bodies)
+        {
+            const auto handle = body.GetDynamicHandle();
+            if (handle != BodyHandle{}) _context->AddDynamicBody(entity, handle, body.Depth);
+        }
+        _context->SortDynamicBodies();
+    }
+
+    void SyncBoxCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, Body& body, bool changed)
+    {
         const auto& collider = GET(entity, BoxCollider);
         if (!collider.IsEnabled())
         {
@@ -53,9 +80,10 @@ namespace rei::physics
             if (settings.IsEnabled()) motion = settings.GetMotion();
         }
         const bool motionChanged = body.Motion != motion;
-        bool changed = added || motionChanged || (colliderRemoved && body.Handle == BodyHandle{}) || HAS(entity, ColliderChangedTag);
+        changed = changed || motionChanged || HAS(entity, ColliderChangedTag);
         auto root = entity;
-        auto remaining = _ecs->GetAllEntities().size();
+        const auto hierarchyLimit = _ecs->GetAllEntities().size();
+        auto remaining = hierarchyLimit;
         for (auto ancestor = entity; IS_ALIVE(ancestor); ancestor = GET(ancestor, Transform).GetParent())
         {
             if (remaining-- == 0 || !HAS(ancestor, Transform))
@@ -65,8 +93,10 @@ namespace rei::physics
                 return;
             }
             root = ancestor;
-            changed = changed || HAS(ancestor, TransformChangedTag);
+            if (!changed && HAS(ancestor, TransformChangedTag))
+                changed = motion == BodyMotion::Static || !GET(ancestor, TransformChangedTag).FromPhysics;
         }
+        body.Depth = hierarchyLimit - remaining;
         if (!changed && body.Root == root) return;
 
         const auto& transform = GET(entity, Transform);
