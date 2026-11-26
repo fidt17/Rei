@@ -6,4 +6,5 @@ public interface IDefaultProjectDataAssetsService
 {
     Task EnsureRendererSettings();
     Task EnsurePhysicsMaterial();
+    Task EnsurePhysicsSettings();
 }

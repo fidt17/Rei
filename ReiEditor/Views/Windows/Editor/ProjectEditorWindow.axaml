@@ -65,8 +65,9 @@
                         <Button Command="{Binding OpenBuildProjectWindowCommand}">
                             Release
                         </Button>
+                        <Button Command="{Binding OpenProjectSettingsCommand}" Content="Project Settings" />
                         <Button Command="{Binding OpenSettingsCommand}">
-                            Settings
+                            Editor Settings
                         </Button>
                     </StackPanel>
                 </Grid>

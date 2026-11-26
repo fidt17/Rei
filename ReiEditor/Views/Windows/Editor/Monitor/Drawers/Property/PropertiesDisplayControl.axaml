@@ -37,6 +37,15 @@
             <DataTemplate DataType="property:EnumPropertyViewModel">
                 <property1:EnumPropertyView Margin="1" />
             </DataTemplate>
+            <DataTemplate DataType="property:CollisionLayerPropertyViewModel">
+                <Grid ColumnDefinitions="116,*" Margin="1">
+                    <TextBlock Text="Layer" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Options}"
+                              SelectedItem="{Binding Selected, Mode=TwoWay}"
+                              DisplayMemberBinding="{ReflectionBinding Name}" />
+                </Grid>
+            </DataTemplate>
 
             <DataTemplate DataType="custom:CustomPropertyViewModel">
                 <custom1:CustomPropertyView Margin="1" />

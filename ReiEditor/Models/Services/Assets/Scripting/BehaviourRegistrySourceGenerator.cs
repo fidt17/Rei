@@ -32,6 +32,7 @@ public class BehaviourRegistrySourceGenerator
     {
         var serializableObjectInfos = serializableObjects.ToArray();
         var dataAssetTypeInfos = dataAssetTypes.ToArray();
+        var hasPhysicsSettings = dataAssetTypeInfos.Any(x => x.ObjectName == "PhysicsProjectSettings" && x.SerializableObject.Namespace == "rei::physics");
         
         var serializableObjectsAndBehaviours = new List<SerializableObjectInfo>();
         serializableObjectsAndBehaviours.AddRange(serializableObjectInfos);
@@ -48,13 +49,14 @@ public class BehaviourRegistrySourceGenerator
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Behaviour/Behaviour.h>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Assets/Core/AssetRefUtils.h>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Resources/Serialization/BinaryReader.h>"));
+        if (hasPhysicsSettings) str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Physics/LoadPhysicsSettings.h>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<stdexcept>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<type_traits>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<utility>"));
         str.AppendLine();
         str.AppendLine(GenerateIncludes(serializableObjectsAndBehaviours));
         
-        str.AppendLine(GenerateRegistryMethod(behaviours, assetRefTypes));
+        str.AppendLine(GenerateRegistryMethod(behaviours, assetRefTypes, hasPhysicsSettings));
 
         str.AppendLine(GenerateDataAssetConstructors(dataAssetTypeInfos));
         str.AppendLine(GenerateSerializationImplementation(serializableObjectsAndBehaviours));
@@ -83,12 +85,13 @@ public class BehaviourRegistrySourceGenerator
         return str;
     }
 
-    private string GenerateRegistryMethod(Dictionary<int, BehaviourAssetInfo> behaviours, IReadOnlyList<string> assetRefTypes)
+    private string GenerateRegistryMethod(Dictionary<int, BehaviourAssetInfo> behaviours, IReadOnlyList<string> assetRefTypes, bool hasPhysicsSettings)
     {
         var str = new StringBuilder();
 
         str.AppendLine("void ConfigureComponentsFactory(rei::BehaviourRegistry& f)");
         str.AppendLine("{");
+        if (hasPhysicsSettings) str.AppendLine("    rei::physics::LoadPhysicsSettings();");
 
         foreach (var assetRefType in assetRefTypes)
         {

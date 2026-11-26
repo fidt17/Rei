@@ -16,6 +16,7 @@ namespace rei::physics
         virtual BodyShape GetBodyShape(const math::Vector3& scale) const = 0;
         const assets::AssetRef<PhysicsMaterial>& GetMaterial() const { return _material; }
         bool IsTrigger() const { return _isTrigger; }
+        i32 GetLayer() const { return _layer; }
         REI_API void SetTrigger(bool value);
         REI_API void Init() override;
         REI_API void AfterREI_SET() override;
@@ -30,6 +31,7 @@ namespace rei::physics
     protected:
         SERIALIZE assets::AssetRef<PhysicsMaterial> _material = assets::AssetRef<PhysicsMaterial>(REI_DEFAULT_PHYSICS_MATERIAL_ID);
         SERIALIZE bool _isTrigger = false;
+        SERIALIZE i32 _layer = 0;
 
         REI_API void MarkChanged() const;
     };

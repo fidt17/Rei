@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 #include "Bodies/BodyHandle.h"
@@ -12,6 +13,7 @@
 #include "Bodies/PhysicsMaterialProperties.h"
 #include "Common/Math/Ray.h"
 #include "Events/ColliderEvent.h"
+#include "Layers/CollisionLayerConfiguration.h"
 #include "PhysicsSettings.h"
 #include "PhysicsSyncContext.h"
 #include "Queries/RaycastHit.h"
@@ -45,6 +47,11 @@ namespace rei::physics
         REI_API std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const;
         REI_API bool SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity);
         REI_API bool SetBodyTrigger(BodyHandle body, bool isTrigger);
+        REI_API bool SetBodyLayer(BodyHandle body, u8 layer);
+        const PhysicsSettings& GetSettings() const { return _settings; }
+        REI_API bool Configure(const PhysicsSettings& settings, std::string_view rules);
+        REI_API bool ConfigureCollisionLayers(std::string_view rules);
+        REI_API u8 ResolveCollisionLayer(i32 id) const;
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
@@ -67,8 +74,10 @@ namespace rei::physics
         REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const;
 
     private:
+        PhysicsSettings _settings;
         std::unique_ptr<internal::IPhysicsBackend> _backend;
         PhysicsSyncContext _syncContext;
+        CollisionLayerConfiguration _collisionLayers;
         u64 _nextBodyId = 1;
     };
 }

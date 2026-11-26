@@ -31,6 +31,9 @@ public sealed class DefaultProjectDataAssetsService : IDefaultProjectDataAssetsS
     public Task EnsurePhysicsMaterial() =>
         EnsureCreated("PhysicsMaterial", SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, "Settings/Physics", "Default Physics Material");
 
+    public Task EnsurePhysicsSettings() =>
+        EnsureCreated("PhysicsProjectSettings", SpecialAssetIds.PHYSICS_SETTINGS, "Settings/Physics", "Physics Settings");
+
     private async Task EnsureCreated(string typeName, string assetId, string directory, string name)
     {
         var type = _types.GetDataAssetType(typeName) ?? throw new InvalidOperationException($"{typeName} type is not registered.");

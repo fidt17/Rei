@@ -115,6 +115,9 @@ namespace rei::physics
         }
         const bool replaceBody = body.Motion != motion || body.ColliderId != collider.GetBehaviourId();
         const bool isTrigger = collider.IsTrigger();
+        const auto layer = physics.ResolveCollisionLayer(collider.GetLayer());
+        if (!replaceBody && body.Handle != BodyHandle{} && body.Layer != layer && physics.SetBodyLayer(body.Handle, layer))
+            body.Layer = layer;
         if (!replaceBody && body.Handle != BodyHandle{} && body.IsTrigger != isTrigger &&
             physics.SetBodyTrigger(body.Handle, isTrigger))
         {
@@ -162,11 +165,12 @@ namespace rei::physics
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddBody(pose, shape, motion, material, 0, mass, isTrigger);
+        body.Handle = physics.AddBody(pose, shape, motion, material, layer, mass, isTrigger);
         body.ColliderId = collider.GetBehaviourId();
         if (body.Handle != BodyHandle{} && GetEngine().IsPlaymode())
             physics.GetSyncContext().RegisterCollider(body.Handle, entity, body.ColliderId);
         body.IsTrigger = isTrigger;
+        body.Layer = layer;
         body.Motion = motion;
         body.Mass = mass;
         body.Shape = shape;

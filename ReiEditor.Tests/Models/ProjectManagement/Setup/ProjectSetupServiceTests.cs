@@ -35,6 +35,8 @@ public sealed class ProjectSetupServiceTests
             calls.Add("physics defaults");
             return Task.CompletedTask;
         }
+
+        public Task EnsurePhysicsSettings() => Task.CompletedTask;
     }
 
     private sealed class TestProjectUpdateService(Func<Project, Task> update) : IProjectUpdateService

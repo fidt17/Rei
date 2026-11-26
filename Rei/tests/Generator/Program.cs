@@ -123,7 +123,7 @@ AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h",
 {
     ["_size"] = Custom("rei::math::Vector3"), ["_center"] = Custom("rei::math::Vector3"),
     ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>"),
-    ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool")
+    ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool"), ["_layer"] = Scalar(SerializedTypeEnum.Integer, "i32")
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h", new()
 {
@@ -133,7 +133,7 @@ AddEngineBehaviour("rei::physics", "SphereCollider", 7314, "physics/SphereCollid
 {
     ["_radius"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_center"] = Custom("rei::math::Vector3"),
     ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>"),
-    ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool")
+    ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool"), ["_layer"] = Scalar(SerializedTypeEnum.Integer, "i32")
 }, ["Transform"]);
 var generator = new BehaviourRegistrySourceGenerator(new OutputResources(output), new FixtureRegistry(objects));
 await generator.GenerateBehaviourRegistrySourceFile(behaviours, objects, [

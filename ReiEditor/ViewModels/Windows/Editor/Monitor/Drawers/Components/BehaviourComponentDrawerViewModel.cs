@@ -52,6 +52,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     private readonly DeleteComponentCommand _deleteComponent;
     private readonly ISerializableObjectsRegistry _serializableObjectsRegistry;
     private readonly IDataAssetTypeRegistry _dataAssetTypeRegistry;
+    private readonly IDataAssetService? _dataAssets;
     private readonly IAssetSearchService _assetSearchService;
     private readonly IAssetRegistry _assetRegistry;
     private readonly IAssetTypeMapper _assetTypeMapper;
@@ -84,7 +85,8 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         ITextEditorFileOpener textEditorFileOpener,
         IRectTransformCustomPropertiesProvider rectTransformCustomPropertiesProvider,
         SetComponentPropertyCommand setComponentProperty,
-        ITransformationControlsService transformationControls)
+        ITransformationControlsService transformationControls,
+        IDataAssetService? dataAssets = null)
     {
         _entity = entity;
         BehaviourComponent = behaviourComponent;
@@ -93,6 +95,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         _deleteComponent = deleteComponent;
         _serializableObjectsRegistry = serializableObjectsRegistry;
         _dataAssetTypeRegistry = dataAssetTypeRegistry;
+        _dataAssets = dataAssets;
         _assetSearchService = assetSearchService;
         _assetRegistry = assetRegistry;
         _assetTypeMapper = assetTypeMapper;
@@ -204,11 +207,16 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
             Properties.Add(row);
         }
 
-        BaseViewModel CreateProperty(SerializedProperty property, SerializableObjectInfo.SerializedPropertyData? metadata) =>
-            PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper,
+        BaseViewModel CreateProperty(SerializedProperty property, SerializableObjectInfo.SerializedPropertyData? metadata)
+        {
+            if (property.Name == "_layer" && Name is ("BoxCollider" or "SphereCollider") && _dataAssets != null)
+                return new CollisionLayerPropertyViewModel(property, _dataAssets, value => CommitProperty(property, value));
+
+            return PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper,
                 _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry, metadata,
                 recordEdits ? CommitProperty : null,
                 recordEdits && property.SourceType == "Color"
                     ? before => _setComponentProperty.RecordAppliedColor(_entity, BehaviourComponent, property, before) : null);
+        }
     }
 }

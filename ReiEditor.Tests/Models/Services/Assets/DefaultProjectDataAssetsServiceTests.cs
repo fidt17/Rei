@@ -26,6 +26,7 @@ public sealed class DefaultProjectDataAssetsServiceTests
         public DataAssetTypeRegistry Types { get; }
         public string Path => Project.Resources.GetProjectPath("Settings/Rendering/Renderer Settings.asset");
         public string PhysicsMaterialPath => Project.Resources.GetProjectPath("Settings/Physics/Default Physics Material.asset");
+        public string PhysicsSettingsPath => Project.Resources.GetProjectPath("Settings/Physics/Physics Settings.asset");
 
         public Context()
         {
@@ -49,7 +50,15 @@ public sealed class DefaultProjectDataAssetsServiceTests
             new() { ["_exposure"] = Property(SerializedTypeEnum.Float, "f32", "0"), ["_toneMapping"] = Property(SerializedTypeEnum.Enum, "ToneMappingMode", "Reinhard") }, "RendererSettings.h"),
             new SerializableObjectInfo("rei::physics", "PhysicsMaterial", false,
                 new ObjectFile<string>("", Project.Resources.GetScriptsPath("PhysicsMaterial.h")),
-                new() { ["_friction"] = Property(SerializedTypeEnum.Float, "f32", "0.2f"), ["_bounciness"] = Property(SerializedTypeEnum.Float, "f32", "0.0f") }, "PhysicsMaterial.h")]);
+                new() { ["_friction"] = Property(SerializedTypeEnum.Float, "f32", "0.2f"), ["_bounciness"] = Property(SerializedTypeEnum.Float, "f32", "0.0f") }, "PhysicsMaterial.h"),
+            new SerializableObjectInfo("rei::physics", "PhysicsProjectSettings", false,
+                new ObjectFile<string>("", Project.Resources.GetScriptsPath("CollisionLayers.h")),
+                new()
+                {
+                    ["_rules"] = Property(SerializedTypeEnum.String, "string", ""),
+                    ["_gravityY"] = Property(SerializedTypeEnum.Float, "f32", "-9.81f"),
+                    ["_stepsPerSecond"] = Property(SerializedTypeEnum.Integer, "i32", "60")
+                }, "CollisionLayers.h")]);
 
         public void Dispose() => Project.Dispose();
     }
@@ -176,6 +185,49 @@ public sealed class DefaultProjectDataAssetsServiceTests
         Assert.Equal(0.2f, Convert.ToSingle(restored!.GetProperty("_friction").Value));
         Assert.Equal(0.0f, Convert.ToSingle(restored.GetProperty("_bounciness").Value));
         Assert.Equal(ASSET_ID, JObject.Parse(await File.ReadAllTextAsync(context.PhysicsMaterialPath + ".meta"))["AssetId"]!.Value<string>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PhysicsSettingsUseStableIdAndPreserveSavedRulesAndSimulation(bool legacy)
+    {
+        using var context = new Context();
+        await context.Register();
+        await context.Service.EnsurePhysicsSettings();
+        const string id = SpecialAssetIds.PHYSICS_SETTINGS;
+        Assert.Equal(id, JObject.Parse(await File.ReadAllTextAsync(context.PhysicsSettingsPath + ".meta"))["AssetId"]!.Value<string>());
+        var asset = await context.Assets.Load<DataAsset>(id);
+        Assert.NotNull(asset);
+        var rules = CollisionLayerRules.Read(asset.GetProperty("_rules").Value)!;
+        Assert.True(rules.IsEnabled(0, 0));
+        Assert.True(rules.SetName(8, "Sensors"));
+        rules.SetEnabled(0, 8, false);
+        asset.GetProperty("_rules").Value = rules.Write();
+        if (legacy)
+        {
+            await context.Assets.SaveProject();
+            context.Assets.Unload(id);
+            var path = context.PhysicsSettingsPath;
+            var legacyAsset = JObject.Parse(await File.ReadAllTextAsync(path));
+            var data = (JObject)legacyAsset["SerializedData"]!;
+            data.Remove("_gravityY");
+            data.Remove("_stepsPerSecond");
+            await File.WriteAllTextAsync(path, legacyAsset.ToString());
+            await context.Service.EnsurePhysicsSettings();
+            asset = (await context.Assets.Load<DataAsset>(id))!;
+            Assert.False(CollisionLayerRules.Read(asset.GetProperty("_rules").Value)!.IsEnabled(8, 0));
+        }
+        Assert.Equal(-9.81f, Convert.ToSingle(asset.GetProperty("_gravityY").Value));
+        asset.GetProperty("_gravityY").Value = -4.0f;
+        asset.GetProperty("_stepsPerSecond").Value = 120;
+        await context.Assets.SaveProject();
+        context.Assets.Unload(id);
+        await context.Service.EnsurePhysicsSettings();
+        var saved = await context.Assets.Load<DataAsset>(id);
+        Assert.False(CollisionLayerRules.Read(saved!.GetProperty("_rules").Value)!.IsEnabled(8, 0));
+        Assert.Equal(-4.0f, Convert.ToSingle(saved.GetProperty("_gravityY").Value));
+        Assert.Equal(120, Convert.ToInt32(saved.GetProperty("_stepsPerSecond").Value));
     }
 
     private static SerializableObjectInfo.SerializedPropertyData Property(SerializedTypeEnum type, string source, string value) => new(type, source, null, SerializedTypeEnum.Invalid, null, null, value, false);

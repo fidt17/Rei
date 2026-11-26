@@ -133,6 +133,25 @@ TEST_CASE("Physics loop accumulates frame time and limits catch-up work", "[nati
     CHECK(stepsInFrame(1.0 / 120.0) == 1);
 }
 
+TEST_CASE("Project physics settings drive gravity and fixed steps", "[native][physics-service][physics-step]")
+{
+    PhysicsService physics;
+    REQUIRE(physics.Configure({.MaxBodies = 8, .Gravity = {0, -30, 0}, .StepsPerSecond = 30, .MaxStepsPerFrame = 1}, ""));
+    CHECK_FALSE(physics.Configure({.StepsPerSecond = 0}, ""));
+    CHECK(physics.GetSettings().MaxBodies == 8);
+
+    const auto body = physics.AddBox({}, {1, 1, 1}, BodyMotion::Dynamic);
+    REQUIRE(body != BodyHandle{});
+    PhysicsStepSystem system(std::make_shared<ecs::World>());
+    system.Advance(physics, 1.0 / 60.0);
+    CHECK(physics.GetBodyVelocity(body)->Linear.y == 0.0f);
+    system.Advance(physics, 1.0 / 60.0);
+    CHECK(physics.GetBodyVelocity(body)->Linear.y == Catch::Approx(-1.0f).margin(0.02f));
+    system.Advance(physics, 0.5);
+    CHECK(physics.GetBodyVelocity(body)->Linear.y == Catch::Approx(-2.0f).margin(0.02f));
+    CHECK_FALSE(physics.Configure({}, ""));
+}
+
 TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor", "[native][physics-step][engine-integration][isolated]")
 {
     Isolated([]
@@ -767,6 +786,48 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
     checkEvent(false);
     REQUIRE(physics.Step(step));
     CHECK(drainTriggers().empty());
+}
+
+TEST_CASE("Collision layers filter solid contacts and trigger overlaps", "[native][physics-service][physics-layers]")
+{
+    PhysicsService physics;
+    CHECK_FALSE(physics.ConfigureCollisionLayers(R"({"layers":[],"disabled":[[0,42]]})"));
+    REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Wall"},{"id":9,"name":"Volume"},{"id":10,"name":"Pass"}],"disabled":[[8,10],[10,9]]})"));
+    CHECK(physics.ResolveCollisionLayer(10) == 10);
+    CHECK(physics.ResolveCollisionLayer(255) == 0);
+    CHECK(physics.ResolveCollisionLayer(-1) == 0);
+
+    const PhysicsMaterialProperties slick{.Friction = 0};
+    const auto floor = physics.AddBody({.Position = {0, -0.5f, 0}}, BoxShape{{8, 0.5f, 20}, {}}, BodyMotion::Static, slick);
+    const auto wall = physics.AddBody({.Position = {0, 1, 2}}, BoxShape{{8, 1, 0.2f}, {}}, BodyMotion::Static, slick, 8);
+    const auto trigger = physics.AddBody({.Position = {0, 1, 0}}, BoxShape{{8, 1, 0.5f}, {}}, BodyMotion::Static, slick, 9, {}, true);
+    const auto blocked = physics.AddBody({.Position = {-3, 0.51f, -2.5f}}, BoxShape{{0.5f, 0.5f, 0.5f}, {}}, BodyMotion::Dynamic, slick, 0, 1.0f);
+    const auto passing = physics.AddBody({.Position = {3, 0.51f, -2.5f}}, BoxShape{{0.5f, 0.5f, 0.5f}, {}}, BodyMotion::Dynamic, slick, 10, 1.0f);
+    for (const auto handle : {floor, wall, trigger, blocked, passing}) REQUIRE(handle != BodyHandle{});
+    REQUIRE(physics.SetBodyVelocity(blocked, {.Linear = {0, 0, 5}}));
+    REQUIRE(physics.SetBodyVelocity(passing, {.Linear = {0, 0, 5}}));
+    for (i32 i = 0; i < 75; ++i) REQUIRE(physics.Step(1.0f / 60.0f));
+    CHECK(physics.GetBodyTransform(blocked)->Position.z == Catch::Approx(1.3f).margin(0.04f));
+    CHECK(physics.GetBodyTransform(passing)->Position.z > 3.0f);
+
+    const auto events = physics.DrainColliderEvents();
+    const auto count = [&](BodyHandle obstacle, BodyHandle body, ColliderEventKind kind, bool entered)
+    {
+        return std::ranges::count_if(events, [&](const ColliderEvent& event)
+        {
+            return event.First == obstacle && event.Second == body && event.Kind == kind && event.Entered == entered;
+        });
+    };
+    CHECK(count(wall, blocked, ColliderEventKind::Collision, true) == 1);
+    CHECK(count(trigger, blocked, ColliderEventKind::Trigger, true) == 1);
+    CHECK(count(trigger, blocked, ColliderEventKind::Trigger, false) == 1);
+    CHECK(count(wall, passing, ColliderEventKind::Collision, true) == 0);
+    CHECK(count(trigger, passing, ColliderEventKind::Trigger, true) == 0);
+
+    REQUIRE(physics.SetBodyLayer(blocked, 10));
+    REQUIRE(physics.SetBodyVelocity(blocked, {.Linear = {0, 0, 5}}));
+    for (i32 i = 0; i < 30; ++i) REQUIRE(physics.Step(1.0f / 60.0f));
+    CHECK(physics.GetBodyTransform(blocked)->Position.z > 3.0f);
 }
 
 TEST_CASE("Sphere radius and local center affect raycasts and resize in place", "[native][physics-service][physics-sphere]")

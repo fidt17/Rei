@@ -15,6 +15,7 @@ public class SettingsModule : Module
 
         builder.RegisterSingleton<SettingsWindowService>().As<ISettingsWindowService>();
         builder.RegisterType<OpenSettingsWindowCommand>();
+        builder.RegisterType<OpenProjectSettingsCommand>();
         builder.RegisterType<SetMsBuildLocationCommand>();
         builder.RegisterType<SetTextEditorLocationCommand>();
 

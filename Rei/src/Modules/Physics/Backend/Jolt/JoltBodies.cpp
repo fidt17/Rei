@@ -1,0 +1,135 @@
+#include "pch.h"
+#include "JoltPhysicsBackendImpl.h"
+
+#include "JoltConversions.h"
+
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyLock.h>
+
+namespace rei::physics::internal
+{
+    BodyOperationStatus JoltPhysicsBackend::AddBody(const BodyHandle body, const BodyTransform& transform, const BodyShape& geometry,
+        const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material,
+        const std::optional<f32> mass, const bool isTrigger)
+    {
+        if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
+        if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
+        const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
+        if (!inserted) return BodyOperationStatus::InvalidHandle;
+
+        const auto shape = CreateShape(geometry);
+        if (shape.HasError())
+        {
+            _bodies.erase(entry);
+            return BodyOperationStatus::BackendFailure;
+        }
+
+        const bool dynamic = motion == BodyMotion::Dynamic;
+        JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
+            ToJoltRotation(transform.Rotation), dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, layer);
+        settings.mUserData = body.BodyId;
+        settings.mIsSensor = isTrigger;
+        settings.mFriction = material.Friction;
+        settings.mRestitution = material.Bounciness;
+        if (dynamic && mass)
+        {
+            settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+            settings.mMassPropertiesOverride.mMass = *mass;
+        }
+        const auto activation = dynamic ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
+        const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, activation);
+        if (id.IsInvalid())
+        {
+            _bodies.erase(entry);
+            return BodyOperationStatus::CapacityExceeded;
+        }
+        entry->second = {id, dynamic ? mass : std::nullopt};
+        if (isTrigger) _triggers.emplace(body.BodyId, id);
+        return BodyOperationStatus::Success;
+    }
+
+    std::optional<BodyTransform> JoltPhysicsBackend::GetBodyTransform(const BodyHandle body) const
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return std::nullopt;
+
+        JPH::RVec3 position;
+        JPH::Quat rotation;
+        _world.GetBodyInterface().GetPositionAndRotation(entry->second.Id, position, rotation);
+        return BodyTransform{FromJoltPosition(position), FromJoltRotation(rotation)};
+    }
+
+    BodyOperationStatus JoltPhysicsBackend::SetBodyTrigger(const BodyHandle body, const bool isTrigger)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+        auto& bodies = _world.GetBodyInterface();
+        const auto id = entry->second.Id;
+        bodies.SetIsSensor(id, isTrigger);
+        bodies.InvalidateContactCache(id);
+        if (isTrigger) _triggers.emplace(body.BodyId, id);
+        else _triggers.erase(body.BodyId);
+        return BodyOperationStatus::Success;
+    }
+
+    BodyOperationStatus JoltPhysicsBackend::SetBodyLayer(const BodyHandle body, const u8 layer)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+        if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
+
+        auto& bodies = _world.GetBodyInterface();
+        const auto id = entry->second.Id;
+        bodies.SetObjectLayer(id, layer);
+        bodies.InvalidateContactCache(id);
+        return BodyOperationStatus::Success;
+    }
+
+    void JoltPhysicsBackend::DisableLayerPair(const u8 first, const u8 second)
+    {
+        if (first < _objectLayerCount && second < _objectLayerCount) _layerPairs.DisableCollision(first, second);
+    }
+
+    BodyOperationStatus JoltPhysicsBackend::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+        _world.GetBodyInterface().SetPositionAndRotation(entry->second.Id, ToJoltPosition(transform.Position),
+            ToJoltRotation(transform.Rotation), JPH::EActivation::Activate);
+        _movedBodies.insert(body.BodyId);
+        return BodyOperationStatus::Success;
+    }
+
+    BodyOperationStatus JoltPhysicsBackend::SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+        const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), entry->second.Id);
+        if (!lock.Succeeded()) return BodyOperationStatus::BackendFailure;
+
+        auto& nativeBody = lock.GetBody();
+        nativeBody.SetFriction(material.Friction);
+        nativeBody.SetRestitution(material.Bounciness);
+        return BodyOperationStatus::Success;
+    }
+
+    BodyOperationStatus JoltPhysicsBackend::RemoveBody(const BodyHandle body)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+        auto& bodies = _world.GetBodyInterface();
+        RemoveScheduledLoads(entry->second.Id);
+        _triggers.erase(body.BodyId);
+        _movedBodies.erase(body.BodyId);
+        RemovePairs(_triggerPairs, body, ColliderEventKind::Trigger);
+        RemovePairs(_collisionPairs, body, ColliderEventKind::Collision);
+        bodies.RemoveBody(entry->second.Id);
+        bodies.DestroyBody(entry->second.Id);
+        _bodies.erase(entry);
+        return BodyOperationStatus::Success;
+    }
+}

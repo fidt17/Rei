@@ -11,13 +11,6 @@
 
 namespace rei::physics
 {
-    namespace
-    {
-        constexpr f64 STEPS_PER_SECOND = 60.0;
-        constexpr f32 STEP_SECONDS = static_cast<f32>(1.0 / STEPS_PER_SECOND);
-        constexpr u32 MAX_STEPS_PER_FRAME = 4;
-    }
-
     void PhysicsStepSystem::OnUpdate()
     {
         GetDiagnostics().SetPhysicsTime(Advance(GetPhysics(), GetTime().GetDeltaSeconds()));
@@ -27,14 +20,16 @@ namespace rei::physics
     {
         if (!std::isfinite(frameSeconds) || frameSeconds <= 0.0) return 0.0f;
 
+        const auto& settings = physics.GetSettings();
+        const auto stepSeconds = 1.0f / static_cast<f32>(settings.StepsPerSecond);
         f64 wholeSteps = 0.0;
-        _fractionalSteps = std::modf(_fractionalSteps + frameSeconds * STEPS_PER_SECOND, &wholeSteps);
-        const auto steps = static_cast<u32>((std::min)(wholeSteps, static_cast<f64>(MAX_STEPS_PER_FRAME)));
+        _fractionalSteps = std::modf(_fractionalSteps + frameSeconds * settings.StepsPerSecond, &wholeSteps);
+        const auto steps = static_cast<u32>((std::min)(wholeSteps, static_cast<f64>(settings.MaxStepsPerFrame)));
         if (steps == 0) return 0.0f;
 
         time::Stopwatch stopwatch;
         stopwatch.Start();
-        for (u32 step = 0; step < steps; ++step) physics.Step(STEP_SECONDS);
+        for (u32 step = 0; step < steps; ++step) physics.Step(stepSeconds);
         stopwatch.Stop();
         return stopwatch.ElapsedMs();
     }

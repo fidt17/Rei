@@ -1,0 +1,139 @@
+#pragma once
+
+#include <set>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "JoltCollisionListener.h"
+#include "Modules/Physics/Backend/IPhysicsBackend.h"
+#include "Modules/Physics/PhysicsSettings.h"
+
+#include <Jolt/Core/JobSystemSingleThreaded.h>
+#include <Jolt/Core/TempAllocator.h>
+#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
+#include <Jolt/Physics/Collision/ObjectLayerPairFilterTable.h>
+#include <Jolt/Physics/PhysicsSystem.h>
+
+namespace rei::physics::internal
+{
+    class JoltPhysicsBackend final : public IPhysicsBackend
+    {
+        struct Body
+        {
+            JPH::BodyID Id;
+            std::optional<f32> Mass;
+        };
+
+        struct ScheduledForce
+        {
+            JPH::BodyID Body;
+            JPH::Vec3 Force;
+            f64 RemainingSeconds;
+            std::optional<JPH::RVec3> LocalPoint;
+        };
+
+        struct ScheduledTorque
+        {
+            JPH::BodyID Body;
+            JPH::Vec3 Torque;
+            f64 RemainingSeconds;
+        };
+
+        static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
+        static constexpr u32 TEMP_STORAGE_BYTES = 1024 * 1024;
+
+    public:
+        explicit JoltPhysicsBackend(const PhysicsSettings& settings);
+
+        BodyOperationStatus AddBody(const BodyHandle body, const BodyTransform& transform, const BodyShape& geometry,
+            const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material,
+            const std::optional<f32> mass, const bool isTrigger) override;
+
+        std::optional<BodyTransform> GetBodyTransform(const BodyHandle body) const override;
+
+        std::optional<BodyVelocity> GetBodyVelocity(const BodyHandle body) const override;
+
+        BodyOperationStatus SetBodyVelocity(const BodyHandle body, const BodyVelocity& velocity) override;
+
+        BodyOperationStatus SetBodyTrigger(const BodyHandle body, const bool isTrigger) override;
+
+        BodyOperationStatus SetBodyLayer(const BodyHandle body, const u8 layer) override;
+
+        void DisableLayerPair(const u8 first, const u8 second) override;
+
+        BodyOperationStatus SetBodyTransform(const BodyHandle body, const BodyTransform& transform) override;
+
+        BodyOperationStatus SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents,
+            const std::optional<math::Vector3>& center) override;
+
+        BodyOperationStatus SetBodyShape(const BodyHandle body, const BodyShape& geometry) override;
+
+        BodyOperationStatus SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material) override;
+
+        BodyOperationStatus SetBodyMass(const BodyHandle body, const f32 mass) override;
+
+        BodyOperationStatus ApplyImpulse(const BodyHandle body, const math::Vector3& impulse,
+            const std::optional<math::Vector3>& worldPoint) override;
+
+        BodyOperationStatus ApplyAngularImpulse(const BodyHandle body, const math::Vector3& impulse) override;
+
+        BodyOperationStatus ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds,
+            const std::optional<math::Vector3>& worldPoint) override;
+
+        BodyOperationStatus ApplyTorque(const BodyHandle body, const math::Vector3& torque, const f32 durationSeconds) override;
+
+        BodyOperationStatus ResetBodyMotion(const BodyHandle body) override;
+
+        BodyOperationStatus RemoveBody(const BodyHandle body) override;
+
+        bool Step(const f32 deltaSeconds) override;
+
+        std::vector<ColliderEvent> DrainColliderEvents() override;
+
+        std::optional<RaycastHit> Raycast(const math::Ray& ray, const f32 maxDistance) const override;
+
+    private:
+        void RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind);
+
+        void UpdatePairs(std::set<ColliderPair>& previous, std::set<ColliderPair>& current, const ColliderEventKind kind);
+
+        void CollectOverlaps(const JPH::BodyID id, JPH::CollideShapeCollector& hits, const f32 separation = 0.0f) const;
+
+        void RetainSleepingCollisions(std::set<ColliderPair>& current) const;
+
+        void CollectTriggerEvents();
+
+        void ApplyScheduledLoads(f32 deltaSeconds);
+        static f32 ConsumeStepFraction(f64& remainingSeconds, const f32 deltaSeconds);
+
+        void RemoveScheduledLoads(const JPH::BodyID id);
+
+        BodyOperationStatus ApplyMass(Body& body, const f32 mass);
+
+        BodyOperationStatus ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry);
+
+        static JPH::ShapeSettings::ShapeResult CreateShape(const BodyShape& geometry);
+
+        static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const BoxShape& shape);
+
+        static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const SphereShape& shape);
+
+        const u32 _objectLayerCount;
+        JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;
+        JPH::ObjectLayerPairFilterTable _layerPairs;
+        JPH::ObjectVsBroadPhaseLayerFilter _broadPhaseFilter;
+        JPH::TempAllocatorImplWithMallocFallback _tempStorage{TEMP_STORAGE_BYTES};
+        JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
+        JoltCollisionListener _collisionListener;
+        JPH::PhysicsSystem _world;
+        std::unordered_map<u64, Body> _bodies;
+        std::unordered_map<u64, JPH::BodyID> _triggers;
+        std::set<ColliderPair> _triggerPairs;
+        std::set<ColliderPair> _collisionPairs;
+        std::unordered_set<u64> _movedBodies;
+        std::vector<ColliderEvent> _colliderEvents;
+        std::vector<ScheduledForce> _forces;
+        std::vector<ScheduledTorque> _torques;
+    };
+}

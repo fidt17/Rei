@@ -14,7 +14,7 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
-    <ClCompile Update="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.cpp;src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp;tests\JoltSmokeTests.cpp">
+    <ClCompile Update="src\Modules\Physics\Backend\Jolt\*.cpp;tests\JoltSmokeTests.cpp">
       <PreprocessorDefinitions>REI_USE_JOLT_CONFIG_HEADER;%(ClCompile.PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(ReiJoltBuildDir)\_deps\jolt-src;$(ReiJoltBuildDir)\$(ReiJoltConfiguration);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>

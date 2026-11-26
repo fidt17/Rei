@@ -20,6 +20,7 @@ public class ProjectEditorWindowViewModel : BaseViewModel
     public BuildProjectCommand BuildProjectCommand { get; }
     public ImportEngineResourcesCommand ImportEngineResourcesCommand { get; }
     public OpenSettingsWindowCommand OpenSettingsCommand { get; }
+    public OpenProjectSettingsCommand OpenProjectSettingsCommand { get; }
     public OpenBuildProjectWindowCommand OpenBuildProjectWindowCommand { get; }
     public OpenDiagnosticsWindowCommand OpenDiagnosticsCommand { get; }
 
@@ -52,6 +53,7 @@ public class ProjectEditorWindowViewModel : BaseViewModel
         IFactory<BuildProjectCommand> buildProjectCommandFactory,
         IFactory<ImportEngineResourcesCommand> importEngineResourcesCommandFactory,
         IFactory<OpenSettingsWindowCommand> openSettingsCommandFactory,
+        OpenProjectSettingsCommand openProjectSettingsCommand,
         IFactory<OpenBuildProjectWindowCommand> openBuildProjectWindowCommandFactory,
         IFactory<OpenDiagnosticsWindowCommand> openDiagnosticsWindowCommandFactory,
         IFactory<EditorInteractionOverlayViewModel> interactionOverlayViewModelFactory,
@@ -66,6 +68,7 @@ public class ProjectEditorWindowViewModel : BaseViewModel
         BuildProjectCommand = buildProjectCommandFactory.CreateInstance();
         ImportEngineResourcesCommand = importEngineResourcesCommandFactory.CreateInstance();
         OpenSettingsCommand = openSettingsCommandFactory.CreateInstance();
+        OpenProjectSettingsCommand = openProjectSettingsCommand;
         OpenBuildProjectWindowCommand = openBuildProjectWindowCommandFactory.CreateInstance();
         OpenDiagnosticsCommand = openDiagnosticsWindowCommandFactory.CreateInstance();
 

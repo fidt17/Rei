@@ -25,6 +25,7 @@ namespace rei::physics
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;
             bool IsTrigger = false;
+            u8 Layer = 0;
             std::optional<f32> Mass;
             PhysicsMaterialProperties Material;
 

@@ -66,6 +66,7 @@ public class ProjectSetupService : IProjectSetupService
             await _projectUpdateService.UpdateProject(project);
             await _defaultAssets.EnsureRendererSettings();
             await _defaultAssets.EnsurePhysicsMaterial();
+            await _defaultAssets.EnsurePhysicsSettings();
             await _sceneManagementService.InitializeAsync();
 
             if (!project.HasBeenSetup)
