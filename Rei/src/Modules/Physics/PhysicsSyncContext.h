@@ -17,6 +17,7 @@ namespace rei::physics
         struct ColliderOwner
         {
             ecs::Entity Entity = ecs::NULL_ENTITY;
+            i32 BehaviourId = -1;
             bool Removed = false;
         };
 
@@ -52,9 +53,9 @@ namespace rei::physics
 
         std::span<const DynamicBody> GetDynamicBodiesInHierarchyOrder() const { return _dynamicBodies; }
 
-        void RegisterCollider(const BodyHandle handle, const ecs::Entity entity)
+        void RegisterCollider(const BodyHandle handle, const ecs::Entity entity, const i32 behaviourId)
         {
-            _colliderOwners.emplace(handle.BodyId, ColliderOwner{entity});
+            _colliderOwners.emplace(handle.BodyId, ColliderOwner{entity, behaviourId});
         }
 
         ColliderOwner GetColliderOwner(const BodyHandle handle) const

@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "support/GeometryTestSupport.h"
-#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/PointerSphereCollider.h"
 #include "Modules/Input/Pointer/Colliders/ModelCollider.h"
 #include "Modules/Assets/Registry/AssetRegistry.h"
 
@@ -8,9 +8,9 @@ using namespace rei::math;
 using namespace rei::physics;
 using namespace rei::tests;
 
-TEST_CASE("PHY-01 SphereCollider radius changes observable surface", "[native][physics][coverage][coverage-next]")
+TEST_CASE("PHY-01 PointerSphereCollider radius changes observable surface", "[native][physics][coverage][coverage-next]")
 {
-    SphereCollider sphere;
+    PointerSphereCollider sphere;
     CHECK(sphere.GetType() == ColliderType::Sphere);
     CHECK(sphere.GetRadius() == 1);
     Vector3 point;
@@ -21,9 +21,9 @@ TEST_CASE("PHY-01 SphereCollider radius changes observable surface", "[native][p
     CheckVector(point, {0, 0, -2});
 }
 
-TEST_CASE("PHY-01 SphereCollider translates center and preserves misses", "[native][physics][coverage][coverage-next]")
+TEST_CASE("PHY-01 PointerSphereCollider translates center and preserves misses", "[native][physics][coverage][coverage-next]")
 {
-    SphereCollider sphere;
+    PointerSphereCollider sphere;
     const auto model = glm::translate(glm::mat4(1), glm::vec3(4, 5, 6));
     Vector3 point;
     REQUIRE(sphere.Intersect(Ray({4, 5, 0}, {0, 0, 1}), model, point));

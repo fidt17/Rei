@@ -187,6 +187,7 @@ namespace rei
         REI_API SceneEntity CaptureSceneEntity(ecs::Entity entity) const;
 
         REI_API Behaviour& GetBehaviour(ecs::Entity e, i32 behaviourId) const;
+        bool HasBehaviour(ecs::Entity e, i32 behaviourId) const;
         REI_API Behaviour& AddBehaviour(ecs::Entity e, i32 behaviourId, const nlohmann::json& data, bool init = true) const;
 
         template <typename T>
@@ -221,7 +222,6 @@ namespace rei
         mutable i32 _lastAllocatedSceneEntityId = 0;
 
         i32 GenerateNewSceneEntityId() const;
-        bool HasBehaviour(ecs::Entity e, i32 behaviourId) const;
     };
 }
 

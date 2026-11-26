@@ -25,6 +25,7 @@
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 
 namespace rei::physics::internal
@@ -68,8 +69,8 @@ namespace rei::physics::internal
                 _world.SetContactListener(&_collisionListener);
             }
 
-            BodyOperationStatus AddBox(const BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
-                const math::Vector3& center, const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material,
+            BodyOperationStatus AddBody(const BodyHandle body, const BodyTransform& transform, const BodyShape& geometry,
+                const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material,
                 const std::optional<f32> mass, const bool isTrigger) override
             {
                 if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
@@ -77,7 +78,7 @@ namespace rei::physics::internal
                 const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
                 if (!inserted) return BodyOperationStatus::InvalidHandle;
 
-                const auto shape = CreateBoxShape(halfExtents, JPH::Vec3(center.x, center.y, center.z));
+                const auto shape = CreateShape(geometry);
                 if (shape.HasError())
                 {
                     _bodies.erase(entry);
@@ -175,16 +176,16 @@ namespace rei::physics::internal
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
-                auto& bodies = _world.GetBodyInterface();
-                auto& native = entry->second;
-                // These boxes are symmetric, so their local center of mass is the shape offset.
-                const auto offset = center ? JPH::Vec3(center->x, center->y, center->z) : bodies.GetShape(native.Id)->GetCenterOfMass();
-                const auto shape = CreateBoxShape(halfExtents, offset);
-                if (shape.HasError()) return BodyOperationStatus::BackendFailure;
-                bodies.SetShape(native.Id, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
-                _movedBodies.insert(body.BodyId);
-                if (native.Mass) return ApplyMass(native, *native.Mass);
-                return BodyOperationStatus::Success;
+                const auto offset = center.value_or(FromJoltVector(
+                    _world.GetBodyInterface().GetShape(entry->second.Id)->GetCenterOfMass()));
+                return ReplaceShape(body, entry->second, BoxShape{halfExtents, offset});
+            }
+
+            BodyOperationStatus SetBodyShape(const BodyHandle body, const BodyShape& geometry) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+                return ReplaceShape(body, entry->second, geometry);
             }
 
             BodyOperationStatus SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material) override
@@ -457,12 +458,35 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
-            static JPH::ShapeSettings::ShapeResult CreateBoxShape(const math::Vector3& halfExtents, JPH::Vec3Arg center)
+            BodyOperationStatus ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry)
             {
-                const JPH::BoxShapeSettings settings(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z), 0.0f);
-                auto box = settings.Create();
-                if (box.HasError() || center == JPH::Vec3::sZero()) return box;
-                return JPH::RotatedTranslatedShapeSettings(center, JPH::Quat::sIdentity(), box.Get().GetPtr()).Create();
+                const auto shape = CreateShape(geometry);
+                if (shape.HasError()) return BodyOperationStatus::BackendFailure;
+                _world.GetBodyInterface().SetShape(native.Id, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+                _movedBodies.insert(body.BodyId);
+                if (native.Mass) return ApplyMass(native, *native.Mass);
+                return BodyOperationStatus::Success;
+            }
+
+            static JPH::ShapeSettings::ShapeResult CreateShape(const BodyShape& geometry)
+            {
+                return std::visit([](const auto& shape)
+                {
+                    auto result = CreateCenteredShape(shape);
+                    const auto center = ToJoltVector(shape.Center);
+                    if (result.HasError() || center == JPH::Vec3::sZero()) return result;
+                    return JPH::RotatedTranslatedShapeSettings(center, JPH::Quat::sIdentity(), result.Get().GetPtr()).Create();
+                }, geometry);
+            }
+
+            static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const BoxShape& shape)
+            {
+                return JPH::BoxShapeSettings(ToJoltVector(shape.HalfExtents), 0.0f).Create();
+            }
+
+            static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const SphereShape& shape)
+            {
+                return JPH::SphereShapeSettings(shape.Radius).Create();
             }
 
             const u32 _objectLayerCount;

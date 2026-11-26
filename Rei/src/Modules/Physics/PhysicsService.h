@@ -6,6 +6,7 @@
 
 #include "Bodies/BodyHandle.h"
 #include "Bodies/BodyMotion.h"
+#include "Bodies/BodyShape.h"
 #include "Bodies/BodyTransform.h"
 #include "Bodies/BodyVelocity.h"
 #include "Bodies/PhysicsMaterialProperties.h"
@@ -39,6 +40,8 @@ namespace rei::physics
         REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const math::Vector3& center,
             BodyMotion motion, const PhysicsMaterialProperties& material, u8 layer, std::optional<f32> mass, bool isTrigger = false);
         REI_API std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const;
+        REI_API BodyHandle AddBody(const BodyTransform& transform, const BodyShape& shape, BodyMotion motion,
+            const PhysicsMaterialProperties& material = {}, u8 layer = 0, std::optional<f32> mass = {}, bool isTrigger = false);
         REI_API std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const;
         REI_API bool SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity);
         REI_API bool SetBodyTrigger(BodyHandle body, bool isTrigger);
@@ -54,6 +57,7 @@ namespace rei::physics
         REI_API bool ResetBodyMotion(BodyHandle body);
         REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
+        REI_API bool SetBodyShape(BodyHandle body, const BodyShape& shape);
         REI_API bool RemoveBody(BodyHandle body);
         REI_API bool Step(f32 deltaSeconds);
         REI_API std::vector<ColliderEvent> DrainColliderEvents();

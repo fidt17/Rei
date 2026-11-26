@@ -4,7 +4,7 @@
 #include "support/GeometryTestSupport.h"
 #include "Modules/Input/Pointer/PointerCollisionSystem.h"
 #include "Modules/Input/Pointer/PointerCollisionListener.h"
-#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/PointerSphereCollider.h"
 #include "Modules/Components/ActiveTag.h"
 #include "rei_behaviours/render/camera/Camera.h"
 
@@ -28,7 +28,7 @@ namespace
             camera.SetOutputSize(256, 256);
             Native.Registry->Get<Transform>(Target).SetLocalPosition({0, 0, 5});
             Native.Registry->Get<ActiveTag>(Target);
-            Native.Registry->Get<physics::PointerCollisionListener>(Target).Collider = std::make_shared<physics::SphereCollider>();
+            Native.Registry->Get<physics::PointerCollisionListener>(Target).Collider = std::make_shared<physics::PointerSphereCollider>();
             Native.World->RefreshAll();
             Input.Cursor(Input.First, 128, 128);
         }

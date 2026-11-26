@@ -3,8 +3,9 @@
 
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
+#include "Modules/EntityManagement/EntityManager.h"
 #include "Modules/Physics/PhysicsService.h"
-#include "rei_behaviours/physics/BoxCollider.h"
+#include "rei_behaviours/physics/Collider.h"
 
 namespace rei::physics
 {
@@ -12,13 +13,14 @@ namespace rei::physics
     {
         auto& physics = GetPhysics();
         auto& context = physics.GetSyncContext();
+        auto& entities = GetEntityManager();
         const auto deliver = [&](const PhysicsSyncContext::ColliderOwner receiver, const ecs::Entity other, const ColliderEvent& event)
         {
             const auto entity = receiver.Entity;
             if (receiver.Removed || other == ecs::NULL_ENTITY || !IS_ALIVE(entity) ||
-                !HAS(entity, BoxCollider) || !HAS(entity, ActiveTag)) return;
+                !HAS(entity, ActiveTag) || !entities.HasBehaviour(entity, receiver.BehaviourId)) return;
 
-            Collider& collider = GET(entity, BoxCollider);
+            auto& collider = static_cast<Collider&>(entities.GetBehaviour(entity, receiver.BehaviourId));
             if (!collider.IsEnabled()) return;
             if (event.Entered && !IS_ALIVE(other)) return;
             if (event.Kind == ColliderEventKind::Trigger)

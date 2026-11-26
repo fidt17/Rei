@@ -6,6 +6,7 @@
 #include "Common/Math/Ray.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
+#include "Modules/Physics/Bodies/BodyShape.h"
 #include "Modules/Physics/Bodies/BodyTransform.h"
 #include "Modules/Physics/Bodies/BodyVelocity.h"
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
@@ -29,9 +30,8 @@ namespace rei::physics::internal
         virtual ~IPhysicsBackend() = default;
 
         // The service assigns handles and validates geometry before dispatch.
-        virtual BodyOperationStatus AddBox(BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
-            const math::Vector3& center, BodyMotion motion, u8 layer, const PhysicsMaterialProperties& material,
-            std::optional<f32> mass, bool isTrigger) = 0;
+        virtual BodyOperationStatus AddBody(BodyHandle body, const BodyTransform& transform, const BodyShape& shape,
+            BodyMotion motion, u8 layer, const PhysicsMaterialProperties& material, std::optional<f32> mass, bool isTrigger) = 0;
         virtual std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const = 0;
         virtual std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const = 0;
         virtual BodyOperationStatus SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity) = 0;
@@ -46,6 +46,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus ApplyTorque(BodyHandle body, const math::Vector3& torque, f32 durationSeconds) = 0;
         virtual BodyOperationStatus ResetBodyMotion(BodyHandle body) = 0;
         virtual BodyOperationStatus SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const std::optional<math::Vector3>& center) = 0;
+        virtual BodyOperationStatus SetBodyShape(BodyHandle body, const BodyShape& shape) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
         virtual bool Step(f32 deltaSeconds) = 0;
         virtual std::vector<ColliderEvent> DrainColliderEvents() = 0;

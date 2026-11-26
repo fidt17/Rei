@@ -22,7 +22,7 @@
 #include "Modules/Physics/Systems/ApplyPhysicsTransformsSystem.h"
 #include "Modules/Physics/Systems/DispatchColliderEventsSystem.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
-#include "Modules/Physics/Systems/SyncBoxCollidersSystem.h"
+#include "Modules/Physics/Systems/SyncCollidersSystem.h"
 #include "Modules/Render/Camera/AssignMainCameraSystem.h"
 #include "Modules/Render/Systems/DebugOverlayToggleSystem.h"
 #include "Modules/Window/WindowManager.h"
@@ -117,7 +117,7 @@ namespace rei::internal::engine
                 if (GetEngine().IsRunning()) GetSceneSyncRelay().Capture(GetInternalWorld());
             });
         }
-        _world->AddSystem<physics::SyncBoxCollidersSystem>();
+        _world->AddSystem<physics::SyncCollidersSystem>();
         if (GetEngine().IsPlaymode()) _world->AddSystem<physics::PhysicsStepSystem>();
 
         _world->AddSystem<ecs::DeleteHere<TransformChangedTag>>();

@@ -3,10 +3,10 @@
 
 namespace rei::physics
 {
-    class SphereCollider : public PointerCollider
+    class PointerSphereCollider : public PointerCollider
     {
     private:
-        SERIALIZABLE_BODY(SphereCollider)
+        SERIALIZABLE_BODY(PointerSphereCollider)
 
         SERIALIZE f32 _radius = 1;
 

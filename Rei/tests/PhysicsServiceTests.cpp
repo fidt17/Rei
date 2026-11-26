@@ -21,6 +21,7 @@
 #include "Modules/Scenes/SceneManager.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
+#include "rei_behaviours/physics/SphereCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace
@@ -768,19 +769,48 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
     CHECK(drainTriggers().empty());
 }
 
+TEST_CASE("Sphere radius and local center affect raycasts and resize in place", "[native][physics-service][physics-sphere]")
+{
+    SphereCollider collider;
+    CHECK_FALSE(collider.SetBounds({}, -1.0f));
+    REQUIRE(collider.SetBounds({0.5f, 0, 0}, 0.5f));
+    const auto scaled = std::get<SphereShape>(collider.GetBodyShape({2, 1, 1}));
+    CHECK(scaled.Radius == 1.0f);
+    CHECK(scaled.Center.x == 1.0f);
+
+    PhysicsService physics;
+    CHECK(physics.AddBody({}, SphereShape{0.0f, {}}, BodyMotion::Static) == BodyHandle{});
+    const auto sphere = physics.AddBody({}, scaled, BodyMotion::Static);
+    REQUIRE(sphere != BodyHandle{});
+    CHECK_FALSE(physics.Raycast({{1.8f, 0.8f, -4}, {0, 0, 1}}, 8.0f));
+    const auto before = physics.Raycast({{1, 0, -4}, {0, 0, 1}}, 8.0f);
+    REQUIRE(before.has_value());
+    CHECK(before->Body == sphere);
+    CHECK(before->Distance == Catch::Approx(3.0f));
+    REQUIRE(physics.SetBodyShape(sphere, SphereShape{0.5f, scaled.Center}));
+    const auto after = physics.Raycast({{1, 0, -4}, {0, 0, 1}}, 8.0f);
+    REQUIRE(after.has_value());
+    CHECK(after->Body == sphere);
+    CHECK(after->Distance == Catch::Approx(3.5f));
+}
+
 TEST_CASE("Solid collision transitions survive resting and end on separation or removal", "[native][physics-service][physics-collision]")
 {
     PhysicsService physics;
     constexpr f32 step = 1.0f / 60.0f;
     const auto floor = physics.AddBox({.Position = {0, -0.5f, 0}}, {2, 0.5f, 2}, BodyMotion::Static);
-    const auto sensor = physics.AddBox({.Position = {0, 1, 0}}, {1, 0.25f, 1}, {}, BodyMotion::Static, {}, 0, std::nullopt, true);
-    const auto body = physics.AddBox({.Position = {0, 3, 0}}, {0.5f, 0.5f, 0.5f}, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto sensor = physics.AddBody({.Position = {0, 1, 0}}, SphereShape{0.7f, {}}, BodyMotion::Static, {}, 0, std::nullopt, true);
+    const auto body = physics.AddBody({.Position = {0, 3, 0}}, SphereShape{0.5f, {}}, BodyMotion::Dynamic, {}, 0, 1.0f);
     REQUIRE(floor != BodyHandle{});
     REQUIRE(sensor != BodyHandle{});
     REQUIRE(body != BodyHandle{});
-    const auto expectCollision = [&](const bool entered)
+    const auto expectCollision = [&](const bool entered, const bool expectTriggerEntry = false)
     {
         auto events = physics.DrainColliderEvents();
+        if (expectTriggerEntry) CHECK(std::ranges::any_of(events, [&](const ColliderEvent& event)
+        {
+            return event.Kind == ColliderEventKind::Trigger && event.Entered && event.First == sensor && event.Second == body;
+        }));
         std::erase_if(events, [](const ColliderEvent& event) { return event.Kind != ColliderEventKind::Collision; });
         REQUIRE(events.size() == 1);
         CHECK(events[0].First == floor);
@@ -792,7 +822,7 @@ TEST_CASE("Solid collision transitions survive resting and end on separation or 
         for (i32 i = 0; i < 120; ++i) REQUIRE(physics.Step(step));
     };
     settle();
-    expectCollision(true);
+    expectCollision(true, true);
     settle();
     CHECK(physics.DrainColliderEvents().empty());
     const auto pose = physics.GetBodyTransform(body);

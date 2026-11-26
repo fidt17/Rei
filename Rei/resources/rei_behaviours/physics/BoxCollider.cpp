@@ -5,7 +5,6 @@
 
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
-#include "Modules/EntityManagement/EntityManager.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "rei_behaviours/transformation/Transform.h"
 
@@ -21,9 +20,9 @@ namespace rei::physics
         return _center;
     }
 
-    const assets::AssetRef<PhysicsMaterial>& BoxCollider::GetMaterial() const
+    BodyShape BoxCollider::GetBodyShape(const math::Vector3& scale) const
     {
-        return _material;
+        return BoxShape{_size * scale * 0.5f, _center * scale};
     }
 
     bool BoxCollider::SetBounds(const math::Vector3& center, const math::Vector3& size)
@@ -36,11 +35,6 @@ namespace rei::physics
         _size = size;
         MarkChanged();
         return true;
-    }
-
-    void BoxCollider::Init()
-    {
-        MarkChanged();
     }
 
     void BoxCollider::OnGizmosSelected()
@@ -63,30 +57,6 @@ namespace rei::physics
             }
         }
         GetGizmos().DrawSelectionBox(center, size, rotation, render::Color(0.32f, 0.94f, 0.46f, active ? 0.9f : 0.4f));
-    }
-
-    void BoxCollider::AfterREI_SET()
-    {
-        if (_material.Id.empty())
-        {
-            _material.Id = REI_DEFAULT_PHYSICS_MATERIAL_ID;
-            GetEntityManager().GetBehaviourRegistry().ResolveBehaviourDependencies(GetEntity(), GetBehaviourId());
-        }
-        MarkChanged();
-    }
-
-    void BoxCollider::Enable()
-    {
-        if (IsEnabled()) return;
-        Behaviour::Enable();
-        MarkChanged();
-    }
-
-    void BoxCollider::Disable()
-    {
-        if (!IsEnabled()) return;
-        Behaviour::Disable();
-        MarkChanged();
     }
 
 }

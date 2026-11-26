@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "support/GeometryTestSupport.h"
-#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/PointerSphereCollider.h"
 #include <array>
 
 using namespace rei::math;
@@ -171,11 +171,11 @@ TEST_CASE("PHY-01 Proposed zero direction rejects degenerate ray without changin
     });
 }
 
-TEST_CASE("PHY-04 Characterization SphereCollider radius is currently independent of model scale", "[native][physics][coverage][coverage-remaining][characterization][isolated]")
+TEST_CASE("PHY-04 Characterization PointerSphereCollider radius is currently independent of model scale", "[native][physics][coverage][coverage-remaining][characterization][isolated]")
 {
     Isolated([]
     {
-        rei::physics::SphereCollider collider;
+        rei::physics::PointerSphereCollider collider;
         collider.SetRadius(2);
         for (const auto modelScale : std::array<Vector3, 3>{{{3, 3, 3}, {-3, -3, -3}, {3, 2, 0.5f}}})
         {
@@ -188,14 +188,14 @@ TEST_CASE("PHY-04 Characterization SphereCollider radius is currently independen
     });
 }
 
-TEST_CASE("PHY-04 Proposed local SphereCollider radius follows absolute uniform model scale", "[native][physics][coverage][coverage-remaining][proposed-contract][isolated]")
+TEST_CASE("PHY-04 Proposed local PointerSphereCollider radius follows absolute uniform model scale", "[native][physics][coverage][coverage-remaining][proposed-contract][isolated]")
 {
     Isolated([]
     {
         // Alternative product policy to characterization above, not a claim
         // about a documented existing contract. Decide radius local/world
         // semantics before treating this red test as an approved bug fix.
-        rei::physics::SphereCollider collider;
+        rei::physics::PointerSphereCollider collider;
         collider.SetRadius(2);
         for (const f32 scale : {0.5f, 3.0f, -3.0f})
         {

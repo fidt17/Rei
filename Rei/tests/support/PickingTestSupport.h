@@ -1,5 +1,5 @@
 #pragma once
-#include "Modules/Input/Pointer/Colliders/SphereCollider.h"
+#include "Modules/Input/Pointer/Colliders/PointerSphereCollider.h"
 
 namespace rei::tests
 {
@@ -11,7 +11,7 @@ namespace rei::tests
         mutable math::Vector3 CameraPositionAtHit;
         std::function<math::Vector3()> ReadCameraPosition;
         std::shared_ptr<physics::PointerCollider> GeometryOverride;
-        physics::SphereCollider Geometry;
+        physics::PointerSphereCollider Geometry;
 
         bool IsAvailable() const override { return !GeometryOverride || GeometryOverride->IsAvailable(); }
 

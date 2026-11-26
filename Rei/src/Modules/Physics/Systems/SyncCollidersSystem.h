@@ -6,20 +6,21 @@
 #include "Ecs/System.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
+#include "Modules/Physics/Bodies/BodyShape.h"
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
-#include "Common/Math/Vector3.h"
 
 namespace rei::physics
 {
     class PhysicsService;
+    class Collider;
 
-    class SyncBoxCollidersSystem final : public ecs::System
+    class SyncCollidersSystem final : public ecs::System
     {
         struct Body
         {
             BodyHandle Handle{};
-            math::Vector3 HalfExtents{};
-            math::Vector3 Center{};
+            BodyShape Shape{};
+            i32 ColliderId = -1;
             ecs::Entity Root = ecs::NULL_ENTITY;
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;
@@ -31,15 +32,16 @@ namespace rei::physics
         };
 
     public:
-        explicit SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world);
+        explicit SyncCollidersSystem(const std::shared_ptr<ecs::World>& world);
         void OnUpdate() override;
 
     private:
-        void Synchronize(PhysicsService& physics, ecs::Entity entity, Body& body, bool changed);
+        void Synchronize(PhysicsService& physics, ecs::Entity entity, const Collider& collider, Body& body, bool changed);
         void RefreshDynamicBodies();
         void RemoveBody(PhysicsService& physics, Body& body);
 
-        std::shared_ptr<ecs::Filter> _colliders;
+        std::shared_ptr<ecs::Filter> _boxes;
+        std::shared_ptr<ecs::Filter> _spheres;
         std::unordered_map<ecs::Entity, Body> _bodies;
     };
 }

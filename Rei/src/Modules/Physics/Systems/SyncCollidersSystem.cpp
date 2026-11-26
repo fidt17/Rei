@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "SyncBoxCollidersSystem.h"
+#include "SyncCollidersSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,13 +13,14 @@
 #include "Modules/Physics/PhysicsService.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
+#include "rei_behaviours/physics/SphereCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace rei::physics
 {
     namespace
     {
-        PhysicsMaterialProperties ReadMaterialProperties(const BoxCollider& collider)
+        PhysicsMaterialProperties ReadMaterialProperties(const Collider& collider)
         {
             PhysicsMaterialProperties material;
             const auto* asset = collider.GetMaterial().Get();
@@ -33,42 +34,55 @@ namespace rei::physics
         }
     }
 
-    SyncBoxCollidersSystem::SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world) :
+    SyncCollidersSystem::SyncCollidersSystem(const std::shared_ptr<ecs::World>& world) :
         System(world),
-        _colliders(FILTER(Transform, BoxCollider, ActiveTag))
+        _boxes(FILTER(Transform, BoxCollider, ActiveTag)),
+        _spheres(FILTER(Transform, SphereCollider, ActiveTag))
     {
     }
 
-    void SyncBoxCollidersSystem::OnUpdate()
+    void SyncCollidersSystem::OnUpdate()
     {
-        if (_colliders->Entities().empty() && _bodies.empty()) return;
+        if (_boxes->Entities().empty() && _spheres->Entities().empty() && _bodies.empty()) return;
 
-        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_BOXES.Id);
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_COLLIDERS.Id);
         auto& physics = GetPhysics();
         bool dynamicBodiesChanged = false;
         const auto removed = std::erase_if(_bodies, [&](const auto& entry)
         {
             const auto entity = entry.first;
-            if (IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, BoxCollider) && HAS(entity, ActiveTag)) return false;
+            if (IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, ActiveTag) &&
+                (HAS(entity, BoxCollider) || HAS(entity, SphereCollider))) return false;
             const auto& body = entry.second;
             dynamicBodiesChanged |= body.GetDynamicHandle() != BodyHandle{};
             if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle);
             return true;
         });
-        for (const auto entity : _colliders->Entities())
+        const auto sync = [&](const ecs::Entity entity, const Collider& collider)
         {
             const auto [entry, added] = _bodies.try_emplace(entity);
             auto& body = entry->second;
             const auto previousHandle = body.GetDynamicHandle();
             const auto previousDepth = body.Depth;
-            Synchronize(physics, entity, body, added || (removed != 0 && body.Handle == BodyHandle{}));
+            Synchronize(physics, entity, collider, body, added || (removed != 0 && body.Handle == BodyHandle{}));
             const auto handle = body.GetDynamicHandle();
             dynamicBodiesChanged |= previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
+        };
+        // A PhysicsBody has one shape. Preserve the box when both components are enabled.
+        for (const auto entity : _boxes->Entities())
+        {
+            const auto& box = GET(entity, BoxCollider);
+            if (box.IsEnabled() || !HAS(entity, SphereCollider)) sync(entity, box);
+        }
+        for (const auto entity : _spheres->Entities())
+        {
+            if (HAS(entity, BoxCollider) && GET(entity, BoxCollider).IsEnabled()) continue;
+            sync(entity, GET(entity, SphereCollider));
         }
         if (dynamicBodiesChanged) RefreshDynamicBodies();
     }
 
-    void SyncBoxCollidersSystem::RefreshDynamicBodies()
+    void SyncCollidersSystem::RefreshDynamicBodies()
     {
         auto& context = GetPhysics().GetSyncContext();
         context.ClearDynamicBodies();
@@ -80,9 +94,8 @@ namespace rei::physics
         context.SortDynamicBodies();
     }
 
-    void SyncBoxCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, Body& body, bool changed)
+    void SyncCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, const Collider& collider, Body& body, bool changed)
     {
-        const auto& collider = GET(entity, BoxCollider);
         if (!collider.IsEnabled())
         {
             RemoveBody(physics, body);
@@ -100,14 +113,14 @@ namespace rei::physics
                 if (motion == BodyMotion::Dynamic) mass = settings.GetMass();
             }
         }
-        const bool motionChanged = body.Motion != motion;
+        const bool replaceBody = body.Motion != motion || body.ColliderId != collider.GetBehaviourId();
         const bool isTrigger = collider.IsTrigger();
-        if (!motionChanged && body.Handle != BodyHandle{} && body.IsTrigger != isTrigger &&
+        if (!replaceBody && body.Handle != BodyHandle{} && body.IsTrigger != isTrigger &&
             physics.SetBodyTrigger(body.Handle, isTrigger))
         {
             body.IsTrigger = isTrigger;
         }
-        changed = changed || motionChanged || HAS(entity, ColliderChangedTag);
+        changed = changed || replaceBody || HAS(entity, ColliderChangedTag);
         auto root = entity;
         const auto hierarchyLimit = _ecs->GetAllEntities().size();
         auto remaining = hierarchyLimit;
@@ -126,44 +139,41 @@ namespace rei::physics
         body.Depth = hierarchyLimit - remaining;
 
         const auto material = ReadMaterialProperties(collider);
-        if (!motionChanged && body.Handle != BodyHandle{} && body.Material != material && physics.SetBodyMaterial(body.Handle, material))
+        if (!replaceBody && body.Handle != BodyHandle{} && body.Material != material && physics.SetBodyMaterial(body.Handle, material))
         {
             body.Material = material;
         }
-        if (!motionChanged && body.Handle != BodyHandle{} && mass && body.Mass != mass && physics.SetBodyMass(body.Handle, *mass))
+        if (!replaceBody && body.Handle != BodyHandle{} && mass && body.Mass != mass && physics.SetBodyMass(body.Handle, *mass))
         {
             body.Mass = mass;
         }
         if (!changed && body.Root == root) return;
 
         const auto& transform = GET(entity, Transform);
-        const auto scale = transform.GetWorldScale();
-        const auto halfExtents = collider.GetSize() * scale * 0.5f;
-        const auto center = collider.GetCenter() * scale;
+        const auto shape = collider.GetBodyShape(transform.GetWorldScale());
         const BodyTransform pose{.Position = transform.GetWorldPosition(), .Rotation = transform.GetWorldRotation()};
         body.Root = root;
-        const bool shapeChanged = glm::vec3(body.HalfExtents) != glm::vec3(halfExtents) || glm::vec3(body.Center) != glm::vec3(center);
-        if (!motionChanged && body.Handle != BodyHandle{} &&
-            (!shapeChanged || physics.SetBoxShape(body.Handle, halfExtents, center)) &&
+        if (!replaceBody && body.Handle != BodyHandle{} &&
+            (body.Shape == shape || physics.SetBodyShape(body.Handle, shape)) &&
             physics.SetBodyTransform(body.Handle, pose))
         {
-            body.HalfExtents = halfExtents;
-            body.Center = center;
+            body.Shape = shape;
             return;
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddBox(pose, halfExtents, center, motion, material, 0, mass, isTrigger);
-        if (body.Handle != BodyHandle{} && GetEngine().IsPlaymode()) physics.GetSyncContext().RegisterCollider(body.Handle, entity);
+        body.Handle = physics.AddBody(pose, shape, motion, material, 0, mass, isTrigger);
+        body.ColliderId = collider.GetBehaviourId();
+        if (body.Handle != BodyHandle{} && GetEngine().IsPlaymode())
+            physics.GetSyncContext().RegisterCollider(body.Handle, entity, body.ColliderId);
         body.IsTrigger = isTrigger;
         body.Motion = motion;
         body.Mass = mass;
-        body.HalfExtents = halfExtents;
-        body.Center = center;
+        body.Shape = shape;
         body.Material = material;
     }
 
-    void SyncBoxCollidersSystem::RemoveBody(PhysicsService& physics, Body& body)
+    void SyncCollidersSystem::RemoveBody(PhysicsService& physics, Body& body)
     {
         if (body.Handle == BodyHandle{}) return;
         physics.RemoveBody(body.Handle);

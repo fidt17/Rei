@@ -30,6 +30,14 @@ namespace rei::physics
             return IsFinite(extents) && extents.x > 0 && extents.y > 0 && extents.z > 0;
         }
 
+        bool IsValidShape(const BodyShape& shape)
+        {
+            if (const auto* box = std::get_if<BoxShape>(&shape))
+                return IsValidHalfExtents(box->HalfExtents) && IsFinite(box->Center);
+            const auto& sphere = std::get<SphereShape>(shape);
+            return std::isfinite(sphere.Radius) && sphere.Radius > 0 && IsFinite(sphere.Center);
+        }
+
         bool IsValidMaterial(const PhysicsMaterialProperties& material)
         {
             return std::isfinite(material.Friction) && material.Friction >= 0.0f &&
@@ -88,14 +96,20 @@ namespace rei::physics
         const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer,
         std::optional<f32> mass, const bool isTrigger)
     {
-        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents) || !IsFinite(center)) return {};
+        return AddBody(transform, BoxShape{halfExtents, center}, motion, material, layer, mass, isTrigger);
+    }
+
+    BodyHandle PhysicsService::AddBody(const BodyTransform& transform, const BodyShape& shape, const BodyMotion motion,
+        const PhysicsMaterialProperties& material, const u8 layer, std::optional<f32> mass, const bool isTrigger)
+    {
+        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidShape(shape)) return {};
         if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
         if (!IsValidMaterial(material)) return {};
         if (motion == BodyMotion::Static) mass.reset();
         if (mass && !IsValidMass(*mass)) return {};
 
         const BodyHandle body{_nextBodyId};
-        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer, material, mass, isTrigger) != internal::BodyOperationStatus::Success)
+        if (_backend->AddBody(body, transform, shape, motion, layer, material, mass, isTrigger) != internal::BodyOperationStatus::Success)
             return {};
 
         ++_nextBodyId;
@@ -190,8 +204,13 @@ namespace rei::physics
 
     bool PhysicsService::SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center)
     {
-        if (!IsValidHalfExtents(halfExtents) || !IsFinite(center)) return false;
-        return _backend->SetBoxShape(body, halfExtents, center) == internal::BodyOperationStatus::Success;
+        return SetBodyShape(body, BoxShape{halfExtents, center});
+    }
+
+    bool PhysicsService::SetBodyShape(const BodyHandle body, const BodyShape& shape)
+    {
+        if (!IsValidShape(shape)) return false;
+        return _backend->SetBodyShape(body, shape) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::RemoveBody(const BodyHandle body)
