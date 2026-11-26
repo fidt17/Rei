@@ -20,6 +20,7 @@
 #include "Modules/Input/Pointer/UIPointerCollisionSystem.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Physics/Systems/ApplyPhysicsTransformsSystem.h"
+#include "Modules/Physics/Systems/DispatchTriggerEventsSystem.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Physics/Systems/SyncBoxCollidersSystem.h"
 #include "Modules/Render/Camera/AssignMainCameraSystem.h"
@@ -122,7 +123,11 @@ namespace rei::internal::engine
         _world->AddSystem<ecs::DeleteHere<TransformChangedTag>>();
         _world->AddSystem<ecs::DeleteHere<physics::ColliderChangedTag>>();
 
-        if (GetEngine().IsPlaymode()) _world->AddSystem<physics::ApplyPhysicsTransformsSystem>();
+        if (GetEngine().IsPlaymode())
+        {
+            _world->AddSystem<physics::ApplyPhysicsTransformsSystem>();
+            _world->AddSystem<physics::DispatchTriggerEventsSystem>();
+        }
 
         LOG_DEBUG("Configured internal world")
     }

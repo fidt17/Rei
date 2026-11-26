@@ -1,11 +1,11 @@
 #pragma once
-#include "Modules/Input/Pointer/Colliders/Collider.h"
+#include "Modules/Input/Pointer/Colliders/PointerCollider.h"
 
 namespace rei::editor
 {
     struct EditorSelectionCollider
     {
-        std::shared_ptr<physics::Collider> Collider;
+        std::shared_ptr<physics::PointerCollider> Collider;
     };
 }
 

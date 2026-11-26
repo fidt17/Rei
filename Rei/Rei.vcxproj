@@ -569,9 +569,11 @@
     <ClInclude Include="resources\rei_behaviours\render\light\AmbientLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\PointLight.h" />
     <ClInclude Include="resources\rei_behaviours\physics\BoxCollider.h" />
+    <ClInclude Include="resources\rei_behaviours\physics\Collider.h" />
     <ClInclude Include="resources\rei_behaviours\physics\PhysicsBody.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSyncContext.h" />
     <ClInclude Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.h" />
+    <ClInclude Include="src\Modules\Physics\Systems\DispatchTriggerEventsSystem.h" />
     <ClInclude Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.h" />
     <ClInclude Include="src\Modules\Physics\Systems\PhysicsStepSystem.h" />
     <ClInclude Include="src\Modules\Physics\Components\ColliderChangedTag.h" />
@@ -697,7 +699,7 @@
     <ClInclude Include="src\Modules\EntityManagement\EntityManager.h" />
     <ClInclude Include="src\Modules\Input\Input.h" />
     <ClInclude Include="src\Modules\Input\SimulatedInput.h" />
-    <ClInclude Include="src\Modules\Input\Pointer\Colliders\Collider.h" />
+    <ClInclude Include="src\Modules\Input\Pointer\Colliders\PointerCollider.h" />
     <ClInclude Include="src\Modules\Input\Pointer\Colliders\ColliderType.h" />
     <ClInclude Include="src\Modules\Input\Pointer\Colliders\ModelCollider.h" />
     <ClInclude Include="src\Modules\Input\Pointer\PointerCollisionListener.h" />
@@ -716,6 +718,7 @@
     <ClInclude Include="src\Modules\Physics\PhysicsService.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
+    <ClInclude Include="src\Modules\Physics\Events\TriggerEvent.h" />
     <ClInclude Include="src\Modules\Render\Camera\AssignMainCameraSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\MainCameraTag.h" />
     <ClInclude Include="src\Modules\Render\Color\Color.h" />
@@ -919,6 +922,7 @@
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\PhysicsBody.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\DispatchTriggerEventsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\PhysicsStepSystem.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\PointerCollisionSystem.cpp" />

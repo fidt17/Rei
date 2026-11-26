@@ -69,6 +69,20 @@ public sealed class SourceFilesUtilityTests : IDisposable
         Assert.Equal(SerializedTypeEnum.Custom, properties["Config"].Type);
     }
 
+    [Fact]
+    public void ReadsBaseFieldsAlongsideConcreteBehaviourFields()
+    {
+        var path = Path.Combine(_enginePath, "BoxCollider.h");
+        File.WriteAllText(Path.Combine(_enginePath, "Collider.h"), "class Collider { SERIALIZE bool _isTrigger = false; };");
+        const string SOURCE = "class BoxCollider : public Collider { BEHAVIOUR_BODY_WITH_BASE(BoxCollider, Collider) SERIALIZE float _size = 1; };";
+
+        var properties = _utility.GetBehaviourProperties(SOURCE, path);
+
+        Assert.Equal(new[] { "_size", "_isTrigger" }, properties.Keys);
+        Assert.Equal(SerializedTypeEnum.Boolean, properties["_isTrigger"].Type);
+        Assert.Equal("false", properties["_isTrigger"].DefaultValue);
+    }
+
     /// <summary>Separate block comments hide only their own contents and preserve code between them.</summary>
     [Fact]
     public void RemovesSeparateBlockCommentsWithoutConsumingInterveningProperties()

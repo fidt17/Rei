@@ -4,11 +4,11 @@
 
 namespace rei::physics
 {
-    class Collider
+    class PointerCollider
     {
     public:
-        Collider() = default;
-        virtual ~Collider() = default;
+        PointerCollider() = default;
+        virtual ~PointerCollider() = default;
 
         virtual ColliderType GetType() const = 0;
 

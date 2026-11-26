@@ -91,16 +91,17 @@ public class BehaviourFileUtility : IBehaviourFileUtility
         return metas;
     }
     
+    private static readonly Regex BehaviourBodyPattern = new(
+        @"\b(?:BEHAVIOUR_BODY\s*\(\s*(?<name>\w+)\s*\)|BEHAVIOUR_BODY_WITH_BASE\s*\(\s*(?<name>\w+)\s*,\s*(?<base>\w+)\s*\))");
+
     public bool TryGetBehaviourNameFrom(string text, out string name)
     {
-        name = "";
-        var regex = new Regex($".*{SourceFileMacrosConstants.BEHAVIOUR_BODY}\\((.*)\\).*");
-        if (!regex.IsMatch(text)) return false;
-            
-        name = regex.Match(text).Groups[1].Value;
-
-        return true;
+        var match = BehaviourBodyPattern.Match(text);
+        name = match.Groups["name"].Value;
+        return match.Success;
     }
+
+    internal static string GetBehaviourBaseName(string text) => BehaviourBodyPattern.Match(text).Groups["base"].Value;
 
     public async Task<bool> IsBehaviourFile(string path)
     {

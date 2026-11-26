@@ -28,10 +28,11 @@
     void ResolveDependencies();\
     private:
 
-#define BEHAVIOUR_BODY(BEHAVIOUR_NAME)\
+#define BEHAVIOUR_BODY(BEHAVIOUR_NAME) BEHAVIOUR_BODY_WITH_BASE(BEHAVIOUR_NAME, Behaviour)
+#define BEHAVIOUR_BODY_WITH_BASE(BEHAVIOUR_NAME, BASE)\
     public:\
     BEHAVIOUR_NAME() = default;\
-    explicit BEHAVIOUR_NAME(const i32 id, const rei::ecs::Entity entity) : Behaviour(id, entity) {} ;\
+    explicit BEHAVIOUR_NAME(const i32 id, const rei::ecs::Entity entity) : BASE(id, entity) {} ;\
     BEHAVIOUR_NAME& operator=(const BEHAVIOUR_NAME& other) = default;\
     nlohmann::json REI_GET() const; \
     void REI_SET(const nlohmann::json& data); \

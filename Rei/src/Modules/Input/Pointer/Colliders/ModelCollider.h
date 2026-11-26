@@ -1,10 +1,10 @@
 ﻿#pragma once
-#include "Collider.h"
+#include "PointerCollider.h"
 #include "Modules/Render/Model/Model.h"
 
 namespace rei::physics
 {
-    class ModelCollider : public Collider
+    class ModelCollider : public PointerCollider
     {
     private:
         SERIALIZABLE_BODY(ModelCollider)

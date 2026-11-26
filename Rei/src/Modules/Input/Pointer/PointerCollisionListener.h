@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "Colliders/Collider.h"
+#include "Colliders/PointerCollider.h"
 
 namespace rei::physics
 {
@@ -10,7 +10,7 @@ namespace rei::physics
         bool DidExit = false;
         math::Vector3 CollisionPoint = {};
 
-        std::shared_ptr<Collider> Collider;
+        std::shared_ptr<PointerCollider> Collider;
     };
 }
 EXPORT_COMPONENT(rei::physics::PointerCollisionListener)

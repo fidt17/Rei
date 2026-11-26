@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <optional>
+#include <vector>
 
 #include "Bodies/BodyHandle.h"
 #include "Bodies/BodyMotion.h"
@@ -9,6 +10,7 @@
 #include "Bodies/BodyVelocity.h"
 #include "Bodies/PhysicsMaterialProperties.h"
 #include "Common/Math/Ray.h"
+#include "Events/TriggerEvent.h"
 #include "PhysicsSettings.h"
 #include "PhysicsSyncContext.h"
 #include "Queries/RaycastHit.h"
@@ -35,10 +37,11 @@ namespace rei::physics
         REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const math::Vector3& center,
             BodyMotion motion, const PhysicsMaterialProperties& material, u8 layer = 0);
         REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const math::Vector3& center,
-            BodyMotion motion, const PhysicsMaterialProperties& material, u8 layer, std::optional<f32> mass);
+            BodyMotion motion, const PhysicsMaterialProperties& material, u8 layer, std::optional<f32> mass, bool isTrigger = false);
         REI_API std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const;
         REI_API std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const;
         REI_API bool SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity);
+        REI_API bool SetBodyTrigger(BodyHandle body, bool isTrigger);
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
@@ -53,6 +56,7 @@ namespace rei::physics
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
         REI_API bool RemoveBody(BodyHandle body);
         REI_API bool Step(f32 deltaSeconds);
+        REI_API std::vector<TriggerEvent> DrainTriggerEvents();
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.
         // A ray starting inside a box hits at its origin. A miss or invalid input returns no hit.

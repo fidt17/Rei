@@ -3,15 +3,15 @@
 #include "Common/Math/Vector3.h"
 #include "Modules/Assets/Core/AssetIds.h"
 #include "Modules/Assets/Core/AssetRef.h"
-#include "Modules/Behaviour/Behaviour.h"
+#include "Collider.h"
 #include "rei_data_assets/physics/PhysicsMaterial.h"
 
 namespace rei::physics
 {
-    class BoxCollider : public Behaviour
+    class BoxCollider : public Collider
     {
         REQUIRE_COMPONENT(Transform)
-        BEHAVIOUR_BODY(BoxCollider)
+        BEHAVIOUR_BODY_WITH_BASE(BoxCollider, Collider)
 
         SERIALIZE math::Vector3 _size = math::Vector3(1.0f, 1.0f, 1.0f);
         SERIALIZE math::Vector3 _center = math::Vector3(0.0f, 0.0f, 0.0f);
@@ -28,8 +28,6 @@ namespace rei::physics
         REI_API void Enable() override;
         REI_API void Disable() override;
 
-    private:
-        void MarkChanged() const;
     };
 }
 

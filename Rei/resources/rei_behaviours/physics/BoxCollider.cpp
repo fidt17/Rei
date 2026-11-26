@@ -6,7 +6,6 @@
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
 #include "Modules/EntityManagement/EntityManager.h"
-#include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "rei_behaviours/transformation/Transform.h"
 
@@ -90,13 +89,4 @@ namespace rei::physics
         MarkChanged();
     }
 
-    void BoxCollider::MarkChanged() const
-    {
-        const auto entity = GetEntity();
-        if (entity == ecs::NULL_ENTITY) return;
-        const auto world = GetInternalWorld();
-        if (!world) return;
-        const auto registry = world->GetRegistry();
-        if (registry->IsAlive(entity)) registry->Get<ColliderChangedTag>(entity);
-    }
 }

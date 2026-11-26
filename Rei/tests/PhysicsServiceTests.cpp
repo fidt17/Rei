@@ -712,6 +712,56 @@ TEST_CASE("A sustained force follows its point on the body", "[native][physics-s
     CHECK(shifted->Rotation.y < -0.08f);
 }
 
+TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", "[native][physics-service][physics-trigger]")
+{
+    PhysicsService physics;
+    constexpr f32 step = 1.0f / 60.0f;
+    const auto floor = physics.AddBox({.Position = {0, -0.5f, 0}}, {8, 0.5f, 3}, BodyMotion::Static);
+    const auto zone = physics.AddBox({.Position = {0, 1, 0}}, {1, 1, 1}, {}, BodyMotion::Static, {}, 0, std::nullopt, true);
+    const auto body = physics.AddBox({.Position = {-3, 0.55f, 0}}, {0.5f, 0.5f, 0.5f}, {}, BodyMotion::Dynamic, {.Friction = 0}, 0, 1.0f);
+    REQUIRE(floor != BodyHandle{});
+    REQUIRE(zone != BodyHandle{});
+    REQUIRE(body != BodyHandle{});
+
+    const auto checkEvent = [&](const bool entered)
+    {
+        const auto events = physics.DrainTriggerEvents();
+        REQUIRE(events.size() == 1);
+        CHECK(events[0].First == zone);
+        CHECK(events[0].Second == body);
+        CHECK(events[0].Entered == entered);
+    };
+    REQUIRE(physics.SetBodyVelocity(body, {.Linear = {5, 0, 0}}));
+    for (i32 i = 0; i < 100; ++i) REQUIRE(physics.Step(step));
+    const auto moved = physics.GetBodyTransform(body);
+    REQUIRE(moved.has_value());
+    CHECK(moved->Position.x > 2.0f);
+    const auto passed = physics.DrainTriggerEvents();
+    REQUIRE(passed.size() == 2);
+    CHECK(passed[0].Entered);
+    CHECK_FALSE(passed[1].Entered);
+    CHECK(passed[0].First == zone);
+    CHECK(passed[0].Second == body);
+
+    REQUIRE(physics.ResetBodyMotion(body));
+    REQUIRE(physics.SetBodyTransform(body, {.Position = {0, 0.55f, 0}}));
+    REQUIRE(physics.Step(step));
+    checkEvent(true);
+    for (i32 i = 0; i < 150; ++i) REQUIRE(physics.Step(step));
+    CHECK(physics.DrainTriggerEvents().empty());
+
+    REQUIRE(physics.SetBodyTrigger(zone, false));
+    REQUIRE(physics.Step(step));
+    checkEvent(false);
+    REQUIRE(physics.SetBodyTrigger(zone, true));
+    REQUIRE(physics.Step(step));
+    checkEvent(true);
+    REQUIRE(physics.RemoveBody(body));
+    checkEvent(false);
+    REQUIRE(physics.Step(step));
+    CHECK(physics.DrainTriggerEvents().empty());
+}
+
 TEST_CASE("Setting body velocities replaces both values and preserves scheduled loads", "[native][physics-service][physics-velocity]")
 {
     PhysicsService physics;

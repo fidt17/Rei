@@ -122,7 +122,8 @@ AddEngineBehaviour("rei::ui", "Button", 7310, "ui/Button.h", new()
 AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h", new()
 {
     ["_size"] = Custom("rei::math::Vector3"), ["_center"] = Custom("rei::math::Vector3"),
-    ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>")
+    ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>"),
+    ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool")
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h", new()
 {

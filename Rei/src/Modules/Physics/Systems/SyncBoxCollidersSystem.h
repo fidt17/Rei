@@ -23,6 +23,7 @@ namespace rei::physics
             ecs::Entity Root = ecs::NULL_ENTITY;
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;
+            bool IsTrigger = false;
             std::optional<f32> Mass;
             PhysicsMaterialProperties Material;
 

@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "JoltConversions.h"
@@ -13,9 +15,12 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -26,6 +31,8 @@ namespace rei::physics::internal
     {
         class JoltPhysicsBackend final : public IPhysicsBackend
         {
+            using TriggerPair = std::pair<u64, u64>;
+
             struct Body
             {
                 JPH::BodyID Id;
@@ -62,7 +69,7 @@ namespace rei::physics::internal
 
             BodyOperationStatus AddBox(const BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
                 const math::Vector3& center, const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material,
-                const std::optional<f32> mass) override
+                const std::optional<f32> mass, const bool isTrigger) override
             {
                 if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
                 if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
@@ -80,6 +87,7 @@ namespace rei::physics::internal
                 JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
                     ToJoltRotation(transform.Rotation), dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, layer);
                 settings.mUserData = body.BodyId;
+                settings.mIsSensor = isTrigger;
                 settings.mFriction = material.Friction;
                 settings.mRestitution = material.Bounciness;
                 if (dynamic && mass)
@@ -95,6 +103,7 @@ namespace rei::physics::internal
                     return BodyOperationStatus::CapacityExceeded;
                 }
                 entry->second = {id, dynamic ? mass : std::nullopt};
+                if (isTrigger) _triggers.emplace(body.BodyId, id);
                 return BodyOperationStatus::Success;
             }
 
@@ -131,6 +140,20 @@ namespace rei::physics::internal
                 if (bodies.GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
 
                 bodies.SetLinearAndAngularVelocity(id, ToJoltVector(velocity.Linear), ToJoltVector(velocity.Angular));
+                return BodyOperationStatus::Success;
+            }
+
+            BodyOperationStatus SetBodyTrigger(const BodyHandle body, const bool isTrigger) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                auto& bodies = _world.GetBodyInterface();
+                const auto id = entry->second.Id;
+                bodies.SetIsSensor(id, isTrigger);
+                bodies.InvalidateContactCache(id);
+                if (isTrigger) _triggers.emplace(body.BodyId, id);
+                else _triggers.erase(body.BodyId);
                 return BodyOperationStatus::Success;
             }
 
@@ -264,6 +287,13 @@ namespace rei::physics::internal
 
                 auto& bodies = _world.GetBodyInterface();
                 RemoveScheduledLoads(entry->second.Id);
+                _triggers.erase(body.BodyId);
+                std::erase_if(_triggerPairs, [&](const TriggerPair& pair)
+                {
+                    if (pair.first != body.BodyId && pair.second != body.BodyId) return false;
+                    _triggerEvents.push_back({{pair.first}, {pair.second}, false});
+                    return true;
+                });
                 bodies.RemoveBody(entry->second.Id);
                 bodies.DestroyBody(entry->second.Id);
                 _bodies.erase(entry);
@@ -293,9 +323,18 @@ namespace rei::physics::internal
                 std::erase_if(_torques, [](const ScheduledTorque& torque) { return torque.RemainingSeconds <= 0.0; });
 
                 const auto result = _world.Update(deltaSeconds, 1, &_tempStorage, &_jobs);
-                if (result == JPH::EPhysicsUpdateError::None) return true;
+                if (result == JPH::EPhysicsUpdateError::None)
+                {
+                    if (!_triggers.empty() || !_triggerPairs.empty()) CollectTriggerEvents();
+                    return true;
+                }
                 LOG_ERROR("Jolt physics step failed ({})", static_cast<u32>(result))
                 return false;
+            }
+
+            std::vector<TriggerEvent> DrainTriggerEvents() override
+            {
+                return std::exchange(_triggerEvents, {});
             }
 
             std::optional<RaycastHit> Raycast(const math::Ray& ray, const f32 maxDistance) const override
@@ -315,6 +354,38 @@ namespace rei::physics::internal
             }
 
         private:
+            void CollectTriggerEvents()
+            {
+                auto& bodies = _world.GetBodyInterface();
+                std::set<TriggerPair> current;
+                for (const auto& [handle, id] : _triggers)
+                {
+                    const auto layer = bodies.GetObjectLayer(id);
+                    const bool dynamic = bodies.GetMotionType(id) == JPH::EMotionType::Dynamic;
+                    JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
+                    // A shape overlap also sees sleeping bodies, unlike contact callbacks.
+                    _world.GetNarrowPhaseQuery().CollideShape(bodies.GetShape(id).GetPtr(), JPH::Vec3::sReplicate(1.0f),
+                        bodies.GetCenterOfMassTransform(id), JPH::CollideShapeSettings{}, JPH::RVec3::sZero(), hits,
+                        _world.GetDefaultBroadPhaseLayerFilter(layer), _world.GetDefaultLayerFilter(layer),
+                        JPH::IgnoreSingleBodyFilter(id));
+                    for (const auto& hit : hits.mHits)
+                    {
+                        if (!dynamic && bodies.GetMotionType(hit.mBodyID2) != JPH::EMotionType::Dynamic) continue;
+                        const auto other = bodies.GetUserData(hit.mBodyID2);
+                        if (other != 0) current.emplace((std::min)(handle, other), (std::max)(handle, other));
+                    }
+                }
+                for (const auto& [first, second] : _triggerPairs)
+                {
+                    if (!current.contains({first, second})) _triggerEvents.push_back({{first}, {second}, false});
+                }
+                for (const auto& [first, second] : current)
+                {
+                    if (!_triggerPairs.contains({first, second})) _triggerEvents.push_back({{first}, {second}, true});
+                }
+                _triggerPairs.swap(current);
+            }
+
             static f32 ConsumeStepFraction(f64& remainingSeconds, const f32 deltaSeconds)
             {
                 const auto activeSeconds = (std::min)(remainingSeconds, static_cast<f64>(deltaSeconds));
@@ -354,6 +425,9 @@ namespace rei::physics::internal
             JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
             JPH::PhysicsSystem _world;
             std::unordered_map<u64, Body> _bodies;
+            std::unordered_map<u64, JPH::BodyID> _triggers;
+            std::set<TriggerPair> _triggerPairs;
+            std::vector<TriggerEvent> _triggerEvents;
             std::vector<ScheduledForce> _forces;
             std::vector<ScheduledTorque> _torques;
         };

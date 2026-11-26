@@ -6,6 +6,7 @@
 
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
+#include "Engine/Engine.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
@@ -26,7 +27,7 @@ namespace rei::physics
 
             const auto friction = asset->GetFriction();
             const auto bounciness = asset->GetBounciness();
-            if (std::isfinite(friction)) material.Friction = std::max(0.0f, friction);
+            if (std::isfinite(friction)) material.Friction = (std::max)(0.0f, friction);
             if (std::isfinite(bounciness)) material.Bounciness = std::clamp(bounciness, 0.0f, 1.0f);
             return material;
         }
@@ -100,6 +101,12 @@ namespace rei::physics
             }
         }
         const bool motionChanged = body.Motion != motion;
+        const bool isTrigger = collider.IsTrigger();
+        if (!motionChanged && body.Handle != BodyHandle{} && body.IsTrigger != isTrigger &&
+            physics.SetBodyTrigger(body.Handle, isTrigger))
+        {
+            body.IsTrigger = isTrigger;
+        }
         changed = changed || motionChanged || HAS(entity, ColliderChangedTag);
         auto root = entity;
         const auto hierarchyLimit = _ecs->GetAllEntities().size();
@@ -146,7 +153,9 @@ namespace rei::physics
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddBox(pose, halfExtents, center, motion, material, 0, mass);
+        body.Handle = physics.AddBox(pose, halfExtents, center, motion, material, 0, mass, isTrigger);
+        if (body.Handle != BodyHandle{} && GetEngine().IsPlaymode()) physics.GetSyncContext().RegisterCollider(body.Handle, entity);
+        body.IsTrigger = isTrigger;
         body.Motion = motion;
         body.Mass = mass;
         body.HalfExtents = halfExtents;

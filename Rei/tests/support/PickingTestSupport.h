@@ -3,14 +3,14 @@
 
 namespace rei::tests
 {
-    class CountingPointerCollider final : public physics::Collider
+    class CountingPointerCollider final : public physics::PointerCollider
     {
     public:
         mutable i32 Calls = 0;
         mutable math::Ray LastRay;
         mutable math::Vector3 CameraPositionAtHit;
         std::function<math::Vector3()> ReadCameraPosition;
-        std::shared_ptr<physics::Collider> GeometryOverride;
+        std::shared_ptr<physics::PointerCollider> GeometryOverride;
         physics::SphereCollider Geometry;
 
         bool IsAvailable() const override { return !GeometryOverride || GeometryOverride->IsAvailable(); }

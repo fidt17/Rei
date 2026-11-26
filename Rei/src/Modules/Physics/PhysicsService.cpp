@@ -85,7 +85,8 @@ namespace rei::physics
     }
 
     BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
-        const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer, std::optional<f32> mass)
+        const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer,
+        std::optional<f32> mass, const bool isTrigger)
     {
         if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents) || !IsFinite(center)) return {};
         if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
@@ -94,7 +95,8 @@ namespace rei::physics
         if (mass && !IsValidMass(*mass)) return {};
 
         const BodyHandle body{_nextBodyId};
-        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer, material, mass) != internal::BodyOperationStatus::Success) return {};
+        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer, material, mass, isTrigger) != internal::BodyOperationStatus::Success)
+            return {};
 
         ++_nextBodyId;
         return body;
@@ -114,6 +116,11 @@ namespace rei::physics
     {
         if (!IsFinite(velocity.Linear) || !IsFinite(velocity.Angular)) return false;
         return _backend->SetBodyVelocity(body, velocity) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::SetBodyTrigger(const BodyHandle body, const bool isTrigger)
+    {
+        return _backend->SetBodyTrigger(body, isTrigger) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
@@ -189,7 +196,14 @@ namespace rei::physics
 
     bool PhysicsService::RemoveBody(const BodyHandle body)
     {
-        return _backend->RemoveBody(body) == internal::BodyOperationStatus::Success;
+        if (_backend->RemoveBody(body) != internal::BodyOperationStatus::Success) return false;
+        _syncContext.RetireCollider(body);
+        return true;
+    }
+
+    std::vector<TriggerEvent> PhysicsService::DrainTriggerEvents()
+    {
+        return _backend->DrainTriggerEvents();
     }
 
     bool PhysicsService::Step(const f32 deltaSeconds)

@@ -1,9 +1,9 @@
 ﻿#pragma once
-#include "Collider.h"
+#include "PointerCollider.h"
 
 namespace rei::physics
 {
-    class SphereCollider : public Collider
+    class SphereCollider : public PointerCollider
     {
     private:
         SERIALIZABLE_BODY(SphereCollider)

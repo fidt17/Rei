@@ -143,7 +143,7 @@ public class BehaviourRegistry : IBehaviourRegistry
             if (behaviourMeta == null) throw new Exception($"Could not find behaviour meta. {behaviourFile.Path}");
             
             var namespaceStr = SourceFilesUtility.GetObjectNamespaceFrom(behaviourFile.Content, behaviourFile.Path);
-            var properties = _sourceFilesUtility.GetSerializedProperties(behaviourFile.Content);
+            var properties = _sourceFilesUtility.GetBehaviourProperties(behaviourFile.Content, behaviourFile.Path);
             var requiredComponentNames = _sourceFilesUtility.GetRequiredComponentNames(behaviourFile.Content);
             RegisterBehaviour(
                 new BehaviourAssetInfo(namespaceStr, name, behaviourMeta.BehaviourId, new ObjectFile<string>(behaviourFile.Content, behaviourFile.Path), properties, requiredComponentNames, behaviourFile.Path),

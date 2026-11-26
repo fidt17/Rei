@@ -748,10 +748,12 @@
     <ClInclude Include="resources\rei_behaviours\render\light\AmbientLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\PointLight.h" />
     <ClInclude Include="resources\rei_behaviours\physics\BoxCollider.h" />
+    <ClInclude Include="resources\rei_behaviours\physics\Collider.h" />
     <ClInclude Include="resources\rei_data_assets\physics\PhysicsMaterial.h" />
     <ClInclude Include="resources\rei_behaviours\physics\PhysicsBody.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSyncContext.h" />
     <ClInclude Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.h" />
+    <ClInclude Include="src\Modules\Physics\Systems\DispatchTriggerEventsSystem.h" />
     <ClInclude Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.h" />
     <ClInclude Include="src\Modules\Physics\Systems\PhysicsStepSystem.h" />
     <ClInclude Include="src\Modules\Physics\Components\ColliderChangedTag.h" />
@@ -909,6 +911,7 @@
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\PhysicsBody.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\DispatchTriggerEventsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\PhysicsStepSystem.cpp" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.h" />
@@ -924,6 +927,7 @@
     <ClInclude Include="src\Modules\Physics\PhysicsService.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
+    <ClInclude Include="src\Modules\Physics\Events\TriggerEvent.h" />
     <ClCompile Include="src\Common\Time\TimeService.cpp"><Filter>src\Common\Time</Filter></ClCompile>
     <ClInclude Include="src\Common\Time\TimeService.h"><Filter>src\Common\Time</Filter></ClInclude>
     <ClCompile Include="tests\UiRenderTests.cpp" />

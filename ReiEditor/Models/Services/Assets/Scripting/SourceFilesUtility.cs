@@ -284,6 +284,15 @@ public class SourceFilesUtility
         return result;
     }
     
+    public Dictionary<string, SerializableObjectInfo.SerializedPropertyData> GetBehaviourProperties(string text, string path)
+    {
+        var baseName = BehaviourFileUtility.GetBehaviourBaseName(RemoveComments(text));
+        if (string.IsNullOrEmpty(baseName)) return GetSerializedProperties(text);
+
+        var basePath = Path.Combine(Path.GetDirectoryName(path) ?? "", baseName + FileExtensions.H);
+        return GetSerializedProperties(text + Environment.NewLine + File.ReadAllText(basePath));
+    }
+
     public Dictionary<string, SerializableObjectInfo.SerializedPropertyData> GetSerializedProperties(string text)
     {
         text = RemoveComments(text);
