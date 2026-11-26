@@ -628,6 +628,55 @@ TEST_CASE("A timed force accumulates and stops at its simulation-time limit", "[
     CHECK(pose->Position.x == 0.0f);
 }
 
+TEST_CASE("A sustained force follows its point on the body", "[native][physics-service][physics-force]")
+{
+    PhysicsService physics;
+    const math::Vector3 force{6, 0, 0};
+    const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
+    const math::Vector3 centerStart{10, 7, -6};
+    const math::Vector3 edgeStart{10, 7, 0};
+    const math::Vector3 movedStart{10, 7, 6};
+    const math::Vector3 edgeOffset{0, 0, 0.3f};
+    const auto center = physics.AddBox({.Position = centerStart}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto edge = physics.AddBox({.Position = edgeStart}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto moved = physics.AddBox({.Position = movedStart}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    REQUIRE(center != BodyHandle{});
+    REQUIRE(edge != BodyHandle{});
+    REQUIRE(moved != BodyHandle{});
+    CHECK_FALSE(physics.ApplyForce(center, force, {0, std::numeric_limits<f32>::quiet_NaN(), 0}, 0.35f));
+    REQUIRE(physics.ApplyForce(center, force, centerStart, 0.35f));
+    REQUIRE(physics.ApplyForce(edge, force, edgeStart + edgeOffset, 0.35f));
+    REQUIRE(physics.ApplyForce(moved, force, movedStart + edgeOffset, 0.35f));
+
+    // Rotating the attached point onto the force axis removes its lever arm.
+    const auto movedRotation = glm::angleAxis(glm::half_pi<f32>(), glm::vec3(0, 1, 0));
+    REQUIRE(physics.SetBodyTransform(moved, {.Position = {10, 7, 9}, .Rotation = movedRotation}));
+    for (i32 step = 0; step < 15; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+
+    const auto centerPose = physics.GetBodyTransform(center);
+    const auto edgePose = physics.GetBodyTransform(edge);
+    const auto movedPose = physics.GetBodyTransform(moved);
+    REQUIRE(centerPose.has_value());
+    REQUIRE(edgePose.has_value());
+    REQUIRE(movedPose.has_value());
+    CHECK(centerPose->Position.x > 10.16f);
+    CHECK(edgePose->Position.x == Catch::Approx(centerPose->Position.x).margin(0.002f));
+    CHECK(movedPose->Position.x == Catch::Approx(centerPose->Position.x).margin(0.002f));
+    CHECK(centerPose->Rotation.w == Catch::Approx(1.0f));
+    CHECK(edgePose->Rotation.y > 0.10f);
+    CHECK(std::abs(glm::dot(movedPose->Rotation, movedRotation)) == Catch::Approx(1.0f).margin(0.0001f));
+
+    REQUIRE(physics.ResetBodyMotion(moved));
+    const math::Vector3 shiftedStart{10, 7, 9};
+    REQUIRE(physics.SetBodyTransform(moved, {.Position = shiftedStart}));
+    REQUIRE(physics.ApplyForce(moved, force, shiftedStart, 0.35f));
+    REQUIRE(physics.SetBoxShape(moved, halfExtents, {0, 0, 0.25f}));
+    for (i32 step = 0; step < 15; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+    const auto shifted = physics.GetBodyTransform(moved);
+    REQUIRE(shifted.has_value());
+    CHECK(shifted->Rotation.y < -0.08f);
+}
+
 TEST_CASE("Resetting a body's motion preserves its world pose", "[native][physics-service][physics-reset]")
 {
     PhysicsService physics;

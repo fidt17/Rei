@@ -37,6 +37,7 @@ namespace rei::physics::internal
                 JPH::BodyID Body;
                 JPH::Vec3 Force;
                 f64 RemainingSeconds;
+                std::optional<JPH::RVec3> LocalPoint;
             };
 
             static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
@@ -166,15 +167,23 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
-            BodyOperationStatus ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds) override
+            BodyOperationStatus ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds,
+                const std::optional<math::Vector3>& worldPoint) override
             {
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
                 const auto id = entry->second.Id;
-                if (_world.GetBodyInterface().GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
+                const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), id);
+                if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
 
-                _forces.push_back({id, JPH::Vec3(force.x, force.y, force.z), durationSeconds});
+                std::optional<JPH::RVec3> localPoint;
+                if (worldPoint)
+                {
+                    const auto inverse = lock.GetBody().GetWorldTransform().InversedRotationTranslation();
+                    localPoint = inverse * ToJoltPosition(*worldPoint);
+                }
+                _forces.push_back({id, JPH::Vec3(force.x, force.y, force.z), durationSeconds, localPoint});
                 return BodyOperationStatus::Success;
             }
 
@@ -211,7 +220,13 @@ namespace rei::physics::internal
                 {
                     const auto activeSeconds = (std::min)(force.RemainingSeconds, static_cast<f64>(deltaSeconds));
                     const auto fraction = static_cast<f32>(activeSeconds / deltaSeconds);
-                    bodies.AddForce(force.Body, force.Force * fraction, JPH::EActivation::Activate);
+                    const auto value = force.Force * fraction;
+                    if (force.LocalPoint)
+                    {
+                        const auto point = bodies.GetWorldTransform(force.Body) * *force.LocalPoint;
+                        bodies.AddForce(force.Body, value, point, JPH::EActivation::Activate);
+                    }
+                    else bodies.AddForce(force.Body, value, JPH::EActivation::Activate);
                     force.RemainingSeconds -= activeSeconds;
                 }
                 std::erase_if(_forces, [](const ScheduledForce& force) { return force.RemainingSeconds <= 0.0; });
