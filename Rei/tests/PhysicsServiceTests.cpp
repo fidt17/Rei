@@ -459,6 +459,87 @@ TEST_CASE("PhysicsBody mass controls collisions and survives a collider resize",
     }, 35000, 1536);
 }
 
+TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[native][physics-service][physics-impulse][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture fixture(rei::internal::engine::EditorMode, "physics-impulse", [](TemporaryDirectory& files)
+        {
+            auto entities = nlohmann::json::array();
+            for (i32 id = 1; id <= 4; ++id)
+            {
+                auto transform = SerializedField("_position", VectorFields(static_cast<f32>(id - 1) * 8.0f, 5, 0));
+                transform.update(SerializedField("_scale", VectorFields(1, 1, 1)));
+                auto body = SerializedField("_mass", id == 2 ? 4.0f : 1.0f);
+                if (id == 3) body.update(SerializedField("_motion", static_cast<i32>(BodyMotion::Static)));
+                auto behaviours = nlohmann::json::array({SceneBehaviour(PROBE_TRANSFORM, transform), SceneBehaviour(PHYSICS_BODY_ID, body)});
+                if (id != 4) behaviours.push_back(SceneBehaviour(BOX_COLLIDER_ID));
+                entities.push_back(SceneObject(id, "Impulse target", behaviours));
+            }
+            PrepareEngineResources(files, "physics-impulse", entities);
+        });
+        fixture.App->StartAction = []
+        {
+            ECS_WORLD(GetInternalWorld());
+            const auto entity = GetEntityManager().GetBySceneId(1);
+            CHECK_FALSE(GET(entity, PhysicsBody).ApplyImpulse({6, 0, 0}));
+        };
+        fixture.Start();
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([]
+        {
+            ECS_WORLD(GetInternalWorld());
+            auto& physics = GetPhysics();
+            auto& entities = GetEntityManager();
+            const auto impulse = math::Vector3{6, 0, 0};
+            const auto getBody = [&](const i32 id) -> PhysicsBody&
+            {
+                const auto entity = entities.GetBySceneId(id);
+                REQUIRE(HAS(entity, PhysicsBody));
+                return GET(entity, PhysicsBody);
+            };
+            const auto handleAt = [&](const f32 x)
+            {
+                const auto hit = physics.Raycast({{x, 8, 0}, {0, -1, 0}}, 4.0f);
+                REQUIRE(hit.has_value());
+                return hit->Body;
+            };
+            const auto light = handleAt(0);
+            const auto heavy = handleAt(8);
+            CHECK_FALSE(physics.ApplyImpulse(handleAt(16), impulse));
+            CHECK_FALSE(physics.ApplyImpulse({}, impulse));
+            CHECK_FALSE(physics.ApplyImpulse(light, {}));
+            CHECK_FALSE(physics.ApplyImpulse(light, {std::numeric_limits<f32>::infinity(), 0, 0}));
+            CHECK_FALSE(getBody(3).ApplyImpulse(impulse));
+            CHECK_FALSE(getBody(4).ApplyImpulse(impulse));
+            REQUIRE(getBody(1).ApplyImpulse(impulse));
+            REQUIRE(getBody(2).ApplyImpulse(impulse));
+
+            for (i32 step = 0; step < 20; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+            const auto lightPose = physics.GetBodyTransform(light);
+            const auto heavyPose = physics.GetBodyTransform(heavy);
+            REQUIRE(lightPose.has_value());
+            REQUIRE(heavyPose.has_value());
+            CHECK(lightPose->Position.x > 1.8f);
+            CHECK(heavyPose->Position.x - 8.0f == Catch::Approx(lightPose->Position.x / 4.0f).margin(0.01f));
+            CHECK(lightPose->Rotation.w == Catch::Approx(1.0f));
+
+            getBody(1).Disable();
+            CHECK_FALSE(getBody(1).ApplyImpulse(impulse));
+            entities.DeleteBehaviour(entities.GetBySceneId(2), entities.GetBehaviourRegistry().GetId<BoxCollider>());
+        });
+
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([]
+        {
+            ECS_WORLD(GetInternalWorld());
+            const auto entity = GetEntityManager().GetBySceneId(2);
+            CHECK_FALSE(GET(entity, PhysicsBody).ApplyImpulse({6, 0, 0}));
+        });
+        fixture.Stop();
+    }, 35000, 1536);
+}
+
 TEST_CASE("Physics service validates box geometry and reuses capacity without reusing handles", "[native][physics-service]")
 {
     PhysicsService physics(PhysicsSettings{.MaxBodies = 1, .ObjectLayerCount = 1});

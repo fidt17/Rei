@@ -19,7 +19,6 @@
 #include "Modules/Input/Pointer/PointerCollisionSystem.h"
 #include "Modules/Input/Pointer/UIPointerCollisionSystem.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
-#include "Modules/Physics/PhysicsSyncContext.h"
 #include "Modules/Physics/Systems/ApplyPhysicsTransformsSystem.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Physics/Systems/SyncBoxCollidersSystem.h"
@@ -117,14 +116,13 @@ namespace rei::internal::engine
                 if (GetEngine().IsRunning()) GetSceneSyncRelay().Capture(GetInternalWorld());
             });
         }
-        const auto physicsSync = std::make_shared<physics::PhysicsSyncContext>();
-        _world->AddSystem<physics::SyncBoxCollidersSystem>(physicsSync);
+        _world->AddSystem<physics::SyncBoxCollidersSystem>();
         if (GetEngine().IsPlaymode()) _world->AddSystem<physics::PhysicsStepSystem>();
 
         _world->AddSystem<ecs::DeleteHere<TransformChangedTag>>();
         _world->AddSystem<ecs::DeleteHere<physics::ColliderChangedTag>>();
 
-        if (GetEngine().IsPlaymode()) _world->AddSystem<physics::ApplyPhysicsTransformsSystem>(physicsSync);
+        if (GetEngine().IsPlaymode()) _world->AddSystem<physics::ApplyPhysicsTransformsSystem>();
 
         LOG_DEBUG("Configured internal world")
     }

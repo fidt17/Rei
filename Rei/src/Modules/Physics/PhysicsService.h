@@ -9,6 +9,7 @@
 #include "Bodies/PhysicsMaterialProperties.h"
 #include "Common/Math/Ray.h"
 #include "PhysicsSettings.h"
+#include "PhysicsSyncContext.h"
 #include "Queries/RaycastHit.h"
 
 namespace rei::physics
@@ -23,6 +24,9 @@ namespace rei::physics
         explicit PhysicsService(std::unique_ptr<internal::IPhysicsBackend> backend);
         ~PhysicsService();
 
+        PhysicsSyncContext& GetSyncContext() { return _syncContext; }
+        const PhysicsSyncContext& GetSyncContext() const { return _syncContext; }
+
         // Returns an empty handle if the settings are invalid or the body could not be created.
         REI_API BodyHandle AddStaticBox(const StaticBoxSettings& settings);
         REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, BodyMotion motion, u8 layer = 0);
@@ -35,6 +39,7 @@ namespace rei::physics
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
+        REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse);
         REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
         REI_API bool RemoveBody(BodyHandle body);
@@ -46,6 +51,7 @@ namespace rei::physics
 
     private:
         std::unique_ptr<internal::IPhysicsBackend> _backend;
+        PhysicsSyncContext _syncContext;
         u64 _nextBodyId = 1;
     };
 }

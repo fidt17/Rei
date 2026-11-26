@@ -10,7 +10,6 @@
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Physics/PhysicsService.h"
-#include "Modules/Physics/PhysicsSyncContext.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -33,10 +32,8 @@ namespace rei::physics
         }
     }
 
-    SyncBoxCollidersSystem::SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world,
-        const std::shared_ptr<PhysicsSyncContext>& context) :
+    SyncBoxCollidersSystem::SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world) :
         System(world),
-        _context(context),
         _colliders(FILTER(Transform, BoxCollider, ActiveTag))
     {
     }
@@ -72,13 +69,14 @@ namespace rei::physics
 
     void SyncBoxCollidersSystem::RefreshDynamicBodies()
     {
-        _context->ClearDynamicBodies();
+        auto& context = GetPhysics().GetSyncContext();
+        context.ClearDynamicBodies();
         for (const auto& [entity, body] : _bodies)
         {
             const auto handle = body.GetDynamicHandle();
-            if (handle != BodyHandle{}) _context->AddDynamicBody(entity, handle, body.Depth);
+            if (handle != BodyHandle{}) context.AddDynamicBody(entity, handle, body.Depth);
         }
-        _context->SortDynamicBodies();
+        context.SortDynamicBodies();
     }
 
     void SyncBoxCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, Body& body, bool changed)

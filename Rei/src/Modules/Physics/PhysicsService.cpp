@@ -113,6 +113,12 @@ namespace rei::physics
         return _backend->SetBodyMass(body, mass) == internal::BodyOperationStatus::Success;
     }
 
+    bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse)
+    {
+        if (!IsFinite(impulse) || (impulse.x == 0.0f && impulse.y == 0.0f && impulse.z == 0.0f)) return false;
+        return _backend->ApplyImpulse(body, impulse) == internal::BodyOperationStatus::Success;
+    }
+
     bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
     {
         if (!IsValidHalfExtents(halfExtents)) return false;

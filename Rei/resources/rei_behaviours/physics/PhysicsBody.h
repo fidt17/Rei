@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "Common/Math/Vector3.h"
 #include "Modules/Behaviour/Behaviour.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
 
@@ -18,6 +19,8 @@ namespace rei::physics
     public:
         REI_API BodyMotion GetMotion() const { return _motion; }
         REI_API f32 GetMass() const { return _mass; }
+        // One world-space impulse at the center of mass. Returns false until the dynamic body is registered.
+        REI_API bool ApplyImpulse(const math::Vector3& impulse) const;
 
         void AfterREI_SET() override
         {

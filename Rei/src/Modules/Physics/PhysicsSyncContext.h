@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <span>
+#include <unordered_map>
 #include <vector>
 
 #include "Bodies/BodyHandle.h"
@@ -20,11 +21,22 @@ namespace rei::physics
             std::size_t Depth;
         };
 
-        void ClearDynamicBodies() { _dynamicBodies.clear(); }
+        void ClearDynamicBodies()
+        {
+            _dynamicBodies.clear();
+            _handleByEntity.clear();
+        }
 
         void AddDynamicBody(const ecs::Entity entity, const BodyHandle handle, const std::size_t depth)
         {
             _dynamicBodies.push_back({entity, handle, depth});
+            _handleByEntity.emplace(entity, handle);
+        }
+
+        BodyHandle GetDynamicHandle(const ecs::Entity entity) const
+        {
+            const auto entry = _handleByEntity.find(entity);
+            return entry == _handleByEntity.end() ? BodyHandle{} : entry->second;
         }
 
         void SortDynamicBodies()
@@ -36,5 +48,6 @@ namespace rei::physics
 
     private:
         std::vector<DynamicBody> _dynamicBodies;
+        std::unordered_map<ecs::Entity, BodyHandle> _handleByEntity;
     };
 }

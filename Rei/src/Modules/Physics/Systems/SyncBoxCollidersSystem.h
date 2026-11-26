@@ -12,7 +12,6 @@
 namespace rei::physics
 {
     class PhysicsService;
-    class PhysicsSyncContext;
 
     class SyncBoxCollidersSystem final : public ecs::System
     {
@@ -31,7 +30,7 @@ namespace rei::physics
         };
 
     public:
-        SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world, const std::shared_ptr<PhysicsSyncContext>& context);
+        explicit SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world);
         void OnUpdate() override;
 
     private:
@@ -39,7 +38,6 @@ namespace rei::physics
         void RefreshDynamicBodies();
         void RemoveBody(PhysicsService& physics, Body& body);
 
-        std::shared_ptr<PhysicsSyncContext> _context;
         std::shared_ptr<ecs::Filter> _colliders;
         std::unordered_map<ecs::Entity, Body> _bodies;
     };

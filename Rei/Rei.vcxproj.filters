@@ -907,6 +907,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
+    <ClCompile Include="resources\rei_behaviours\physics\PhysicsBody.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\PhysicsStepSystem.cpp" />
