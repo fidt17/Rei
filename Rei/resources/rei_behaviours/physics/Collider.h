@@ -21,6 +21,8 @@ namespace rei::physics
 
         REI_EVENT(ecs::Entity) TriggerEnteredEvent;
         REI_EVENT(ecs::Entity) TriggerExitedEvent;
+        REI_EVENT(ecs::Entity) CollisionEnteredEvent;
+        REI_EVENT(ecs::Entity) CollisionExitedEvent;
 
     protected:
         SERIALIZE bool _isTrigger = false;

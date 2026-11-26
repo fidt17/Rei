@@ -723,9 +723,15 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
     REQUIRE(zone != BodyHandle{});
     REQUIRE(body != BodyHandle{});
 
+    const auto drainTriggers = [&]
+    {
+        auto events = physics.DrainColliderEvents();
+        std::erase_if(events, [](const ColliderEvent& event) { return event.Kind != ColliderEventKind::Trigger; });
+        return events;
+    };
     const auto checkEvent = [&](const bool entered)
     {
-        const auto events = physics.DrainTriggerEvents();
+        const auto events = drainTriggers();
         REQUIRE(events.size() == 1);
         CHECK(events[0].First == zone);
         CHECK(events[0].Second == body);
@@ -736,7 +742,7 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
     const auto moved = physics.GetBodyTransform(body);
     REQUIRE(moved.has_value());
     CHECK(moved->Position.x > 2.0f);
-    const auto passed = physics.DrainTriggerEvents();
+    const auto passed = drainTriggers();
     REQUIRE(passed.size() == 2);
     CHECK(passed[0].Entered);
     CHECK_FALSE(passed[1].Entered);
@@ -748,7 +754,7 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
     REQUIRE(physics.Step(step));
     checkEvent(true);
     for (i32 i = 0; i < 150; ++i) REQUIRE(physics.Step(step));
-    CHECK(physics.DrainTriggerEvents().empty());
+    CHECK(drainTriggers().empty());
 
     REQUIRE(physics.SetBodyTrigger(zone, false));
     REQUIRE(physics.Step(step));
@@ -759,7 +765,51 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
     REQUIRE(physics.RemoveBody(body));
     checkEvent(false);
     REQUIRE(physics.Step(step));
-    CHECK(physics.DrainTriggerEvents().empty());
+    CHECK(drainTriggers().empty());
+}
+
+TEST_CASE("Solid collision transitions survive resting and end on separation or removal", "[native][physics-service][physics-collision]")
+{
+    PhysicsService physics;
+    constexpr f32 step = 1.0f / 60.0f;
+    const auto floor = physics.AddBox({.Position = {0, -0.5f, 0}}, {2, 0.5f, 2}, BodyMotion::Static);
+    const auto sensor = physics.AddBox({.Position = {0, 1, 0}}, {1, 0.25f, 1}, {}, BodyMotion::Static, {}, 0, std::nullopt, true);
+    const auto body = physics.AddBox({.Position = {0, 3, 0}}, {0.5f, 0.5f, 0.5f}, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    REQUIRE(floor != BodyHandle{});
+    REQUIRE(sensor != BodyHandle{});
+    REQUIRE(body != BodyHandle{});
+    const auto expectCollision = [&](const bool entered)
+    {
+        auto events = physics.DrainColliderEvents();
+        std::erase_if(events, [](const ColliderEvent& event) { return event.Kind != ColliderEventKind::Collision; });
+        REQUIRE(events.size() == 1);
+        CHECK(events[0].First == floor);
+        CHECK(events[0].Second == body);
+        CHECK(events[0].Entered == entered);
+    };
+    const auto settle = [&]
+    {
+        for (i32 i = 0; i < 120; ++i) REQUIRE(physics.Step(step));
+    };
+    settle();
+    expectCollision(true);
+    settle();
+    CHECK(physics.DrainColliderEvents().empty());
+    const auto pose = physics.GetBodyTransform(body);
+    REQUIRE(pose.has_value());
+    CHECK(pose->Position.y == Catch::Approx(0.5f).margin(0.025f));
+
+    REQUIRE(physics.SetBodyTransform(floor, {.Position = {8, -0.5f, 0}}));
+    REQUIRE(physics.Step(step));
+    expectCollision(false);
+    REQUIRE(physics.SetBodyTransform(floor, {.Position = {0, -0.5f, 0}}));
+    REQUIRE(physics.SetBodyTransform(body, {.Position = {0, 2, 0}}));
+    settle();
+    expectCollision(true);
+    REQUIRE(physics.RemoveBody(floor));
+    expectCollision(false);
+    REQUIRE(physics.Step(step));
+    CHECK(physics.DrainColliderEvents().empty());
 }
 
 TEST_CASE("Setting body velocities replaces both values and preserves scheduled loads", "[native][physics-service][physics-velocity]")

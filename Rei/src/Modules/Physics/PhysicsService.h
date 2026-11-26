@@ -10,7 +10,7 @@
 #include "Bodies/BodyVelocity.h"
 #include "Bodies/PhysicsMaterialProperties.h"
 #include "Common/Math/Ray.h"
-#include "Events/TriggerEvent.h"
+#include "Events/ColliderEvent.h"
 #include "PhysicsSettings.h"
 #include "PhysicsSyncContext.h"
 #include "Queries/RaycastHit.h"
@@ -56,7 +56,7 @@ namespace rei::physics
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
         REI_API bool RemoveBody(BodyHandle body);
         REI_API bool Step(f32 deltaSeconds);
-        REI_API std::vector<TriggerEvent> DrainTriggerEvents();
+        REI_API std::vector<ColliderEvent> DrainColliderEvents();
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.
         // A ray starting inside a box hits at its origin. A miss or invalid input returns no hit.

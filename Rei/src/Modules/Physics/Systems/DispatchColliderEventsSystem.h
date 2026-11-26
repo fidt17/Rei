@@ -4,7 +4,7 @@
 
 namespace rei::physics
 {
-    class DispatchTriggerEventsSystem final : public ecs::System
+    class DispatchColliderEventsSystem final : public ecs::System
     {
     public:
         using System::System;

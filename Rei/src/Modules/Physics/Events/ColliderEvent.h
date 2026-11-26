@@ -4,10 +4,17 @@
 
 namespace rei::physics
 {
-    struct TriggerEvent
+    enum class ColliderEventKind
+    {
+        Trigger,
+        Collision
+    };
+
+    struct ColliderEvent
     {
         BodyHandle First;
         BodyHandle Second;
         bool Entered;
+        ColliderEventKind Kind;
     };
 }

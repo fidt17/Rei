@@ -9,7 +9,7 @@
 #include "Modules/Physics/Bodies/BodyTransform.h"
 #include "Modules/Physics/Bodies/BodyVelocity.h"
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
-#include "Modules/Physics/Events/TriggerEvent.h"
+#include "Modules/Physics/Events/ColliderEvent.h"
 #include "Modules/Physics/Queries/RaycastHit.h"
 
 namespace rei::physics::internal
@@ -48,7 +48,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const std::optional<math::Vector3>& center) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
         virtual bool Step(f32 deltaSeconds) = 0;
-        virtual std::vector<TriggerEvent> DrainTriggerEvents() = 0;
+        virtual std::vector<ColliderEvent> DrainColliderEvents() = 0;
 
         virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const = 0;
     };

@@ -573,7 +573,7 @@
     <ClInclude Include="resources\rei_behaviours\physics\PhysicsBody.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSyncContext.h" />
     <ClInclude Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.h" />
-    <ClInclude Include="src\Modules\Physics\Systems\DispatchTriggerEventsSystem.h" />
+    <ClInclude Include="src\Modules\Physics\Systems\DispatchColliderEventsSystem.h" />
     <ClInclude Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.h" />
     <ClInclude Include="src\Modules\Physics\Systems\PhysicsStepSystem.h" />
     <ClInclude Include="src\Modules\Physics\Components\ColliderChangedTag.h" />
@@ -707,6 +707,7 @@
     <ClInclude Include="src\Modules\Input\Pointer\PointerCollisionSystem.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltCollisionListener.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltConversions.h" />
     <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
@@ -718,7 +719,7 @@
     <ClInclude Include="src\Modules\Physics\PhysicsService.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
-    <ClInclude Include="src\Modules\Physics\Events\TriggerEvent.h" />
+    <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />
     <ClInclude Include="src\Modules\Render\Camera\AssignMainCameraSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\MainCameraTag.h" />
     <ClInclude Include="src\Modules\Render\Color\Color.h" />
@@ -922,7 +923,7 @@
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\PhysicsBody.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
-    <ClCompile Include="src\Modules\Physics\Systems\DispatchTriggerEventsSystem.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\DispatchColliderEventsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\SyncBoxCollidersSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\PhysicsStepSystem.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\PointerCollisionSystem.cpp" />

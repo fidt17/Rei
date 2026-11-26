@@ -201,9 +201,9 @@ namespace rei::physics
         return true;
     }
 
-    std::vector<TriggerEvent> PhysicsService::DrainTriggerEvents()
+    std::vector<ColliderEvent> PhysicsService::DrainColliderEvents()
     {
-        return _backend->DrainTriggerEvents();
+        return _backend->DrainColliderEvents();
     }
 
     bool PhysicsService::Step(const f32 deltaSeconds)
