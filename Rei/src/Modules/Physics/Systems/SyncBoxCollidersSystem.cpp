@@ -91,10 +91,15 @@ namespace rei::physics
         }
 
         auto motion = BodyMotion::Static;
+        std::optional<f32> mass;
         if (HAS(entity, PhysicsBody))
         {
             const auto& settings = GET(entity, PhysicsBody);
-            if (settings.IsEnabled()) motion = settings.GetMotion();
+            if (settings.IsEnabled())
+            {
+                motion = settings.GetMotion();
+                if (motion == BodyMotion::Dynamic) mass = settings.GetMass();
+            }
         }
         const bool motionChanged = body.Motion != motion;
         changed = changed || motionChanged || HAS(entity, ColliderChangedTag);
@@ -120,6 +125,10 @@ namespace rei::physics
         {
             body.Material = material;
         }
+        if (!motionChanged && body.Handle != BodyHandle{} && mass && body.Mass != mass && physics.SetBodyMass(body.Handle, *mass))
+        {
+            body.Mass = mass;
+        }
         if (!changed && body.Root == root) return;
 
         const auto& transform = GET(entity, Transform);
@@ -139,8 +148,9 @@ namespace rei::physics
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddBox(pose, halfExtents, center, motion, material);
+        body.Handle = physics.AddBox(pose, halfExtents, center, motion, material, 0, mass);
         body.Motion = motion;
+        body.Mass = mass;
         body.HalfExtents = halfExtents;
         body.Center = center;
         body.Material = material;

@@ -24,6 +24,12 @@ namespace rei::physics::internal
     {
         class JoltPhysicsBackend final : public IPhysicsBackend
         {
+            struct Body
+            {
+                JPH::BodyID Id;
+                std::optional<f32> Mass;
+            };
+
             static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
             static constexpr u32 TEMP_STORAGE_BYTES = 1024 * 1024;
 
@@ -38,7 +44,8 @@ namespace rei::physics::internal
             }
 
             BodyOperationStatus AddBox(const BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
-                const math::Vector3& center, const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material) override
+                const math::Vector3& center, const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material,
+                const std::optional<f32> mass) override
             {
                 if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
                 if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
@@ -58,6 +65,11 @@ namespace rei::physics::internal
                 settings.mUserData = body.BodyId;
                 settings.mFriction = material.Friction;
                 settings.mRestitution = material.Bounciness;
+                if (dynamic && mass)
+                {
+                    settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+                    settings.mMassPropertiesOverride.mMass = *mass;
+                }
                 const auto activation = dynamic ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
                 const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, activation);
                 if (id.IsInvalid())
@@ -65,7 +77,7 @@ namespace rei::physics::internal
                     _bodies.erase(entry);
                     return BodyOperationStatus::CapacityExceeded;
                 }
-                entry->second = id;
+                entry->second = {id, dynamic ? mass : std::nullopt};
                 return BodyOperationStatus::Success;
             }
 
@@ -76,7 +88,7 @@ namespace rei::physics::internal
 
                 JPH::RVec3 position;
                 JPH::Quat rotation;
-                _world.GetBodyInterface().GetPositionAndRotation(entry->second, position, rotation);
+                _world.GetBodyInterface().GetPositionAndRotation(entry->second.Id, position, rotation);
                 return BodyTransform{FromJoltPosition(position), FromJoltRotation(rotation)};
             }
 
@@ -85,7 +97,7 @@ namespace rei::physics::internal
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
-                _world.GetBodyInterface().SetPositionAndRotation(entry->second, ToJoltPosition(transform.Position),
+                _world.GetBodyInterface().SetPositionAndRotation(entry->second.Id, ToJoltPosition(transform.Position),
                     ToJoltRotation(transform.Rotation), JPH::EActivation::Activate);
                 return BodyOperationStatus::Success;
             }
@@ -97,11 +109,13 @@ namespace rei::physics::internal
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
                 auto& bodies = _world.GetBodyInterface();
+                auto& native = entry->second;
                 // These boxes are symmetric, so their local center of mass is the shape offset.
-                const auto offset = center ? JPH::Vec3(center->x, center->y, center->z) : bodies.GetShape(entry->second)->GetCenterOfMass();
+                const auto offset = center ? JPH::Vec3(center->x, center->y, center->z) : bodies.GetShape(native.Id)->GetCenterOfMass();
                 const auto shape = CreateBoxShape(halfExtents, offset);
                 if (shape.HasError()) return BodyOperationStatus::BackendFailure;
-                bodies.SetShape(entry->second, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+                bodies.SetShape(native.Id, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+                if (native.Mass) return ApplyMass(native, *native.Mass);
                 return BodyOperationStatus::Success;
             }
 
@@ -110,7 +124,7 @@ namespace rei::physics::internal
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
-                const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), entry->second);
+                const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), entry->second.Id);
                 if (!lock.Succeeded()) return BodyOperationStatus::BackendFailure;
 
                 auto& nativeBody = lock.GetBody();
@@ -119,14 +133,22 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            BodyOperationStatus SetBodyMass(const BodyHandle body, const f32 mass) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                return ApplyMass(entry->second, mass);
+            }
+
             BodyOperationStatus RemoveBody(const BodyHandle body) override
             {
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
                 auto& bodies = _world.GetBodyInterface();
-                bodies.RemoveBody(entry->second);
-                bodies.DestroyBody(entry->second);
+                bodies.RemoveBody(entry->second.Id);
+                bodies.DestroyBody(entry->second.Id);
                 _bodies.erase(entry);
                 return BodyOperationStatus::Success;
             }
@@ -156,6 +178,16 @@ namespace rei::physics::internal
             }
 
         private:
+            BodyOperationStatus ApplyMass(Body& body, const f32 mass)
+            {
+                const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), body.Id);
+                if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
+
+                lock.GetBody().GetMotionProperties()->ScaleToMass(mass);
+                body.Mass = mass;
+                return BodyOperationStatus::Success;
+            }
+
             static JPH::ShapeSettings::ShapeResult CreateBoxShape(const math::Vector3& halfExtents, JPH::Vec3Arg center)
             {
                 const JPH::BoxShapeSettings settings(JPH::Vec3(halfExtents.x, halfExtents.y, halfExtents.z), 0.0f);
@@ -171,7 +203,7 @@ namespace rei::physics::internal
             JPH::TempAllocatorImplWithMallocFallback _tempStorage{TEMP_STORAGE_BYTES};
             JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
             JPH::PhysicsSystem _world;
-            std::unordered_map<u64, JPH::BodyID> _bodies;
+            std::unordered_map<u64, Body> _bodies;
         };
     }
 

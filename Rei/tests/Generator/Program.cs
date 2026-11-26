@@ -126,7 +126,7 @@ AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h",
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h", new()
 {
-    ["_motion"] = Scalar(SerializedTypeEnum.Enum, "rei::physics::BodyMotion")
+    ["_motion"] = Scalar(SerializedTypeEnum.Enum, "rei::physics::BodyMotion"), ["_mass"] = Scalar(SerializedTypeEnum.Float, "f32")
 }, ["Transform"]);
 var generator = new BehaviourRegistrySourceGenerator(new OutputResources(output), new FixtureRegistry(objects));
 await generator.GenerateBehaviourRegistrySourceFile(behaviours, objects, [

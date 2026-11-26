@@ -35,6 +35,11 @@ namespace rei::physics
             return std::isfinite(material.Friction) && material.Friction >= 0.0f &&
                 material.Bounciness >= 0.0f && material.Bounciness <= 1.0f;
         }
+
+        bool IsValidMass(const f32 mass)
+        {
+            return std::isnormal(mass) && mass > 0.0f;
+        }
     }
 
     PhysicsService::PhysicsService(const PhysicsSettings& settings) : _backend(internal::CreateJoltPhysicsBackend(settings))
@@ -66,12 +71,20 @@ namespace rei::physics
     BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
         const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer)
     {
+        return AddBox(transform, halfExtents, center, motion, material, layer, std::nullopt);
+    }
+
+    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
+        const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer, std::optional<f32> mass)
+    {
         if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents) || !IsFinite(center)) return {};
         if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
         if (!IsValidMaterial(material)) return {};
+        if (motion == BodyMotion::Static) mass.reset();
+        if (mass && !IsValidMass(*mass)) return {};
 
         const BodyHandle body{_nextBodyId};
-        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer, material) != internal::BodyOperationStatus::Success) return {};
+        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer, material, mass) != internal::BodyOperationStatus::Success) return {};
 
         ++_nextBodyId;
         return body;
@@ -92,6 +105,12 @@ namespace rei::physics
     {
         if (!IsValidMaterial(material)) return false;
         return _backend->SetBodyMaterial(body, material) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::SetBodyMass(const BodyHandle body, const f32 mass)
+    {
+        if (!IsValidMass(mass)) return false;
+        return _backend->SetBodyMass(body, mass) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
