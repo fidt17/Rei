@@ -40,6 +40,11 @@ namespace rei::physics
         {
             return std::isnormal(mass) && mass > 0.0f;
         }
+
+        bool IsValidImpulse(const math::Vector3& impulse)
+        {
+            return IsFinite(impulse) && (impulse.x != 0.0f || impulse.y != 0.0f || impulse.z != 0.0f);
+        }
     }
 
     PhysicsService::PhysicsService(const PhysicsSettings& settings) : _backend(internal::CreateJoltPhysicsBackend(settings))
@@ -115,8 +120,14 @@ namespace rei::physics
 
     bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse)
     {
-        if (!IsFinite(impulse) || (impulse.x == 0.0f && impulse.y == 0.0f && impulse.z == 0.0f)) return false;
-        return _backend->ApplyImpulse(body, impulse) == internal::BodyOperationStatus::Success;
+        if (!IsValidImpulse(impulse)) return false;
+        return _backend->ApplyImpulse(body, impulse, std::nullopt) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse, const math::Vector3& worldPoint)
+    {
+        if (!IsValidImpulse(impulse) || !IsFinite(worldPoint)) return false;
+        return _backend->ApplyImpulse(body, impulse, worldPoint) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::ResetBodyMotion(const BodyHandle body)

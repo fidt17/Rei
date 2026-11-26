@@ -141,7 +141,8 @@ namespace rei::physics::internal
                 return ApplyMass(entry->second, mass);
             }
 
-            BodyOperationStatus ApplyImpulse(const BodyHandle body, const math::Vector3& impulse) override
+            BodyOperationStatus ApplyImpulse(const BodyHandle body, const math::Vector3& impulse,
+                const std::optional<math::Vector3>& worldPoint) override
             {
                 const auto entry = _bodies.find(body.BodyId);
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
@@ -150,7 +151,9 @@ namespace rei::physics::internal
                 const auto id = entry->second.Id;
                 if (bodies.GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
 
-                bodies.AddImpulse(id, JPH::Vec3(impulse.x, impulse.y, impulse.z));
+                const JPH::Vec3 nativeImpulse(impulse.x, impulse.y, impulse.z);
+                if (worldPoint) bodies.AddImpulse(id, nativeImpulse, ToJoltPosition(*worldPoint));
+                else bodies.AddImpulse(id, nativeImpulse);
                 return BodyOperationStatus::Success;
             }
 

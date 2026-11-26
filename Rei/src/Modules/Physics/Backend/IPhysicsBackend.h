@@ -32,7 +32,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material) = 0;
         virtual BodyOperationStatus SetBodyMass(BodyHandle body, f32 mass) = 0;
-        virtual BodyOperationStatus ApplyImpulse(BodyHandle body, const math::Vector3& impulse) = 0;
+        virtual BodyOperationStatus ApplyImpulse(BodyHandle body, const math::Vector3& impulse, const std::optional<math::Vector3>& worldPoint) = 0;
         virtual BodyOperationStatus ResetBodyMotion(BodyHandle body) = 0;
         virtual BodyOperationStatus SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const std::optional<math::Vector3>& center) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;

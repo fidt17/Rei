@@ -547,6 +547,41 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
     }, 35000, 1536);
 }
 
+TEST_CASE("Applying an impulse at a world point preserves translation and controls spin", "[native][physics-service][physics-impulse]")
+{
+    PhysicsService physics;
+    const math::Vector3 impulse{4.0f, 0.0f, 0.0f};
+    const math::Vector3 origins[] = {{10, 7, -6}, {10, 7, 0}, {10, 7, 6}};
+    const f32 offsets[] = {0.0f, 0.3f, -0.3f};
+    std::array<BodyHandle, 3> boxes;
+    for (size_t index = 0; index < boxes.size(); ++index)
+    {
+        boxes[index] = physics.AddBox({.Position = origins[index]}, {0.5f, 0.5f, 0.5f}, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+        REQUIRE(boxes[index] != BodyHandle{});
+        REQUIRE(physics.ApplyImpulse(boxes[index], impulse, origins[index] + math::Vector3{0, 0, offsets[index]}));
+    }
+    const auto obstacle = physics.AddStaticBox({.HalfExtents = {0.5f, 0.5f, 0.5f}});
+    REQUIRE(obstacle != BodyHandle{});
+    CHECK_FALSE(physics.ApplyImpulse(obstacle, impulse, {}));
+    CHECK_FALSE(physics.ApplyImpulse({}, impulse, {}));
+    CHECK_FALSE(physics.ApplyImpulse(boxes[0], {}, origins[0]));
+    CHECK_FALSE(physics.ApplyImpulse(boxes[0], impulse, {std::numeric_limits<f32>::quiet_NaN(), 0, 0}));
+
+    for (i32 step = 0; step < 8; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+    const auto center = physics.GetBodyTransform(boxes[0]);
+    const auto positive = physics.GetBodyTransform(boxes[1]);
+    const auto negative = physics.GetBodyTransform(boxes[2]);
+    REQUIRE(center.has_value());
+    REQUIRE(positive.has_value());
+    REQUIRE(negative.has_value());
+    CHECK(center->Position.x > 10.45f);
+    CHECK(positive->Position.x == Catch::Approx(center->Position.x).margin(0.005f));
+    CHECK(negative->Position.x == Catch::Approx(center->Position.x).margin(0.005f));
+    CHECK(center->Rotation.w == Catch::Approx(1.0f));
+    CHECK(positive->Rotation.y > 0.3f);
+    CHECK(negative->Rotation.y == Catch::Approx(-positive->Rotation.y));
+}
+
 TEST_CASE("Resetting a body's motion preserves its world pose", "[native][physics-service][physics-reset]")
 {
     PhysicsService physics;

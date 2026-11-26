@@ -23,6 +23,8 @@ namespace rei::physics
         REI_API f32 GetMass() const { return _mass; }
         // One world-space impulse at the center of mass. Returns false until the dynamic body is registered.
         REI_API bool ApplyImpulse(const math::Vector3& impulse) const;
+        // Both the impulse and its point of application are in world space.
+        REI_API bool ApplyImpulse(const math::Vector3& impulse, const math::Vector3& worldPoint) const;
         // Clears linear and angular velocities and accumulated forces and torque.
         REI_API bool ResetMotion() const;
 
