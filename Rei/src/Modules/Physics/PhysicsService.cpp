@@ -119,6 +119,11 @@ namespace rei::physics
         return _backend->ApplyImpulse(body, impulse) == internal::BodyOperationStatus::Success;
     }
 
+    bool PhysicsService::ResetBodyMotion(const BodyHandle body)
+    {
+        return _backend->ResetBodyMotion(body) == internal::BodyOperationStatus::Success;
+    }
+
     bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
     {
         if (!IsValidHalfExtents(halfExtents)) return false;

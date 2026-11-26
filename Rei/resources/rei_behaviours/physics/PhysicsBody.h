@@ -8,6 +8,8 @@
 
 namespace rei::physics
 {
+    struct BodyHandle;
+
     class PhysicsBody : public Behaviour
     {
         REQUIRE_COMPONENT(Transform)
@@ -21,11 +23,16 @@ namespace rei::physics
         REI_API f32 GetMass() const { return _mass; }
         // One world-space impulse at the center of mass. Returns false until the dynamic body is registered.
         REI_API bool ApplyImpulse(const math::Vector3& impulse) const;
+        // Clears linear and angular velocities and accumulated forces and torque.
+        REI_API bool ResetMotion() const;
 
         void AfterREI_SET() override
         {
             if (!std::isnormal(_mass) || _mass <= 0.0f) _mass = 1.0f;
         }
+
+    private:
+        BodyHandle GetDynamicHandle() const;
     };
 }
 

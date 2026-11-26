@@ -40,6 +40,7 @@ namespace rei::physics
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
         REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse);
+        REI_API bool ResetBodyMotion(BodyHandle body);
         REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
         REI_API bool RemoveBody(BodyHandle body);

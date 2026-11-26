@@ -524,6 +524,13 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
             CHECK(heavyPose->Position.x - 8.0f == Catch::Approx(lightPose->Position.x / 4.0f).margin(0.01f));
             CHECK(lightPose->Rotation.w == Catch::Approx(1.0f));
 
+            REQUIRE(getBody(2).ResetMotion());
+            REQUIRE(physics.Step(1.0f / 60.0f));
+            const auto reset = physics.GetBodyTransform(heavy);
+            REQUIRE(reset.has_value());
+            CHECK(reset->Position.x == Catch::Approx(heavyPose->Position.x));
+            CHECK(reset->Position.y == Catch::Approx(heavyPose->Position.y - 0.0027f).margin(0.001f));
+
             getBody(1).Disable();
             CHECK_FALSE(getBody(1).ApplyImpulse(impulse));
             entities.DeleteBehaviour(entities.GetBySceneId(2), entities.GetBehaviourRegistry().GetId<BoxCollider>());
@@ -538,6 +545,38 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
         });
         fixture.Stop();
     }, 35000, 1536);
+}
+
+TEST_CASE("Resetting a body's motion preserves its world pose", "[native][physics-service][physics-reset]")
+{
+    PhysicsService physics;
+    const auto obstacle = physics.AddStaticBox({.Transform = {.Position = {1.4f, 9, 0.6f}}, .HalfExtents = {0.25f, 2, 0.25f}});
+    const auto body = physics.AddBox({.Position = {0, 9, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Dynamic);
+    REQUIRE(obstacle != BodyHandle{});
+    REQUIRE(body != BodyHandle{});
+    CHECK_FALSE(physics.ResetBodyMotion(obstacle));
+    CHECK_FALSE(physics.ResetBodyMotion({}));
+    REQUIRE(physics.ApplyImpulse(body, {9600, 0, 0}));
+    for (i32 step = 0; step < 16; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+    const auto before = physics.GetBodyTransform(body);
+    REQUIRE(before.has_value());
+    CHECK(std::abs(before->Rotation.w) < 0.999f);
+
+    // Move clear of the obstacle without clearing the velocity from the collision.
+    const BodyTransform start{.Position = {-4, 8, 2}, .Rotation = before->Rotation};
+    REQUIRE(physics.SetBodyTransform(body, start));
+    REQUIRE(physics.ResetBodyMotion(body));
+    const auto reset = physics.GetBodyTransform(body);
+    REQUIRE(reset.has_value());
+    CHECK(glm::vec3(reset->Position) == glm::vec3(start.Position));
+    CHECK(std::abs(glm::dot(reset->Rotation, start.Rotation)) == Catch::Approx(1.0f));
+    for (i32 step = 0; step < 12; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
+    const auto after = physics.GetBodyTransform(body);
+    REQUIRE(after.has_value());
+    CHECK(after->Position.x == Catch::Approx(start.Position.x));
+    CHECK(after->Position.z == Catch::Approx(start.Position.z));
+    CHECK(after->Position.y == Catch::Approx(7.79f).margin(0.02f));
+    CHECK(std::abs(glm::dot(after->Rotation, start.Rotation)) == Catch::Approx(1.0f));
 }
 
 TEST_CASE("Physics service validates box geometry and reuses capacity without reusing handles", "[native][physics-service]")

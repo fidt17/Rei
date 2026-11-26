@@ -154,6 +154,18 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            BodyOperationStatus ResetBodyMotion(const BodyHandle body) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), entry->second.Id);
+                if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
+
+                lock.GetBody().GetMotionProperties()->ResetMotion();
+                return BodyOperationStatus::Success;
+            }
+
             BodyOperationStatus RemoveBody(const BodyHandle body) override
             {
                 const auto entry = _bodies.find(body.BodyId);
