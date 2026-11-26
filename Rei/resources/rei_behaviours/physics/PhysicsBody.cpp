@@ -18,6 +18,12 @@ namespace rei::physics
         return handle != BodyHandle{} && GetPhysics().ApplyImpulse(handle, impulse, worldPoint);
     }
 
+    bool PhysicsBody::ApplyAngularImpulse(const math::Vector3& impulse) const
+    {
+        const auto handle = GetDynamicHandle();
+        return handle != BodyHandle{} && GetPhysics().ApplyAngularImpulse(handle, impulse);
+    }
+
     bool PhysicsBody::ApplyForce(const math::Vector3& force, const f32 durationSeconds) const
     {
         const auto handle = GetDynamicHandle();

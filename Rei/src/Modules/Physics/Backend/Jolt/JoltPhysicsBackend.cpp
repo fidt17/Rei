@@ -174,6 +174,19 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            BodyOperationStatus ApplyAngularImpulse(const BodyHandle body, const math::Vector3& impulse) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                auto& bodies = _world.GetBodyInterface();
+                const auto id = entry->second.Id;
+                if (bodies.GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
+
+                bodies.AddAngularImpulse(id, JPH::Vec3(impulse.x, impulse.y, impulse.z));
+                return BodyOperationStatus::Success;
+            }
+
             BodyOperationStatus ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds,
                 const std::optional<math::Vector3>& worldPoint) override
             {

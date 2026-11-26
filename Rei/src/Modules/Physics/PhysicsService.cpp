@@ -135,6 +135,12 @@ namespace rei::physics
         return _backend->ApplyImpulse(body, impulse, worldPoint) == internal::BodyOperationStatus::Success;
     }
 
+    bool PhysicsService::ApplyAngularImpulse(const BodyHandle body, const math::Vector3& impulse)
+    {
+        if (!IsNonZeroAndFinite(impulse)) return false;
+        return _backend->ApplyAngularImpulse(body, impulse) == internal::BodyOperationStatus::Success;
+    }
+
     bool PhysicsService::ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds)
     {
         if (!IsValidTimedVector(force, durationSeconds)) return false;

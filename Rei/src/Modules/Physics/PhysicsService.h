@@ -41,6 +41,7 @@ namespace rei::physics
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
         REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse);
         REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse, const math::Vector3& worldPoint);
+        REI_API bool ApplyAngularImpulse(BodyHandle body, const math::Vector3& impulse);
         REI_API bool ApplyForce(BodyHandle body, const math::Vector3& force, f32 durationSeconds);
         REI_API bool ApplyForce(BodyHandle body, const math::Vector3& force, const math::Vector3& worldPoint, f32 durationSeconds);
         REI_API bool ApplyTorque(BodyHandle body, const math::Vector3& torque, f32 durationSeconds);

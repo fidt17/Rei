@@ -677,6 +677,58 @@ TEST_CASE("A sustained force follows its point on the body", "[native][physics-s
     CHECK(shifted->Rotation.y < -0.08f);
 }
 
+TEST_CASE("An angular impulse changes rotation speed from the first step", "[native][physics-service][physics-angular-impulse]")
+{
+    PhysicsService physics;
+    constexpr f32 stepSeconds = 0.02f;
+    const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
+    const math::Vector3 impulseStart{2, 5, 3};
+    const math::Vector3 torqueStart{-2, 5, 3};
+    const math::Vector3 impulse{0, 0.5f, 0};
+    const auto impulseBody = physics.AddBox({.Position = impulseStart}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto torqueBody = physics.AddBox({.Position = torqueStart}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto staticBody = physics.AddBox({}, halfExtents, BodyMotion::Static);
+    REQUIRE(impulseBody != BodyHandle{});
+    REQUIRE(torqueBody != BodyHandle{});
+    REQUIRE(staticBody != BodyHandle{});
+    CHECK_FALSE(physics.ApplyAngularImpulse({}, impulse));
+    CHECK_FALSE(physics.ApplyAngularImpulse(staticBody, impulse));
+    CHECK_FALSE(physics.ApplyAngularImpulse(impulseBody, {}));
+    CHECK_FALSE(physics.ApplyAngularImpulse(impulseBody, {0, std::numeric_limits<f32>::quiet_NaN(), 0}));
+
+    REQUIRE(physics.ApplyAngularImpulse(impulseBody, impulse));
+    REQUIRE(physics.ApplyTorque(torqueBody, impulse / 0.1f, 0.1f));
+
+    const auto readYaw = [&](const BodyHandle body, const math::Vector3& start)
+    {
+        const auto pose = physics.GetBodyTransform(body);
+        REQUIRE(pose.has_value());
+        CHECK(pose->Position.x == Catch::Approx(start.x));
+        CHECK(pose->Position.z == Catch::Approx(start.z));
+        return 2.0f * std::atan2(pose->Rotation.y, pose->Rotation.w);
+    };
+
+    REQUIRE(physics.Step(stepSeconds));
+    const f32 impulseFirst = readYaw(impulseBody, impulseStart);
+    const f32 torqueFirst = readYaw(torqueBody, torqueStart);
+    CHECK(impulseFirst == Catch::Approx(0.06f).margin(0.001f));
+    CHECK(torqueFirst == Catch::Approx(0.012f).margin(0.001f));
+
+    for (i32 step = 0; step < 4; ++step) REQUIRE(physics.Step(stepSeconds));
+    const f32 impulseBeforeCoast = readYaw(impulseBody, impulseStart);
+    const f32 torqueBeforeCoast = readYaw(torqueBody, torqueStart);
+    REQUIRE(physics.Step(stepSeconds));
+    const f32 impulseCoast = readYaw(impulseBody, impulseStart) - impulseBeforeCoast;
+    const f32 torqueCoast = readYaw(torqueBody, torqueStart) - torqueBeforeCoast;
+    CHECK(impulseCoast == Catch::Approx(impulseFirst).margin(0.001f));
+    CHECK(torqueCoast == Catch::Approx(impulseCoast).margin(0.001f));
+
+    REQUIRE(physics.ResetBodyMotion(impulseBody));
+    const f32 yawAfterReset = readYaw(impulseBody, impulseStart);
+    REQUIRE(physics.Step(stepSeconds));
+    CHECK(readYaw(impulseBody, impulseStart) == Catch::Approx(yawAfterReset));
+}
+
 TEST_CASE("Timed torque spins a body in place and stops accelerating when it expires", "[native][physics-service][physics-torque]")
 {
     PhysicsService physics;
