@@ -46,9 +46,9 @@ namespace rei::physics
             return IsFinite(vector) && (vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f);
         }
 
-        bool IsValidForce(const math::Vector3& force, const f32 durationSeconds)
+        bool IsValidTimedVector(const math::Vector3& vector, const f32 durationSeconds)
         {
-            return IsNonZeroAndFinite(force) && std::isfinite(durationSeconds) && durationSeconds > 0.0f;
+            return IsNonZeroAndFinite(vector) && std::isfinite(durationSeconds) && durationSeconds > 0.0f;
         }
     }
 
@@ -137,14 +137,20 @@ namespace rei::physics
 
     bool PhysicsService::ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds)
     {
-        if (!IsValidForce(force, durationSeconds)) return false;
+        if (!IsValidTimedVector(force, durationSeconds)) return false;
         return _backend->ApplyForce(body, force, durationSeconds, std::nullopt) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::ApplyForce(const BodyHandle body, const math::Vector3& force, const math::Vector3& worldPoint, const f32 durationSeconds)
     {
-        if (!IsValidForce(force, durationSeconds) || !IsFinite(worldPoint)) return false;
+        if (!IsValidTimedVector(force, durationSeconds) || !IsFinite(worldPoint)) return false;
         return _backend->ApplyForce(body, force, durationSeconds, worldPoint) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::ApplyTorque(const BodyHandle body, const math::Vector3& torque, const f32 durationSeconds)
+    {
+        if (!IsValidTimedVector(torque, durationSeconds)) return false;
+        return _backend->ApplyTorque(body, torque, durationSeconds) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::ResetBodyMotion(const BodyHandle body)

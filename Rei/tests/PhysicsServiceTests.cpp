@@ -677,6 +677,53 @@ TEST_CASE("A sustained force follows its point on the body", "[native][physics-s
     CHECK(shifted->Rotation.y < -0.08f);
 }
 
+TEST_CASE("Timed torque spins a body in place and stops accelerating when it expires", "[native][physics-service][physics-torque]")
+{
+    PhysicsService physics;
+    constexpr f32 stepSeconds = 0.02f;
+    const math::Vector3 start{2, 5, 3};
+    const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
+    const math::Vector3 torque{0, 5, 0};
+    const auto body = physics.AddBox({.Position = start}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto staticBody = physics.AddBox({}, halfExtents, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+    REQUIRE(staticBody != BodyHandle{});
+    CHECK_FALSE(physics.ApplyTorque({}, torque, 0.03f));
+    CHECK_FALSE(physics.ApplyTorque(staticBody, torque, 0.03f));
+    CHECK_FALSE(physics.ApplyTorque(body, {}, 0.03f));
+    CHECK_FALSE(physics.ApplyTorque(body, {0, std::numeric_limits<f32>::infinity(), 0}, 0.03f));
+    CHECK_FALSE(physics.ApplyTorque(body, torque, 0.0f));
+    CHECK_FALSE(physics.ApplyTorque(body, torque, std::numeric_limits<f32>::quiet_NaN()));
+    REQUIRE(physics.ApplyTorque(body, torque, 0.03f));
+    REQUIRE(physics.ApplyTorque(body, torque, 0.03f));
+
+    const auto stepAndReadYaw = [&](const BodyHandle target)
+    {
+        REQUIRE(physics.Step(stepSeconds));
+        const auto pose = physics.GetBodyTransform(target);
+        REQUIRE(pose.has_value());
+        CHECK(pose->Position.x == Catch::Approx(start.x));
+        CHECK(pose->Position.z == Catch::Approx(start.z));
+        return 2.0f * std::atan2(pose->Rotation.y, pose->Rotation.w);
+    };
+    const auto first = stepAndReadYaw(body);
+    const auto second = stepAndReadYaw(body);
+    const auto third = stepAndReadYaw(body);
+    CHECK(first == Catch::Approx(0.024f).margin(0.0002f));
+    CHECK(second - first == Catch::Approx(0.036f).margin(0.0002f));
+    CHECK(third - second == Catch::Approx(second - first).margin(0.0002f));
+
+    REQUIRE(physics.ApplyTorque(body, torque, 1.0f));
+    REQUIRE(physics.ResetBodyMotion(body));
+    CHECK(stepAndReadYaw(body) == Catch::Approx(third).margin(0.0001f));
+    REQUIRE(physics.ApplyTorque(body, torque, 1.0f));
+    REQUIRE(physics.RemoveBody(body));
+    CHECK_FALSE(physics.ApplyTorque(body, torque, 1.0f));
+    const auto replacement = physics.AddBox({.Position = start}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    REQUIRE(replacement != BodyHandle{});
+    CHECK(stepAndReadYaw(replacement) == 0.0f);
+}
+
 TEST_CASE("Resetting a body's motion preserves its world pose", "[native][physics-service][physics-reset]")
 {
     PhysicsService physics;

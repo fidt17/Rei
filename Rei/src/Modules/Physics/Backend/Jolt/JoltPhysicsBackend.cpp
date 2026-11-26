@@ -40,6 +40,13 @@ namespace rei::physics::internal
                 std::optional<JPH::RVec3> LocalPoint;
             };
 
+            struct ScheduledTorque
+            {
+                JPH::BodyID Body;
+                JPH::Vec3 Torque;
+                f64 RemainingSeconds;
+            };
+
             static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
             static constexpr u32 TEMP_STORAGE_BYTES = 1024 * 1024;
 
@@ -187,6 +194,18 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            BodyOperationStatus ApplyTorque(const BodyHandle body, const math::Vector3& torque, const f32 durationSeconds) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                const auto id = entry->second.Id;
+                if (_world.GetBodyInterface().GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
+
+                _torques.push_back({id, JPH::Vec3(torque.x, torque.y, torque.z), durationSeconds});
+                return BodyOperationStatus::Success;
+            }
+
             BodyOperationStatus ResetBodyMotion(const BodyHandle body) override
             {
                 const auto entry = _bodies.find(body.BodyId);
@@ -196,7 +215,7 @@ namespace rei::physics::internal
                 if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
 
                 lock.GetBody().GetMotionProperties()->ResetMotion();
-                RemoveForces(entry->second.Id);
+                RemoveScheduledLoads(entry->second.Id);
                 return BodyOperationStatus::Success;
             }
 
@@ -206,7 +225,7 @@ namespace rei::physics::internal
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
                 auto& bodies = _world.GetBodyInterface();
-                RemoveForces(entry->second.Id);
+                RemoveScheduledLoads(entry->second.Id);
                 bodies.RemoveBody(entry->second.Id);
                 bodies.DestroyBody(entry->second.Id);
                 _bodies.erase(entry);
@@ -218,18 +237,22 @@ namespace rei::physics::internal
                 auto& bodies = _world.GetBodyInterface();
                 for (auto& force : _forces)
                 {
-                    const auto activeSeconds = (std::min)(force.RemainingSeconds, static_cast<f64>(deltaSeconds));
-                    const auto fraction = static_cast<f32>(activeSeconds / deltaSeconds);
-                    const auto value = force.Force * fraction;
+                    const auto value = force.Force * ConsumeStepFraction(force.RemainingSeconds, deltaSeconds);
                     if (force.LocalPoint)
                     {
                         const auto point = bodies.GetWorldTransform(force.Body) * *force.LocalPoint;
                         bodies.AddForce(force.Body, value, point, JPH::EActivation::Activate);
                     }
                     else bodies.AddForce(force.Body, value, JPH::EActivation::Activate);
-                    force.RemainingSeconds -= activeSeconds;
                 }
                 std::erase_if(_forces, [](const ScheduledForce& force) { return force.RemainingSeconds <= 0.0; });
+
+                for (auto& torque : _torques)
+                {
+                    const auto value = torque.Torque * ConsumeStepFraction(torque.RemainingSeconds, deltaSeconds);
+                    bodies.AddTorque(torque.Body, value, JPH::EActivation::Activate);
+                }
+                std::erase_if(_torques, [](const ScheduledTorque& torque) { return torque.RemainingSeconds <= 0.0; });
 
                 const auto result = _world.Update(deltaSeconds, 1, &_tempStorage, &_jobs);
                 if (result == JPH::EPhysicsUpdateError::None) return true;
@@ -254,9 +277,17 @@ namespace rei::physics::internal
             }
 
         private:
-            void RemoveForces(const JPH::BodyID id)
+            static f32 ConsumeStepFraction(f64& remainingSeconds, const f32 deltaSeconds)
+            {
+                const auto activeSeconds = (std::min)(remainingSeconds, static_cast<f64>(deltaSeconds));
+                remainingSeconds -= activeSeconds;
+                return static_cast<f32>(activeSeconds / deltaSeconds);
+            }
+
+            void RemoveScheduledLoads(const JPH::BodyID id)
             {
                 std::erase_if(_forces, [id](const ScheduledForce& force) { return force.Body == id; });
+                std::erase_if(_torques, [id](const ScheduledTorque& torque) { return torque.Body == id; });
             }
 
             BodyOperationStatus ApplyMass(Body& body, const f32 mass)
@@ -286,6 +317,7 @@ namespace rei::physics::internal
             JPH::PhysicsSystem _world;
             std::unordered_map<u64, Body> _bodies;
             std::vector<ScheduledForce> _forces;
+            std::vector<ScheduledTorque> _torques;
         };
     }
 
