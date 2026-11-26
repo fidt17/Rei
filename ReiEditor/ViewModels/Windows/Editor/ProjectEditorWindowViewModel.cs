@@ -104,6 +104,7 @@ public class ProjectEditorWindowViewModel : BaseViewModel
     {
         if (_disposed) return;
 
+        ProjectWindow.OnProjectLoaded();
         _sceneManagementService.CurrentScene.Subscribe(HandleCurrentSceneChangedEvent);
 
         HandleCurrentSceneChangedEvent(_sceneManagementService.CurrentScene.Value);

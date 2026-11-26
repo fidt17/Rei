@@ -22,9 +22,19 @@ namespace ReiEditor.Tests.Models.ProjectManagement.Setup;
 [Trait("Area", "Projects")]
 public sealed class ProjectSetupServiceTests
 {
-    private sealed class TestDefaultSettings(Func<Task> initialize) : IDefaultRendererSettingsService
+    private sealed class TestDefaultAssets(List<string> calls, Func<Task> initialize) : IDefaultProjectDataAssetsService
     {
-        public Task EnsureCreated() => initialize();
+        public Task EnsureRendererSettings()
+        {
+            calls.Add("renderer defaults");
+            return initialize();
+        }
+
+        public Task EnsurePhysicsMaterial()
+        {
+            calls.Add("physics defaults");
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class TestProjectUpdateService(Func<Project, Task> update) : IProjectUpdateService
@@ -124,7 +134,7 @@ public sealed class ProjectSetupServiceTests
             Service = new(Logger, Scenes, active, Assets, Procedures,
                 new TestProjectUpdateService(project => { Assert.Same(Fixture.Project, project); Calls.Add("update"); return OnUpdate(); }),
                 new DefaultSceneTemplate(Entities, new TestBehaviourRegistry()), Build, Fixture.Resources,
-                new TestDefaultSettings(() => { Calls.Add("defaults"); return OnDefaults(); }));
+                new TestDefaultAssets(Calls, () => OnDefaults()));
         }
 
         public Scene CreateScene(string id)
@@ -158,7 +168,7 @@ public sealed class ProjectSetupServiceTests
 
         await context.Service.PrepareProject();
 
-        Assert.Equal(new[] { "update", "defaults", "initialize", "create", "load:default", "template:Main Camera", "template:Point Light", "save", "build" }, context.Calls);
+        Assert.Equal(new[] { "update", "renderer defaults", "physics defaults", "initialize", "create", "load:default", "template:Main Camera", "template:Point Light", "save", "build" }, context.Calls);
         var creation = Assert.Single(context.Scenes.CreateCalls);
         Assert.Equal("Scenes", creation.Path);
         Assert.StartsWith("New Scene", creation.Name);
@@ -186,7 +196,7 @@ public sealed class ProjectSetupServiceTests
 
         Assert.Equal(lastSceneExists ? new[] { "last" } : new[] { "last", "fallback" }, context.Assets.LoadCalls);
         Assert.Same(selected, Assert.Single(context.Scenes.Loaded));
-        Assert.Equal(new[] { "update", "defaults", "initialize", "load:" + selected.AssetId, "build" }, context.Calls);
+        Assert.Equal(new[] { "update", "renderer defaults", "physics defaults", "initialize", "load:" + selected.AssetId, "build" }, context.Calls);
         Assert.Empty(context.Scenes.CreateCalls);
         Assert.False(context.Procedures.AnyActiveProcedures());
     }
@@ -388,7 +398,7 @@ public sealed class ProjectSetupServiceTests
         context.OnDefaults = () => throw new InvalidOperationException("default creation failed");
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => context.Service.PrepareProject());
         Assert.Equal("default creation failed", error.Message);
-        Assert.Equal(new[] { "update", "defaults" }, context.Calls);
+        Assert.Equal(new[] { "update", "renderer defaults" }, context.Calls);
         Assert.False(context.Fixture.Project.HasBeenSetup);
         Assert.False(context.Procedures.AnyActiveProcedures());
     }

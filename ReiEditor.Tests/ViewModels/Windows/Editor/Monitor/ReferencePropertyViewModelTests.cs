@@ -1,10 +1,20 @@
 using System.Diagnostics.CodeAnalysis;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 using ReiEditor.Models.EditorApp.Selection;
+using ReiEditor.Models.Resources;
 using ReiEditor.Models.Services.Assets;
+using ReiEditor.Models.Services.Assets.DataAssets;
 using ReiEditor.Models.Services.Assets.Meta;
 using ReiEditor.Models.Services.Assets.Search;
 using ReiEditor.Models.Services.Assets.Scripting;
+using ReiEditor.Models.Services.Assets.Scripting.Serialization;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization.Types;
 using ReiEditor.Models.Services.Components;
 using ReiEditor.Models.Services.Entities;
@@ -12,6 +22,8 @@ using ReiEditor.Models.Services.Scenes;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom;
+using ReiEditor.Views.Controls.Assets;
+using ISelectable = ReiEditor.Models.EditorApp.Selection.ISelectable;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Monitor;
 
@@ -41,6 +53,15 @@ public sealed class ReferencePropertyViewModelTests
         public AssetType GetAssetTypeForTemplateType(string? templateTypeName) => AssetType.Texture;
 
         public IReadOnlyList<string> GetExtensionsForAssetType(AssetType assetType) => [".png"];
+    }
+
+    private sealed class TestDataAssetTypes(DataAssetTypeInfo type) : IDataAssetTypeRegistry
+    {
+        public IEnumerable<DataAssetTypeInfo> GetDataAssetTypes() => [type];
+        public DataAssetTypeInfo? GetDataAssetType(int id) => id == type.TypeId ? type : null;
+        public DataAssetTypeInfo? GetDataAssetType(string name) => name == type.ObjectName ? type : null;
+        public int AllocateDataAssetTypeId() => throw new NotSupportedException();
+        public Task RefreshAsync(IEnumerable<SerializableObjectInfo> declarations) => throw new NotSupportedException();
     }
 
     /// <summary>
@@ -136,6 +157,77 @@ public sealed class ReferencePropertyViewModelTests
         id.Value = "missing";
         Assert.True(viewModel.AssetPicker.IsMissingAsset);
         Assert.Equal("missing", viewModel.AssetPicker.SelectedAssetId);
+    }
+
+    [AvaloniaFact]
+    public void PhysicsMaterialPickerFindsAssetsRegisteredAfterMonitorOpens()
+    {
+        const string defaultPath = "C:/Assets/Settings/Physics/Default Physics Material.asset";
+        const string replacementPath = "C:/Assets/Ice.asset";
+        const string wrongTypePath = "C:/Assets/Renderer Settings.asset";
+        var registry = new AssetRegistry(new TestLogger<AssetRegistry>());
+        var type = new DataAssetTypeInfo(1, new SerializableObjectInfo("rei::physics", "PhysicsMaterial", false, new ObjectFile<string>("", ""), new(), ""));
+        var property = new SerializedProperty("_material", SerializedTypeEnum.Custom, null, "AssetRef<rei::physics::PhysicsMaterial>", null);
+        var id = new SerializedProperty("Id", SerializedTypeEnum.String, SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, "string", property);
+        property.Value = new Dictionary<string, SerializedProperty> { ["Id"] = id };
+        var focus = new TestProjectAssetFocusService();
+        using var viewModel = new AssetPropertyViewModel(property, new TestAssetSearchService(), registry, new TestAssetTypeMapper(), focus, new TestDataAssetTypes(type));
+        var picker = viewModel.AssetPicker!;
+
+        var theme = new FluentTheme();
+        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        Application.Current!.Styles.Add(theme);
+        Application.Current.Styles.Add(styles);
+        var view = new AssetPickerView { DataContext = picker, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+        var window = new Window { Width = 450, Height = 300, Content = view };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var label = view.FindControl<Border>("LabelBorder")!;
+            var select = view.FindControl<Button>("SelectButton")!;
+            var flyout = select.Flyout!;
+
+            Assert.True(picker.IsMissingAsset);
+            Click(label);
+            Assert.True(flyout.IsOpen);
+            Assert.Empty(focus.AssetIds);
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+
+            registry.RegisterNewAssets([
+                new DataAssetInfo(new AssetMeta(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL), defaultPath, type.TypeId),
+                new DataAssetInfo(new AssetMeta("ice"), replacementPath, type.TypeId),
+                new DataAssetInfo(new AssetMeta("renderer"), wrongTypePath, 2)
+            ]);
+
+            Click(label);
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, Assert.Single(focus.AssetIds));
+            Assert.Equal("Default Physics Material", picker.AssetName);
+
+            Click(select);
+            Assert.True(flyout.IsOpen);
+            Assert.Equal(new[] { SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, "ice" }, picker.SearchResults.Select(result => result.AssetId));
+            Assert.False(picker.TryAssignAssetFromPath(wrongTypePath));
+            Assert.Single(picker.SearchResults, result => result.AssetId == "ice").SelectCommand.Execute(null);
+            Assert.Equal("ice", id.Value);
+            Assert.False(flyout.IsOpen);
+        }
+        finally
+        {
+            window.Close();
+            Application.Current.Styles.Remove(styles);
+            Application.Current.Styles.Remove(theme);
+        }
+
+        void Click(Control control)
+        {
+            var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     /// <summary>

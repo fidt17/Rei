@@ -748,6 +748,7 @@
     <ClInclude Include="resources\rei_behaviours\render\light\AmbientLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\PointLight.h" />
     <ClInclude Include="resources\rei_behaviours\physics\BoxCollider.h" />
+    <ClInclude Include="resources\rei_data_assets\physics\PhysicsMaterial.h" />
     <ClInclude Include="resources\rei_behaviours\physics\PhysicsBody.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSyncContext.h" />
     <ClInclude Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.h" />

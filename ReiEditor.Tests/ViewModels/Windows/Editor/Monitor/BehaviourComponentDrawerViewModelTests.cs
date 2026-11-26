@@ -14,6 +14,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ReiEditor.Models.EditorApp.Scene.Commands.Entities;
 using ReiEditor.Models.Resources;
+using ReiEditor.Models.Services.Assets;
+using ReiEditor.Models.Services.Assets.Search;
 using ReiEditor.Models.Services.Assets.Scripting;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization.Types;
@@ -219,10 +221,10 @@ public sealed class BehaviourComponentDrawerViewModelTests
     }
 
     [AvaloniaFact]
-    public void ColliderEditIconSitsBesideBothFieldsAndShowsCheckedState()
+    public void ColliderEditIconStaysBesideBoundsAndClearingMaterialRestoresDefault()
     {
         const int BOX_ID = 43;
-        const string SOURCE = "SERIALIZE math::Vector3 _size;\nSERIALIZE math::Vector3 _center;";
+        const string SOURCE = "SERIALIZE math::Vector3 _size;\nSERIALIZE math::Vector3 _center;\nSERIALIZE assets::AssetRef<PhysicsMaterial> _material;";
         var parser = new SourceFilesUtility(null!, null!, null!);
         var info = new BehaviourAssetInfo("rei::physics", EngineBehavioursConstants.BOX_COLLIDER, BOX_ID,
             new ObjectFile<string>(SOURCE, "C:/BoxCollider.h"), parser.GetSerializedProperties(SOURCE), [], "BoxCollider.h");
@@ -233,9 +235,13 @@ public sealed class BehaviourComponentDrawerViewModelTests
                 axis => new SerializedProperty(axis, SerializedTypeEnum.Float, 1f, "float", null));
             component.AddProperty(new SerializedProperty(name, SerializedTypeEnum.Custom, axes, "Vector3", null));
         }
+        var materialId = new SerializedProperty("Id", SerializedTypeEnum.String, "custom-material", "std::string", null);
+        component.AddProperty(new SerializedProperty("_material", SerializedTypeEnum.Custom,
+            new Dictionary<string, SerializedProperty> { ["Id"] = materialId }, "AssetRef<PhysicsMaterial>", null));
         var controls = new BoxEditingControls();
+        var assets = new AssetRegistry(new TestLogger<AssetRegistry>());
         using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
-            new TestBehaviourComponentsService(), new TestEntityManagementService(), controls);
+            new TestBehaviourComponentsService(), new TestEntityManagementService(), controls, assets);
         var theme = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         Application.Current!.Styles.Add(theme);
@@ -257,6 +263,9 @@ public sealed class BehaviourComponentDrawerViewModelTests
             var secondTop = rows[1].TranslatePoint(default, window)!.Value;
             Assert.True(left.X >= firstBottom.X);
             Assert.InRange(center.Y, firstBottom.Y - 2, secondTop.Y + 2);
+            var material = view.GetVisualDescendants().OfType<AssetPropertyView>().Single();
+            Assert.True(material.IsVisible);
+            Assert.True(material.TranslatePoint(default, window)!.Value.Y > secondTop.Y);
 
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
@@ -269,6 +278,9 @@ public sealed class BehaviourComponentDrawerViewModelTests
             controls.SetMode(TransformationMode.Movement);
             Dispatcher.UIThread.RunJobs();
             Assert.False(toggle.IsChecked);
+            drawer.BoxColliderMaterial!.AssetPicker!.ClearAsset();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, materialId.Value);
         }
         finally
         {
@@ -284,7 +296,8 @@ public sealed class BehaviourComponentDrawerViewModelTests
         TestRectTransformPropertiesProvider custom,
         TestBehaviourComponentsService requirements,
         TestEntityManagementService entities,
-        ITransformationControlsService? transformationControls = null)
+        ITransformationControlsService? transformationControls = null,
+        IAssetRegistry? assets = null)
     {
         var entity = new GameEntity(1, "Entity");
         entity.AddBehaviour(component);
@@ -300,9 +313,9 @@ public sealed class BehaviourComponentDrawerViewModelTests
             requirements,
             null!,
             null!,
-            null!,
-            null!,
-            null!,
+            new AssetSearchService(null!),
+            assets!,
+            new AssetTypeMapper(),
             null!,
             null!,
             null!,

@@ -17,6 +17,7 @@ SerializableObjectInfo Object(string ns, string name, Dictionary<string, Propert
 var objects = new List<SerializableObjectInfo>
 {
     Object("rei::render", "RendererSettings", new() { ["_exposure"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_toneMapping"] = Scalar(SerializedTypeEnum.Enum, "rei::render::ToneMappingMode"), ["_maxPointLights"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["_maxSpotLights"] = Scalar(SerializedTypeEnum.Integer, "i32") }, Path.Combine(reiRoot, "resources", "rei_data_assets", "render", "RendererSettings.h")),
+    Object("rei::physics", "PhysicsMaterial", new() { ["_friction"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_bounciness"] = Scalar(SerializedTypeEnum.Float, "f32") }, Path.Combine(reiRoot, "resources", "rei_data_assets", "physics", "PhysicsMaterial.h")),
     Object("rei::tests", "ProbeNested", new() { ["Value"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["Label"] = Scalar(SerializedTypeEnum.String, "std::string") }),
     Object("rei::tests", "ProbeAssetOwner", new() { ["Asset"] = Custom("rei::assets::AssetRef<rei::tests::ProbeDataAsset>"), ["Assets"] = Collection("rei::assets::AssetRef<rei::tests::ProbeDataAsset>", SerializedTypeEnum.Custom) }),
     Object("rei::tests", "ProbeDefaultAssets", new() { ["Asset"] = Custom("rei::assets::AssetRef<rei::tests::ProbeDataAsset>"), ["Assets"] = Collection("rei::assets::AssetRef<rei::tests::ProbeDataAsset>", SerializedTypeEnum.Custom) }),
@@ -120,14 +121,19 @@ AddEngineBehaviour("rei::ui", "Button", 7310, "ui/Button.h", new()
 }, ["RectTransform", "Image"]);
 AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h", new()
 {
-    ["_size"] = Custom("rei::math::Vector3"), ["_center"] = Custom("rei::math::Vector3")
+    ["_size"] = Custom("rei::math::Vector3"), ["_center"] = Custom("rei::math::Vector3"),
+    ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>")
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h", new()
 {
     ["_motion"] = Scalar(SerializedTypeEnum.Enum, "rei::physics::BodyMotion")
 }, ["Transform"]);
 var generator = new BehaviourRegistrySourceGenerator(new OutputResources(output), new FixtureRegistry(objects));
-await generator.GenerateBehaviourRegistrySourceFile(behaviours, objects, [new DataAssetTypeInfo(7201, objects.Single(x => x.ObjectName == "ProbeDataAsset")), new DataAssetTypeInfo(7202, objects.Single(x => x.ObjectName == "RendererSettings"))]);
+await generator.GenerateBehaviourRegistrySourceFile(behaviours, objects, [
+    new DataAssetTypeInfo(7201, objects.Single(x => x.ObjectName == "ProbeDataAsset")),
+    new DataAssetTypeInfo(7202, objects.Single(x => x.ObjectName == "RendererSettings")),
+    new DataAssetTypeInfo(7203, objects.Single(x => x.ObjectName == "PhysicsMaterial"))
+]);
 
 sealed class FixtureRegistry(List<SerializableObjectInfo> objects) : ISerializableObjectsRegistry
 {

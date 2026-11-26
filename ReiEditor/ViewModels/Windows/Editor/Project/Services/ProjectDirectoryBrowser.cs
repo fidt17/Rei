@@ -7,6 +7,7 @@ using IOPath = System.IO.Path;
 using ReiEditor.Models.Resources.Client;
 using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Utils.Common;
+using ReiEditor.Utils.Path;
 using ReiEditor.ViewModels.Utils;
 using ReiEditor.ViewModels.Windows.Editor.Project.Directories;
 using ReiEditor.ViewModels.Windows.Editor.Project.Path;
@@ -42,10 +43,12 @@ public class ProjectDirectoryBrowser
     }
 
     public void BuildTree(IResourceService resourceService, string? preferredPath = null)
+        => BuildTree(resourceService.GetProjectPath(), preferredPath);
+
+    private void BuildTree(string rootPath, string? preferredPath)
     {
         Reset();
 
-        var rootPath = resourceService.GetProjectPath();
         _projectRootPath = rootPath;
         if (!Directory.Exists(rootPath)) return;
 
@@ -54,6 +57,7 @@ public class ProjectDirectoryBrowser
 
         if (!string.IsNullOrEmpty(preferredPath) && _nodeByPath.TryGetValue(preferredPath, out var preferredNode))
         {
+            ExpandToNode(preferredNode);
             SelectDirectory(preferredNode);
             return;
         }
@@ -63,7 +67,12 @@ public class ProjectDirectoryBrowser
 
     public void OpenDirectory(string fullPath)
     {
-        if (!_nodeByPath.TryGetValue(fullPath, out var node)) return;
+        if (!_nodeByPath.TryGetValue(fullPath, out var node))
+        {
+            if (string.IsNullOrEmpty(_projectRootPath) || !Directory.Exists(fullPath) || !fullPath.IsUnderDirectory(_projectRootPath)) return;
+            BuildTree(_projectRootPath, fullPath);
+            return;
+        }
 
         ExpandToNode(node);
         SelectDirectory(node);

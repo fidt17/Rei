@@ -75,6 +75,7 @@ public sealed class AssetPickerViewModel : BaseViewModel
     private readonly IAssetSearchService? _assetSearchService;
     private readonly IAssetRegistry _assetRegistry;
     private readonly IReadOnlyList<string> _allowedExtensions;
+    private readonly Func<AssetInfo, bool>? _assetFilter;
     private readonly bool _useEntriesMode;
     private readonly List<Entry> _entries = new();
     private readonly Dictionary<string, Entry> _entryById = new();
@@ -91,11 +92,13 @@ public sealed class AssetPickerViewModel : BaseViewModel
         Action<string?, string?>? onSelectedAssetChanged,
         string emptyAssetName = EmptyAssetName,
         string missingAssetName = MissingAssetName,
-        MissingEntryStateFactory? missingEntryStateFactory = null)
+        MissingEntryStateFactory? missingEntryStateFactory = null,
+        Func<AssetInfo, bool>? assetFilter = null)
     {
         _assetSearchService = assetSearchService;
         _assetRegistry = assetRegistry;
         _allowedExtensions = allowedExtensions;
+        _assetFilter = assetFilter;
         _onSelectedAssetChanged = onSelectedAssetChanged;
         _emptyAssetName = emptyAssetName;
         _missingAssetName = missingAssetName;
@@ -141,24 +144,21 @@ public sealed class AssetPickerViewModel : BaseViewModel
         CommitSelection("", null);
     }
 
-    public void ActivateAsset()
+    public bool ActivateAsset()
     {
-        if (!HasActiveAsset) return;
+        UpdateSelectedAssetState(SelectedAssetId);
+        if (!HasActiveAsset) return false;
 
         AssetActivatedEvent?.Invoke();
+        return true;
     }
 
     public bool CanAcceptAssetPath(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
-        if (!IsSelectionSupported) return false;
-
         if (_useEntriesMode) return _entryByPath.ContainsKey(path);
 
-        var extension = Path.GetExtension(path);
-        if (!_allowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)) return false;
-
-        return _assetRegistry.TryGetByPath(path, out _);
+        return _assetRegistry.TryGetByPath(path, out var asset) && IsAllowedAsset(asset);
     }
 
     public bool TryAssignAssetFromPath(string path)
@@ -170,8 +170,7 @@ public sealed class AssetPickerViewModel : BaseViewModel
             return true;
         }
 
-        if (!CanAcceptAssetPath(path)) return false;
-        if (!_assetRegistry.TryGetByPath(path, out var assetInfo) || assetInfo == null) return false;
+        if (string.IsNullOrWhiteSpace(path) || !_assetRegistry.TryGetByPath(path, out var assetInfo) || !IsAllowedAsset(assetInfo)) return false;
 
         CommitSelection(assetInfo.Meta.AssetId, assetInfo.FullPath);
         return true;
@@ -196,7 +195,7 @@ public sealed class AssetPickerViewModel : BaseViewModel
             return;
         }
 
-        foreach (var asset in _assetRegistry.GetAllAssetsByExtensions(_allowedExtensions))
+        foreach (var asset in _assetRegistry.GetAllAssetsByExtensions(_allowedExtensions).Where(IsAllowedAsset))
         {
             SearchResults.Add(new AssetSearchItemViewModel(
                 IOPath.GetFileNameWithoutExtension(asset.FullPath),
@@ -250,7 +249,7 @@ public sealed class AssetPickerViewModel : BaseViewModel
         foreach (var result in results)
         {
             if (result.IsDirectory) continue;
-            if (!_assetRegistry.TryGetByPath(result.FullPath, out var assetInfo) || assetInfo == null) continue;
+            if (!_assetRegistry.TryGetByPath(result.FullPath, out var assetInfo) || !IsAllowedAsset(assetInfo)) continue;
 
             SearchResults.Add(new AssetSearchItemViewModel(
                 IOPath.GetFileNameWithoutExtension(result.FullPath),
@@ -301,15 +300,7 @@ public sealed class AssetPickerViewModel : BaseViewModel
             return;
         }
 
-        if (!_assetRegistry.TryGetById(assetId, out var assetInfo) || assetInfo == null)
-        {
-            AssetName = _missingAssetName;
-            IsMissingAsset = true;
-            return;
-        }
-
-        var extension = Path.GetExtension(assetInfo.FullPath);
-        if (!IsSelectionSupported || !_allowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        if (!_assetRegistry.TryGetById(assetId, out var assetInfo) || !IsAllowedAsset(assetInfo))
         {
             AssetName = _missingAssetName;
             IsMissingAsset = true;
@@ -319,4 +310,8 @@ public sealed class AssetPickerViewModel : BaseViewModel
         AssetName = Path.GetFileNameWithoutExtension(assetInfo.FullPath);
         IsMissingAsset = false;
     }
+
+    private bool IsAllowedAsset(AssetInfo asset) =>
+        _allowedExtensions.Contains(IOPath.GetExtension(asset.FullPath), StringComparer.OrdinalIgnoreCase)
+        && (_assetFilter == null || _assetFilter(asset));
 }

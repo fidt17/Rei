@@ -16,7 +16,8 @@ public:
     {
         time -= _speed * 1e-02;
 
-        auto& position = GetTransform().GetPosition();
+        auto& transform = GetTransform();
+        auto position = transform.GetLocalPosition();
 
         if (_horizontalMovement)
         {
@@ -28,6 +29,8 @@ public:
             position.x = cos(time) * _radius;
             position.y = sin(time) * _radius;
         }
+
+        transform.SetLocalPosition(position);
     }
 
 private:

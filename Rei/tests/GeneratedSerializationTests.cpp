@@ -71,6 +71,55 @@ TEST_CASE("BoxCollider requires Transform and serializes size and local center",
     });
 }
 
+TEST_CASE("BoxCollider resolves and restores its shared physics material", "[native][serialization][generated][physics-material][isolated]")
+{
+    Isolated([]
+    {
+        BehaviourFixture fixture;
+        const auto defaults = fixture.Assets->CreateAssetWithId<physics::PhysicsMaterial>(REI_DEFAULT_PHYSICS_MATERIAL_ID);
+        const auto custom = fixture.Assets->CreateAssetWithId<physics::PhysicsMaterial>("custom-material");
+        auto& behaviours = fixture.Manager->GetBehaviourRegistry();
+        const auto colliderId = behaviours.GetId<physics::BoxCollider>();
+        const auto entity = fixture.Registry->NewEntity();
+        const auto other = fixture.Registry->NewEntity();
+        fixture.Manager->AddBehaviour<physics::BoxCollider>(entity);
+        fixture.Manager->AddBehaviour(other, colliderId, Field("_size", {{"x", {{"Value", 2.0f}}}}));
+        const auto& collider = fixture.Registry->Get<physics::BoxCollider>(entity);
+        const auto& otherCollider = fixture.Registry->Get<physics::BoxCollider>(other);
+
+        REQUIRE(defaults.IsLoaded());
+        REQUIRE(custom.IsLoaded());
+        REQUIRE(collider.GetMaterial().IsLoaded());
+        CHECK(collider.GetMaterial().Id == REI_DEFAULT_PHYSICS_MATERIAL_ID);
+        CHECK(collider.GetMaterial()->GetFriction() == Catch::Approx(0.2f));
+        CHECK(collider.GetMaterial()->GetBounciness() == 0.0f);
+        REQUIRE(otherCollider.GetMaterial().IsLoaded());
+        CHECK(otherCollider.GetMaterial().Id == REI_DEFAULT_PHYSICS_MATERIAL_ID);
+        const auto material = [](const std::string& id) { return Field("_material", Field("Id", id)); };
+        behaviours.SetBehaviourData(entity, colliderId, material(custom.Id));
+        behaviours.SetBehaviourData(other, colliderId, material(custom.Id));
+        REQUIRE(collider.GetMaterial().IsLoaded());
+        REQUIRE(otherCollider.GetMaterial().IsLoaded());
+        CHECK(collider.GetMaterial().Get() == otherCollider.GetMaterial().Get());
+
+        auto coefficients = Field("_friction", 0.8f);
+        coefficients.update(Field("_bounciness", 0.45f));
+        REQUIRE(fixture.Assets->TrySetLoadedAssetData(custom.Id, coefficients));
+        CHECK(collider.GetMaterial()->GetFriction() == Catch::Approx(0.8f));
+        CHECK(otherCollider.GetMaterial()->GetBounciness() == Catch::Approx(0.45f));
+        CHECK(behaviours.GetBehaviourData(entity, colliderId).at("_material").at("Id") == custom.Id);
+
+        behaviours.SetBehaviourData(entity, colliderId, material(""));
+        CHECK(behaviours.GetBehaviourData(entity, colliderId).at("_material").at("Id") == REI_DEFAULT_PHYSICS_MATERIAL_ID);
+        REQUIRE(collider.GetMaterial().IsLoaded());
+        CHECK(collider.GetMaterial()->GetFriction() == Catch::Approx(0.2f));
+        CHECK(otherCollider.GetMaterial().Id == custom.Id);
+        fixture.Registry->DestroyEntity(entity);
+        fixture.Registry->DestroyEntity(other);
+        fixture.World->Refresh();
+    });
+}
+
 TEST_CASE("SER-03 Removing packed components releases their AssetRef fields without changing surviving owners", "[native][serialization][generated][regression][isolated]")
 {
     const auto firstRemoved = GENERATE(0, 1, 2);

@@ -4,6 +4,8 @@ using ReiEditor.Models.EditorApp.Refresh;
 using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Resources.Client;
 using ReiEditor.Models.Services.Assets;
+using ReiEditor.Models.Services.Assets.DataAssets;
+using ReiEditor.Models.Services.Assets.Meta;
 using ReiEditor.Models.Services.Assets.Search;
 using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.Headless;
@@ -71,7 +73,71 @@ public sealed class ProjectWindowViewModelLifecycleTests : IDisposable
         var refresh = new TestEditorRefreshService();
         var focus = new ProjectAssetFocusService();
         var registry = new AssetRegistry(new TestLogger<AssetRegistry>());
-        var vm = new ProjectWindowViewModel(
+        var vm = CreateProjectWindow(root, registry, refresh, focus);
+        Assert.Equal("First.asset", Assert.Single(vm.ActiveItems).Name.Value);
+        File.WriteAllText(Path.Combine(root, "Second.asset"), "second");
+
+        refresh.NotifyRefreshed();
+        await Dispatcher.UIThread.InvokeAsync(() => { });
+
+        Assert.Equal(new[] { "First.asset", "Second.asset" }, vm.ActiveItems.Select(item => item.Name.Value));
+
+        vm.Dispose();
+        File.WriteAllText(Path.Combine(root, "Third.asset"), "third");
+        refresh.NotifyRefreshed();
+        focus.FocusAssetPath(Path.Combine(root, "First.asset"));
+        await Dispatcher.UIThread.InvokeAsync(() => { });
+
+        Assert.Empty(vm.ActiveItems);
+        Assert.Empty(vm.RootDirectories);
+        Assert.Empty(vm.PathSegments);
+        Assert.Equal("", vm.ActiveDirectoryPath.Value);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpensLatePhysicsSettingsDirectoryAndHighlightsMaterial(bool projectLoaded)
+    {
+        var root = _temporaryDirectory.GetPath("Project");
+        var settings = Path.Combine(root, "Settings");
+        Directory.CreateDirectory(settings);
+        var focus = new ProjectAssetFocusService();
+        var registry = new AssetRegistry(new TestLogger<AssetRegistry>());
+        using var vm = CreateProjectWindow(root, registry, new TestEditorRefreshService(), focus);
+
+        var physics = Path.Combine(settings, "Physics");
+        Directory.CreateDirectory(physics);
+        var assetPath = Path.Combine(physics, "Default Physics Material.asset");
+        File.WriteAllText(assetPath, "{}");
+        registry.RegisterNewAssets([new DataAssetInfo(new AssetMeta(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL), assetPath, 1)]);
+
+        if (projectLoaded)
+        {
+            vm.OnProjectLoaded();
+            var settingsNode = Assert.Single(Assert.Single(vm.RootDirectories).ChildNodes);
+            Assert.Equal(physics, Assert.Single(settingsNode.ChildNodes).FullPath);
+        }
+
+        Assert.Single(vm.ActiveItems).OpenCommand.Execute(null);
+        Assert.Equal(settings, vm.ActiveDirectoryPath.Value);
+        Assert.Single(vm.ActiveItems).OpenCommand.Execute(null);
+        Assert.Equal(physics, vm.ActiveDirectoryPath.Value);
+
+        Assert.Single(vm.RootDirectories).Selected.Value = true;
+        Assert.Equal(root, vm.ActiveDirectoryPath.Value);
+        string? scrolledPath = null;
+        vm.ScrollToAssetRequested += path => scrolledPath = path;
+        focus.FocusAsset(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL);
+        await Dispatcher.UIThread.InvokeAsync(() => { });
+
+        Assert.Equal(physics, vm.ActiveDirectoryPath.Value);
+        Assert.Equal(assetPath, scrolledPath);
+        Assert.True(Assert.Single(vm.ActiveItems).Highlighted.Value);
+    }
+
+    private static ProjectWindowViewModel CreateProjectWindow(string root, AssetRegistry registry, TestEditorRefreshService refresh, ProjectAssetFocusService focus)
+        => new(
             new TestResourceService(root),
             null!,
             registry,
@@ -93,23 +159,4 @@ public sealed class ProjectWindowViewModelLifecycleTests : IDisposable
             new SelectionService(new TestEntityApi()),
             focus,
             null!);
-        Assert.Equal("First.asset", Assert.Single(vm.ActiveItems).Name.Value);
-        File.WriteAllText(Path.Combine(root, "Second.asset"), "second");
-
-        refresh.NotifyRefreshed();
-        await Dispatcher.UIThread.InvokeAsync(() => { });
-
-        Assert.Equal(new[] { "First.asset", "Second.asset" }, vm.ActiveItems.Select(item => item.Name.Value));
-
-        vm.Dispose();
-        File.WriteAllText(Path.Combine(root, "Third.asset"), "third");
-        refresh.NotifyRefreshed();
-        focus.FocusAssetPath(Path.Combine(root, "First.asset"));
-        await Dispatcher.UIThread.InvokeAsync(() => { });
-
-        Assert.Empty(vm.ActiveItems);
-        Assert.Empty(vm.RootDirectories);
-        Assert.Empty(vm.PathSegments);
-        Assert.Equal("", vm.ActiveDirectoryPath.Value);
-    }
 }

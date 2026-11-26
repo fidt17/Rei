@@ -58,20 +58,12 @@ public partial class AssetPickerView : UserControl
         LabelBorder.Focus();
         if (_viewModel == null) return;
 
-        if (!string.IsNullOrWhiteSpace(_viewModel.SelectedAssetId))
+        if (_viewModel.ActivateAsset())
         {
-            if (_viewModel.HasActiveAsset)
-            {
-                _viewModel.ActivateAsset();
-            }
-
             Dispatcher.UIThread.Post(() => LabelBorder.Focus(), DispatcherPriority.Input);
-
-            e.Handled = true;
-            return;
         }
+        else OpenSearchFlyout();
 
-        OpenSearchFlyout();
         e.Handled = true;
     }
 
@@ -88,14 +80,7 @@ public partial class AssetPickerView : UserControl
 
         if (e.Key is not Key.Enter and not Key.Space) return;
 
-        if (_viewModel.HasActiveAsset)
-        {
-            _viewModel.ActivateAsset();
-            e.Handled = true;
-            return;
-        }
-
-        OpenSearchFlyout();
+        if (!_viewModel.ActivateAsset()) OpenSearchFlyout();
         e.Handled = true;
     }
 

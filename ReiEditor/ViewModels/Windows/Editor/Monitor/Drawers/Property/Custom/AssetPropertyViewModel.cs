@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using System.Linq;
 using Newtonsoft.Json.Linq;
 using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Services.Assets;
@@ -8,6 +6,7 @@ using ReiEditor.Models.Services.Assets.DataAssets;
 using ReiEditor.Models.Services.Assets.Search;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization.Types;
 using ReiEditor.Models.Services.Components;
+using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.ViewModels.Controls.Assets;
 
 namespace ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom;
@@ -38,29 +37,17 @@ public class AssetPropertyViewModel : BaseCustomPropertyViewModel
         _projectAssetFocusService = projectAssetFocusService;
         _commitProperty = commitProperty;
 
-        var templateTypeName = property.TemplateTypeName;
+        var templateTypeName = property.TemplateTypeName ?? SerializedTypeNameParser.GetTemplateTypeName(property.SourceType);
         var assetType = assetTypeMapper.GetAssetTypeForTemplateType(templateTypeName);
         var dataAssetType = templateTypeName == null
             ? null
             : dataAssetTypeRegistry?.GetDataAssetType(templateTypeName);
-        if (dataAssetType != null)
-        {
-            var entries = assetRegistry.GetAllAssets().OfType<DataAssetInfo>()
-                .Where(asset => asset.DataAssetTypeId == dataAssetType.TypeId)
-                .Select(asset => new AssetPickerViewModel.Entry(
-                    Path.GetFileNameWithoutExtension(asset.FullPath),
-                    asset.FullPath,
-                    asset.Meta.AssetId));
-            AssetPicker = new AssetPickerViewModel(assetRegistry, entries, (assetId, _) => SelectAsset(assetId));
-        }
-        else
-        {
-            AssetPicker = new AssetPickerViewModel(
-                assetSearchService,
-                assetRegistry,
-                assetTypeMapper.GetExtensionsForAssetType(assetType),
-                (assetId, _) => SelectAsset(assetId));
-        }
+        AssetPicker = new AssetPickerViewModel(
+            assetSearchService,
+            assetRegistry,
+            dataAssetType != null ? [FileExtensions.ASSET] : assetTypeMapper.GetExtensionsForAssetType(assetType),
+            (assetId, _) => SelectAsset(assetId),
+            assetFilter: dataAssetType == null ? null : asset => asset is DataAssetInfo info && info.DataAssetTypeId == dataAssetType.TypeId);
         AssetPicker.AssetActivatedEvent += HandleAssetActivatedEvent;
 
         _isInitialized = true;

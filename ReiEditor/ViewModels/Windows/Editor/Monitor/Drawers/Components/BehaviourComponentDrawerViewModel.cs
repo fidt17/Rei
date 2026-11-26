@@ -20,6 +20,7 @@ using ReiEditor.ViewModels.Common;
 using ReiEditor.ViewModels.Controls;
 using ReiEditor.ViewModels.Utils;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property;
+using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom;
 
 namespace ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Components;
 
@@ -32,6 +33,8 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     public ObservableField<bool> Expanded { get; } = new(true);
     public ObservableCollection<BaseViewModel> Properties { get; } = new();
     public bool IsBoxCollider { get; }
+    public AssetPropertyViewModel? BoxColliderMaterial { get; private set; }
+    public bool HasBoxColliderMaterial => BoxColliderMaterial != null;
     public bool CanEditBoxCollider => IsBoxCollider && _transformationControls.CanUseBoxColliderMode;
     public bool IsEditingBoxCollider
     {
@@ -119,6 +122,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         base.Dispose();
         
         Properties.ClearAndDispose();
+        BoxColliderMaterial?.Dispose();
         ContextMenu.Dispose();
     }
 
@@ -163,8 +167,12 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         _textEditorFileOpener.Open(behaviourInfo.Source.FullPath);
     }
     
-    private async void CommitProperty(SerializedProperty property, object value) =>
+    private async void CommitProperty(SerializedProperty property, object value)
+    {
+        if (IsBoxCollider && property.Name == EngineBehavioursConstants.BOX_COLLIDER_MATERIAL && value is "")
+            value = SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL;
         await _setComponentProperty.SetAsync(_entity, BehaviourComponent, property, value);
+    }
 
     private void SetupProperties()
     {
@@ -184,15 +192,23 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         }
 
         var visibleProperties = PropertyDisplayUtils.GetVisibleProperties(BehaviourComponent.Properties.Values.Where(property => schema.ContainsKey(property.Name)), schema)
-            .Where(property => !_rectTransformCustomPropertiesProvider.OwnsSerializedProperty(BehaviourComponent, property.Name));
+            .Where(property => !_rectTransformCustomPropertiesProvider.OwnsSerializedProperty(BehaviourComponent, property.Name)).ToList();
         var recordEdits = Name is not (EngineBehavioursConstants.TRANSFORM or EngineBehavioursConstants.RECT_TRANSFORM);
-        foreach (var row in PropertyDisplayUtils.CreateRows(visibleProperties, schema, (property, metadata) =>
-                     PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper, _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry, metadata,
-                         recordEdits ? CommitProperty : null,
-                         recordEdits && property.SourceType == "Color"
-                             ? before => _setComponentProperty.RecordAppliedColor(_entity, BehaviourComponent, property, before) : null)))
+        if (IsBoxCollider && visibleProperties.Find(property => property.Name == EngineBehavioursConstants.BOX_COLLIDER_MATERIAL) is { } material)
+        {
+            BoxColliderMaterial = (AssetPropertyViewModel)CreateProperty(material, schema[material.Name]);
+            visibleProperties.Remove(material);
+        }
+        foreach (var row in PropertyDisplayUtils.CreateRows(visibleProperties, schema, CreateProperty))
         {
             Properties.Add(row);
         }
+
+        BaseViewModel CreateProperty(SerializedProperty property, SerializableObjectInfo.SerializedPropertyData? metadata) =>
+            PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper,
+                _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry, metadata,
+                recordEdits ? CommitProperty : null,
+                recordEdits && property.SourceType == "Color"
+                    ? before => _setComponentProperty.RecordAppliedColor(_entity, BehaviourComponent, property, before) : null);
     }
 }

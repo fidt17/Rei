@@ -61,6 +61,7 @@ public class BehaviourComponentsService : IBehaviourComponentsService
         {
             var p = _serializedPropertiesService.Create(sp.Key, sp.Value, null);
             component.AddProperty(p);
+            InitializeDefaultAssetReference(component, componentInfo.ObjectName, sp.Key);
             SubscribeToPropertyChange(e, component, p);
         }
         
@@ -148,8 +149,7 @@ public class BehaviourComponentsService : IBehaviourComponentsService
                     if (!component.HasProperty(definition.Key))
                     {
                         component.AddProperty(_serializedPropertiesService.Create(definition.Key, propertyData, null));
-                        if (componentInfo.ObjectName == EngineBehavioursConstants.CAMERA && definition.Key == EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS)
-                            TrySetAssetRefId(component, definition.Key, SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
+                        InitializeDefaultAssetReference(component, componentInfo.ObjectName, definition.Key);
                     }
 
                     var property = component.GetProperty(definition.Key);
@@ -205,12 +205,6 @@ public class BehaviourComponentsService : IBehaviourComponentsService
 
     private void SetupCustomBehaviourValues(BehaviourComponent component)
     {
-        if (component.Id == _behaviourRegistry.GetIdByName(EngineBehavioursConstants.CAMERA))
-        {
-            TrySetAssetRefId(component, EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS, SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
-            return;
-        }
-
         if (component.Id == _behaviourRegistry.GetIdByName(EngineBehavioursConstants.TRANSFORM))
         {
             if (component.GetProperty(EngineBehavioursConstants.TRANSFORM_SCALE).Value is not Dictionary<string, SerializedProperty> scaleValue)
@@ -232,6 +226,17 @@ public class BehaviourComponentsService : IBehaviourComponentsService
                 EngineBehavioursConstants.MESH_RENDERER_MATERIAL,
                 EngineBehavioursConstants.DEFAULT_ENGINE_SIMPLE_LIT_MATERIAL_ASSET_ID);
         }
+    }
+
+    private static void InitializeDefaultAssetReference(BehaviourComponent component, string behaviourName, string propertyName)
+    {
+        var assetId = (behaviourName, propertyName) switch
+        {
+            (EngineBehavioursConstants.CAMERA, EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS) => SpecialAssetIds.DEFAULT_RENDERER_SETTINGS,
+            (EngineBehavioursConstants.BOX_COLLIDER, EngineBehavioursConstants.BOX_COLLIDER_MATERIAL) => SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL,
+            _ => null
+        };
+        if (assetId != null) TrySetAssetRefId(component, propertyName, assetId);
     }
 
     private static void TrySetAssetRefId(BehaviourComponent component, string propertyName, string assetId)

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using ReiEditor.Models.Resources;
+using ReiEditor.Models.Services.Assets;
 using ReiEditor.Models.Services.Assets.Scripting;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization.Types;
@@ -296,33 +297,35 @@ public sealed class BehaviourComponentsServiceTests
 
     /// <summary>Creates service with inspectable error log.</summary>
 
-    [Fact]
-    public void CameraDefaultsMigrateOnlyMissingProfileAndPreserveExplicitReferences()
+    [Theory]
+    [InlineData(EngineBehavioursConstants.CAMERA, EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS, "AssetRef<RendererSettings>", SpecialAssetIds.DEFAULT_RENDERER_SETTINGS)]
+    [InlineData(EngineBehavioursConstants.BOX_COLLIDER, EngineBehavioursConstants.BOX_COLLIDER_MATERIAL, "AssetRef<PhysicsMaterial>", SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL)]
+    public void DefaultAssetReferencesMigrateMissingFieldsAndPreserveExplicitReferences(string behaviour, string property, string sourceType, string defaultId)
     {
         var behaviours = new TestBehaviourRegistry();
         var objects = new TestSerializableObjectsRegistry();
         objects.Objects.Add(new SerializableObjectInfo("rei::assets", "AssetRef", true, new ObjectFile<string>("", "AssetRef.h"),
             new() { ["Id"] = Property(SerializedTypeEnum.String, "string", null) }, "AssetRef.h"));
-        behaviours.Set(Behaviour(8, EngineBehavioursConstants.CAMERA, new()
+        behaviours.Set(Behaviour(8, behaviour, new()
         {
-            [EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS] = Property(SerializedTypeEnum.Custom, "AssetRef<RendererSettings>", null)
+            [property] = Property(SerializedTypeEnum.Custom, sourceType, null)
         }));
         var service = CreateService(behaviours, objects);
-        var entity = new GameEntity(1, "camera");
+        var entity = new GameEntity(1, "entity");
         Assert.True(service.AddComponent(entity, 8));
         var component = entity.GetBehaviour(8)!;
-        var fields = Assert.IsType<Dictionary<string, SerializedProperty>>(component.GetProperty("_rendererSettings").Value);
-        Assert.Equal(ReiEditor.Models.Services.Assets.SpecialAssetIds.DEFAULT_RENDERER_SETTINGS, fields["Id"].Value);
+        var fields = Assert.IsType<Dictionary<string, SerializedProperty>>(component.GetProperty(property).Value);
+        Assert.Equal(defaultId, fields["Id"].Value);
         fields["Id"].Value = "custom-profile";
         service.RefreshComponents(entity);
         Assert.Equal("custom-profile", fields["Id"].Value);
         fields["Id"].Value = "";
         service.RefreshComponents(entity);
         Assert.Equal("", fields["Id"].Value);
-        component.RemoveProperty("_rendererSettings");
+        component.RemoveProperty(property);
         service.RefreshComponents(entity);
-        var migrated = Assert.IsType<Dictionary<string, SerializedProperty>>(component.GetProperty("_rendererSettings").Value);
-        Assert.Equal(ReiEditor.Models.Services.Assets.SpecialAssetIds.DEFAULT_RENDERER_SETTINGS, migrated["Id"].Value);
+        var migrated = Assert.IsType<Dictionary<string, SerializedProperty>>(component.GetProperty(property).Value);
+        Assert.Equal(defaultId, migrated["Id"].Value);
     }
 
     private static BehaviourComponentsService CreateService(TestBehaviourRegistry behaviours, TestSerializableObjectsRegistry objects)

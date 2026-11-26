@@ -6,6 +6,7 @@
              xmlns:buttons="clr-namespace:ReiEditor.Views.Controls.Buttons"
              xmlns:contextMenu="clr-namespace:ReiEditor.Views.Controls.ContextMenu"
              xmlns:property="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
+             xmlns:customProperty="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.Custom"
              mc:Ignorable="d" d:DesignWidth="300"
              x:Class="ReiEditor.Views.Windows.Editor.Monitor.Drawers.Component.BehaviourComponentDrawer"
              x:DataType="components:BehaviourComponentDrawerViewModel">
@@ -89,7 +90,7 @@
                 Grid.Row="1"
                 IsVisible="{Binding Expanded.Value}"
                 MinHeight="48">
-                <Grid ColumnDefinitions="*,Auto">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                     <property:PropertiesDisplayControl Value="{Binding Properties}"
                                                        ClipToBounds="{Binding IsBoxCollider}" />
                     <ToggleButton Grid.Column="1"
@@ -121,6 +122,10 @@
                                RenderOptions.BitmapInterpolationMode="HighQuality"
                                Source="/Assets/Icons/Lucide/box.png" />
                     </ToggleButton>
+                    <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="10,-6,10,10"
+                            IsVisible="{Binding HasBoxColliderMaterial}">
+                        <customProperty:AssetPropertyView DataContext="{Binding BoxColliderMaterial}" />
+                    </Border>
                 </Grid>
             </Border>
         </Grid>

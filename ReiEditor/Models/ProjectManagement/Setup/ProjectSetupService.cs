@@ -28,7 +28,7 @@ public class ProjectSetupService : IProjectSetupService
     private readonly DefaultSceneTemplate _defaultSceneTemplate;
     private readonly IBuildStarter _buildStarter;
     private readonly IResourceService _resourceService;
-    private readonly IDefaultRendererSettingsService _defaultRendererSettings;
+    private readonly IDefaultProjectDataAssetsService _defaultAssets;
 
     public ProjectSetupService(
         ILogger<ProjectSetupService> logger, 
@@ -40,7 +40,7 @@ public class ProjectSetupService : IProjectSetupService
         DefaultSceneTemplate defaultSceneTemplate, 
         IBuildStarter buildStarter, 
         IResourceService resourceService,
-        IDefaultRendererSettingsService defaultRendererSettings)
+        IDefaultProjectDataAssetsService defaultAssets)
     {
         _logger = logger;
         _sceneManagementService = sceneManagementService;
@@ -51,7 +51,7 @@ public class ProjectSetupService : IProjectSetupService
         _defaultSceneTemplate = defaultSceneTemplate;
         _buildStarter = buildStarter;
         _resourceService = resourceService;
-        _defaultRendererSettings = defaultRendererSettings;
+        _defaultAssets = defaultAssets;
     }
 
     public async Task PrepareProject()
@@ -64,7 +64,8 @@ public class ProjectSetupService : IProjectSetupService
             var project = _activeProjectService.GetActiveProject();
 
             await _projectUpdateService.UpdateProject(project);
-            await _defaultRendererSettings.EnsureCreated();
+            await _defaultAssets.EnsureRendererSettings();
+            await _defaultAssets.EnsurePhysicsMaterial();
             await _sceneManagementService.InitializeAsync();
 
             if (!project.HasBeenSetup)

@@ -5,6 +5,7 @@
 
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
+#include "Modules/EntityManagement/EntityManager.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -19,6 +20,11 @@ namespace rei::physics
     const math::Vector3& BoxCollider::GetCenter() const
     {
         return _center;
+    }
+
+    const assets::AssetRef<PhysicsMaterial>& BoxCollider::GetMaterial() const
+    {
+        return _material;
     }
 
     bool BoxCollider::SetBounds(const math::Vector3& center, const math::Vector3& size)
@@ -62,6 +68,11 @@ namespace rei::physics
 
     void BoxCollider::AfterREI_SET()
     {
+        if (_material.Id.empty())
+        {
+            _material.Id = REI_DEFAULT_PHYSICS_MATERIAL_ID;
+            GetEntityManager().GetBehaviourRegistry().ResolveBehaviourDependencies(GetEntity(), GetBehaviourId());
+        }
         MarkChanged();
     }
 

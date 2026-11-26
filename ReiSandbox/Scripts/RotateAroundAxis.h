@@ -19,7 +19,7 @@ public:
         rei::GetGizmos().EnqueueDrawCommand([&](rei::render::Gizmos& g)
         {
             auto& transform = GetTransform();
-            const auto& position = transform.GetPosition();
+            const auto& position = transform.GetLocalPosition();
 
             const f32 size = 3;
 

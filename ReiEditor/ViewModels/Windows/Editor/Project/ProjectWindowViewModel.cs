@@ -171,6 +171,8 @@ public class ProjectWindowViewModel : BaseViewModel
         });
     }
 
+    public void OnProjectLoaded() => RefreshView(affectsTree: true);
+
     private void HandleSelectAssetRequestedEvent(string assetId)
     {
         if (_assetRegistry == null || !_assetRegistry.TryGetById(assetId, out var assetInfo) || assetInfo == null) return;

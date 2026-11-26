@@ -15,17 +15,17 @@ using ReiEditor.Tests.Infrastructure.TestDoubles;
 namespace ReiEditor.Tests.Models.Services.Assets;
 
 [Trait("Category", "FileSystem")]
-[Trait("Area", "HDR")]
-public sealed class DefaultRendererSettingsServiceTests
+public sealed class DefaultProjectDataAssetsServiceTests
 {
     private sealed class Context : IDisposable
     {
         public TemporaryProjectFixture Project { get; } = new();
         public AssetRegistry Registry { get; } = new(new TestLogger<AssetRegistry>());
         public AssetsService Assets { get; }
-        public DefaultRendererSettingsService Service { get; }
+        public DefaultProjectDataAssetsService Service { get; }
         public DataAssetTypeRegistry Types { get; }
         public string Path => Project.Resources.GetProjectPath("Settings/Rendering/Renderer Settings.asset");
+        public string PhysicsMaterialPath => Project.Resources.GetProjectPath("Settings/Physics/Default Physics Material.asset");
 
         public Context()
         {
@@ -41,12 +41,15 @@ public sealed class DefaultRendererSettingsServiceTests
             active.OpenProject(Project.Project);
             var migrations = new TestAssetSerializerMigrationService { OnJson = (_, json) => new(json, 0, 0, false) };
             Assets = new AssetsService(new TestLogger<AssetsService>(), Project.Resources, serializer, migrations, active, new EditorProceduresService(), Registry, [schema]);
-            Service = new DefaultRendererSettingsService(Registry, Types, schema, Assets, creator, Project.Resources);
+            Service = new DefaultProjectDataAssetsService(Registry, Types, schema, Assets, creator, Project.Resources);
         }
 
         public Task Register() => Types.RefreshAsync([new SerializableObjectInfo("rei::render", "RendererSettings", false,
             new ObjectFile<string>("", Project.Resources.GetScriptsPath("RendererSettings.h")),
-            new() { ["_exposure"] = Property(SerializedTypeEnum.Float, "f32", "0"), ["_toneMapping"] = Property(SerializedTypeEnum.Enum, "ToneMappingMode", "Reinhard") }, "RendererSettings.h")]);
+            new() { ["_exposure"] = Property(SerializedTypeEnum.Float, "f32", "0"), ["_toneMapping"] = Property(SerializedTypeEnum.Enum, "ToneMappingMode", "Reinhard") }, "RendererSettings.h"),
+            new SerializableObjectInfo("rei::physics", "PhysicsMaterial", false,
+                new ObjectFile<string>("", Project.Resources.GetScriptsPath("PhysicsMaterial.h")),
+                new() { ["_friction"] = Property(SerializedTypeEnum.Float, "f32", "0.2f"), ["_bounciness"] = Property(SerializedTypeEnum.Float, "f32", "0.0f") }, "PhysicsMaterial.h")]);
 
         public void Dispose() => Project.Dispose();
     }
@@ -56,7 +59,7 @@ public sealed class DefaultRendererSettingsServiceTests
     {
         using var context = new Context();
         await context.Register();
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         var root = JObject.Parse(await File.ReadAllTextAsync(context.Path));
         var values = (JObject)root["SerializedData"]!;
         values["_exposure"]!["Value"] = -2.5;
@@ -77,7 +80,7 @@ public sealed class DefaultRendererSettingsServiceTests
     {
         using var context = new Context();
         await context.Register();
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         var initial = await context.Assets.Load<DataAsset>(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
         Assert.NotNull(initial);
         Assert.Equal(0.0, Convert.ToDouble(initial.GetProperty("_exposure").Value));
@@ -85,7 +88,7 @@ public sealed class DefaultRendererSettingsServiceTests
         var original = await File.ReadAllTextAsync(context.Path);
         Assert.Equal(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS, JObject.Parse(await File.ReadAllTextAsync(context.Path + ".meta"))["AssetId"]!.Value<string>());
         initial.GetProperty("_exposure").Value = -2.5;
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         Assert.Equal(-2.5, initial.GetProperty("_exposure").Value);
         Assert.Equal(original, await File.ReadAllTextAsync(context.Path));
         var renamed = context.Project.Resources.GetProjectPath("Settings/Rendering/Renamed.asset");
@@ -93,7 +96,7 @@ public sealed class DefaultRendererSettingsServiceTests
         File.Move(context.Path + ".meta", renamed + ".meta");
         context.Registry.UpdateRegistryPath(context.Path, renamed);
         context.Assets.Unload(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         Assert.False(File.Exists(context.Path));
         Assert.Single(context.Registry.GetAllAssets());
     }
@@ -103,12 +106,12 @@ public sealed class DefaultRendererSettingsServiceTests
     {
         using var context = new Context();
         await context.Register();
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         File.Delete(context.Path);
         File.Delete(context.Path + ".meta");
         context.Assets.Unload(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
         context.Registry.UnregisterByPath(context.Path);
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         Assert.True(File.Exists(context.Path));
         Assert.Single(context.Registry.GetAllAssets());
         Assert.NotNull(await context.Assets.Load<DataAsset>(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS));
@@ -121,7 +124,7 @@ public sealed class DefaultRendererSettingsServiceTests
         await context.Register();
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(context.Path)!);
         await File.WriteAllTextAsync(context.Path, "existing file");
-        await context.Service.EnsureCreated();
+        await context.Service.EnsureRendererSettings();
         Assert.Equal("existing file", await File.ReadAllTextAsync(context.Path));
         var created = await context.Assets.Load<DataAsset>(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
         Assert.NotNull(created);
@@ -139,8 +142,40 @@ public sealed class DefaultRendererSettingsServiceTests
             await context.Register();
             context.Registry.RegisterNewAssets([new AssetInfo(new AssetMeta(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS), context.Path)]);
         }
-        await Assert.ThrowsAsync<InvalidOperationException>(() => context.Service.EnsureCreated());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => context.Service.EnsureRendererSettings());
         Assert.False(File.Exists(context.Path));
+    }
+
+    [Fact]
+    [Trait("Area", "Physics")]
+    public async Task PhysicsMaterialKeepsUserEditsAndRecreatesMissingAssetWithStableId()
+    {
+        using var context = new Context();
+        await context.Register();
+        await context.Service.EnsurePhysicsMaterial();
+        const string ASSET_ID = SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL;
+        var material = await context.Assets.Load<DataAsset>(ASSET_ID);
+        Assert.NotNull(material);
+        Assert.Equal(0.2f, Convert.ToSingle(material.GetProperty("_friction").Value));
+        Assert.Equal(0.0f, Convert.ToSingle(material.GetProperty("_bounciness").Value));
+        Assert.Equal(ASSET_ID, JObject.Parse(await File.ReadAllTextAsync(context.PhysicsMaterialPath + ".meta"))["AssetId"]!.Value<string>());
+
+        material.GetProperty("_friction").Value = 0.7f;
+        await context.Assets.SaveProject();
+        context.Assets.Unload(ASSET_ID);
+        await context.Service.EnsurePhysicsMaterial();
+        var loaded = await context.Assets.Load<DataAsset>(ASSET_ID);
+        Assert.Equal(0.7f, Convert.ToSingle(loaded!.GetProperty("_friction").Value));
+
+        File.Delete(context.PhysicsMaterialPath);
+        File.Delete(context.PhysicsMaterialPath + ".meta");
+        context.Assets.Unload(ASSET_ID);
+        context.Registry.UnregisterByPath(context.PhysicsMaterialPath);
+        await context.Service.EnsurePhysicsMaterial();
+        var restored = await context.Assets.Load<DataAsset>(ASSET_ID);
+        Assert.Equal(0.2f, Convert.ToSingle(restored!.GetProperty("_friction").Value));
+        Assert.Equal(0.0f, Convert.ToSingle(restored.GetProperty("_bounciness").Value));
+        Assert.Equal(ASSET_ID, JObject.Parse(await File.ReadAllTextAsync(context.PhysicsMaterialPath + ".meta"))["AssetId"]!.Value<string>());
     }
 
     private static SerializableObjectInfo.SerializedPropertyData Property(SerializedTypeEnum type, string source, string value) => new(type, source, null, SerializedTypeEnum.Invalid, null, null, value, false);
