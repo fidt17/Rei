@@ -6,6 +6,7 @@
 #include "Bodies/BodyHandle.h"
 #include "Bodies/BodyMotion.h"
 #include "Bodies/BodyTransform.h"
+#include "Bodies/PhysicsMaterialProperties.h"
 #include "Common/Math/Ray.h"
 #include "PhysicsSettings.h"
 #include "Queries/RaycastHit.h"
@@ -26,8 +27,11 @@ namespace rei::physics
         REI_API BodyHandle AddStaticBox(const StaticBoxSettings& settings);
         REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, BodyMotion motion, u8 layer = 0);
         REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const math::Vector3& center, BodyMotion motion, u8 layer = 0);
+        REI_API BodyHandle AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const math::Vector3& center,
+            BodyMotion motion, const PhysicsMaterialProperties& material, u8 layer = 0);
         REI_API std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const;
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
+        REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBoxHalfExtents(BodyHandle body, const math::Vector3& halfExtents);
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
         REI_API bool RemoveBody(BodyHandle body);

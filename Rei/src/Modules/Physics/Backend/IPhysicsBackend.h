@@ -6,6 +6,7 @@
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
 #include "Modules/Physics/Bodies/BodyTransform.h"
+#include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
 #include "Modules/Physics/Queries/RaycastHit.h"
 
 namespace rei::physics::internal
@@ -26,9 +27,10 @@ namespace rei::physics::internal
 
         // The service assigns handles and validates geometry before dispatch.
         virtual BodyOperationStatus AddBox(BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
-            const math::Vector3& center, BodyMotion motion, u8 layer) = 0;
+            const math::Vector3& center, BodyMotion motion, u8 layer, const PhysicsMaterialProperties& material = {}) = 0;
         virtual std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
+        virtual BodyOperationStatus SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material) = 0;
         virtual BodyOperationStatus SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const std::optional<math::Vector3>& center) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
         virtual bool Step(f32 deltaSeconds) = 0;

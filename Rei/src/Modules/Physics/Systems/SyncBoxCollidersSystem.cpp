@@ -2,6 +2,7 @@
 #include "SyncBoxCollidersSystem.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
@@ -16,6 +17,22 @@
 
 namespace rei::physics
 {
+    namespace
+    {
+        PhysicsMaterialProperties ReadMaterialProperties(const BoxCollider& collider)
+        {
+            PhysicsMaterialProperties material;
+            const auto* asset = collider.GetMaterial().Get();
+            if (asset == nullptr) return material;
+
+            const auto friction = asset->GetFriction();
+            const auto bounciness = asset->GetBounciness();
+            if (std::isfinite(friction)) material.Friction = std::max(0.0f, friction);
+            if (std::isfinite(bounciness)) material.Bounciness = std::clamp(bounciness, 0.0f, 1.0f);
+            return material;
+        }
+    }
+
     SyncBoxCollidersSystem::SyncBoxCollidersSystem(const std::shared_ptr<ecs::World>& world,
         const std::shared_ptr<PhysicsSyncContext>& context) :
         System(world),
@@ -97,6 +114,12 @@ namespace rei::physics
                 changed = motion == BodyMotion::Static || !GET(ancestor, TransformChangedTag).FromPhysics;
         }
         body.Depth = hierarchyLimit - remaining;
+
+        const auto material = ReadMaterialProperties(collider);
+        if (!motionChanged && body.Handle != BodyHandle{} && body.Material != material && physics.SetBodyMaterial(body.Handle, material))
+        {
+            body.Material = material;
+        }
         if (!changed && body.Root == root) return;
 
         const auto& transform = GET(entity, Transform);
@@ -116,10 +139,11 @@ namespace rei::physics
         }
 
         RemoveBody(physics, body);
-        body.Handle = physics.AddBox(pose, halfExtents, center, motion);
+        body.Handle = physics.AddBox(pose, halfExtents, center, motion, material);
         body.Motion = motion;
         body.HalfExtents = halfExtents;
         body.Center = center;
+        body.Material = material;
     }
 
     void SyncBoxCollidersSystem::RemoveBody(PhysicsService& physics, Body& body)

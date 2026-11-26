@@ -11,6 +11,7 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
@@ -37,7 +38,7 @@ namespace rei::physics::internal
             }
 
             BodyOperationStatus AddBox(const BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
-                const math::Vector3& center, const BodyMotion motion, const u8 layer) override
+                const math::Vector3& center, const BodyMotion motion, const u8 layer, const PhysicsMaterialProperties& material) override
             {
                 if (body.BodyId == 0) return BodyOperationStatus::InvalidHandle;
                 if (layer >= _objectLayerCount) return BodyOperationStatus::InvalidLayer;
@@ -55,6 +56,8 @@ namespace rei::physics::internal
                 JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
                     ToJoltRotation(transform.Rotation), dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, layer);
                 settings.mUserData = body.BodyId;
+                settings.mFriction = material.Friction;
+                settings.mRestitution = material.Bounciness;
                 const auto activation = dynamic ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
                 const auto id = _world.GetBodyInterface().CreateAndAddBody(settings, activation);
                 if (id.IsInvalid())
@@ -99,6 +102,20 @@ namespace rei::physics::internal
                 const auto shape = CreateBoxShape(halfExtents, offset);
                 if (shape.HasError()) return BodyOperationStatus::BackendFailure;
                 bodies.SetShape(entry->second, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+                return BodyOperationStatus::Success;
+            }
+
+            BodyOperationStatus SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), entry->second);
+                if (!lock.Succeeded()) return BodyOperationStatus::BackendFailure;
+
+                auto& nativeBody = lock.GetBody();
+                nativeBody.SetFriction(material.Friction);
+                nativeBody.SetRestitution(material.Bounciness);
                 return BodyOperationStatus::Success;
             }
 

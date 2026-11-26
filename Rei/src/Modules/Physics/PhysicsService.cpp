@@ -29,6 +29,12 @@ namespace rei::physics
         {
             return IsFinite(extents) && extents.x > 0 && extents.y > 0 && extents.z > 0;
         }
+
+        bool IsValidMaterial(const PhysicsMaterialProperties& material)
+        {
+            return std::isfinite(material.Friction) && material.Friction >= 0.0f &&
+                material.Bounciness >= 0.0f && material.Bounciness <= 1.0f;
+        }
     }
 
     PhysicsService::PhysicsService(const PhysicsSettings& settings) : _backend(internal::CreateJoltPhysicsBackend(settings))
@@ -54,11 +60,18 @@ namespace rei::physics
     BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
         const math::Vector3& center, const BodyMotion motion, const u8 layer)
     {
+        return AddBox(transform, halfExtents, center, motion, PhysicsMaterialProperties{}, layer);
+    }
+
+    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
+        const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer)
+    {
         if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidHalfExtents(halfExtents) || !IsFinite(center)) return {};
         if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
+        if (!IsValidMaterial(material)) return {};
 
         const BodyHandle body{_nextBodyId};
-        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer) != internal::BodyOperationStatus::Success) return {};
+        if (_backend->AddBox(body, transform, halfExtents, center, motion, layer, material) != internal::BodyOperationStatus::Success) return {};
 
         ++_nextBodyId;
         return body;
@@ -73,6 +86,12 @@ namespace rei::physics
     {
         if (!IsValidTransform(transform)) return false;
         return _backend->SetBodyTransform(body, transform) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material)
+    {
+        if (!IsValidMaterial(material)) return false;
+        return _backend->SetBodyMaterial(body, material) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)

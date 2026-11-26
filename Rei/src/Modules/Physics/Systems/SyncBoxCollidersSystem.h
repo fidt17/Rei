@@ -5,6 +5,7 @@
 #include "Ecs/System.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
+#include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
 #include "Common/Math/Vector3.h"
 
 namespace rei::physics
@@ -22,6 +23,7 @@ namespace rei::physics
             ecs::Entity Root = ecs::NULL_ENTITY;
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;
+            PhysicsMaterialProperties Material;
 
             BodyHandle GetDynamicHandle() const { return Motion == BodyMotion::Dynamic ? Handle : BodyHandle{}; }
         };
