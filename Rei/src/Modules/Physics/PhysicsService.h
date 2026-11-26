@@ -38,6 +38,7 @@ namespace rei::physics
             BodyMotion motion, const PhysicsMaterialProperties& material, u8 layer, std::optional<f32> mass);
         REI_API std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const;
         REI_API std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const;
+        REI_API bool SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity);
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);

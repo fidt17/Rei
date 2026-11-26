@@ -555,6 +555,15 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
             CHECK(reset->Position.x == Catch::Approx(heavyPose->Position.x));
             CHECK(reset->Position.y == Catch::Approx(heavyPose->Position.y - 0.0027f).margin(0.001f));
 
+            CHECK_FALSE(getBody(3).SetVelocity({}));
+            CHECK_FALSE(getBody(4).SetVelocity({}));
+            REQUIRE(getBody(2).SetVelocity({.Linear = {-2, 0, 0}, .Angular = {0, 3, 0}}));
+            REQUIRE(physics.Step(0.02f));
+            const auto assignedPose = physics.GetBodyTransform(heavy);
+            REQUIRE(assignedPose.has_value());
+            CHECK(assignedPose->Position.x == Catch::Approx(reset->Position.x - 0.04f).margin(0.001f));
+            CHECK(assignedPose->Rotation.y == Catch::Approx(0.03f).margin(0.001f));
+
             getBody(1).Disable();
             CHECK_FALSE(getBody(1).ApplyImpulse(impulse));
             CHECK_FALSE(getBody(1).GetVelocity());
@@ -701,6 +710,49 @@ TEST_CASE("A sustained force follows its point on the body", "[native][physics-s
     const auto shifted = physics.GetBodyTransform(moved);
     REQUIRE(shifted.has_value());
     CHECK(shifted->Rotation.y < -0.08f);
+}
+
+TEST_CASE("Setting body velocities replaces both values and preserves scheduled loads", "[native][physics-service][physics-velocity]")
+{
+    PhysicsService physics;
+    const auto body = physics.AddBox({.Position = {0, 5, 0}}, {0.5f, 0.5f, 0.5f}, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto fixed = physics.AddBox({}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+    REQUIRE(fixed != BodyHandle{});
+    CHECK_FALSE(physics.SetBodyVelocity({}, {}));
+    CHECK_FALSE(physics.SetBodyVelocity(fixed, {}));
+    REQUIRE(physics.SetBodyVelocity(body, {.Linear = {-2, 0, 1}, .Angular = {1, 3, -2}}));
+    const auto before = physics.GetBodyVelocity(body);
+    REQUIRE(before.has_value());
+    CHECK(before->Linear.x == -2.0f);
+    CHECK(before->Linear.z == 1.0f);
+    CHECK(before->Angular.x == 1.0f);
+    CHECK(before->Angular.y == 3.0f);
+    CHECK(before->Angular.z == -2.0f);
+
+    constexpr auto invalid = std::numeric_limits<f32>::quiet_NaN();
+    CHECK_FALSE(physics.SetBodyVelocity(body, {.Linear = {invalid, 0, 0}}));
+    CHECK_FALSE(physics.SetBodyVelocity(body, {.Angular = {0, invalid, 0}}));
+    const auto afterInvalid = physics.GetBodyVelocity(body);
+    REQUIRE(afterInvalid.has_value());
+    CHECK(afterInvalid->Linear.x == before->Linear.x);
+    CHECK(afterInvalid->Angular.y == before->Angular.y);
+
+    REQUIRE(physics.ApplyForce(body, {4, 0, 0}, 0.5f));
+    REQUIRE(physics.ApplyTorque(body, {0, 2, 0}, 0.5f));
+    REQUIRE(physics.SetBodyVelocity(body, {}));
+    const auto stopped = physics.GetBodyVelocity(body);
+    REQUIRE(stopped.has_value());
+    CHECK(stopped->Linear.Length() == 0.0f);
+    CHECK(stopped->Angular.Length() == 0.0f);
+    REQUIRE(physics.Step(0.02f));
+    const auto next = physics.GetBodyVelocity(body);
+    REQUIRE(next.has_value());
+    CHECK(next->Linear.x == Catch::Approx(0.08f).margin(0.001f));
+    CHECK(next->Angular.y == Catch::Approx(0.24f).margin(0.001f));
+
+    REQUIRE(physics.RemoveBody(body));
+    CHECK_FALSE(physics.SetBodyVelocity(body, {}));
 }
 
 TEST_CASE("An angular impulse changes rotation speed from the first step", "[native][physics-service][physics-angular-impulse]")

@@ -13,6 +13,11 @@
 
 namespace rei::physics::internal
 {
+    inline JPH::Vec3 ToJoltVector(const math::Vector3& vector)
+    {
+        return {vector.x, vector.y, vector.z};
+    }
+
     inline JPH::RVec3 ToJoltPosition(const math::Vector3& position)
     {
         return {position.x, position.y, position.z};
@@ -26,7 +31,7 @@ namespace rei::physics::internal
     inline JPH::RRayCast ToJoltRay(const math::Ray& ray, const f32 maxDistance)
     {
         const auto& direction = ray.Direction;
-        return {ToJoltPosition(ray.Origin), JPH::Vec3(direction.x, direction.y, direction.z) * maxDistance};
+        return {ToJoltPosition(ray.Origin), ToJoltVector(direction) * maxDistance};
     }
 
     inline math::Vector3 FromJoltVector(JPH::Vec3Arg vector)

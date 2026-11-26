@@ -13,6 +13,12 @@ namespace rei::physics
         return GetPhysics().GetBodyVelocity(handle);
     }
 
+    bool PhysicsBody::SetVelocity(const BodyVelocity& velocity) const
+    {
+        const auto handle = GetDynamicHandle();
+        return handle != BodyHandle{} && GetPhysics().SetBodyVelocity(handle, velocity);
+    }
+
     bool PhysicsBody::ApplyImpulse(const math::Vector3& impulse) const
     {
         const auto handle = GetDynamicHandle();

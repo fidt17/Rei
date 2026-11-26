@@ -121,6 +121,19 @@ namespace rei::physics::internal
                 return BodyVelocity{FromJoltVector(native.GetLinearVelocity()), FromJoltVector(native.GetAngularVelocity())};
             }
 
+            BodyOperationStatus SetBodyVelocity(const BodyHandle body, const BodyVelocity& velocity) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                auto& bodies = _world.GetBodyInterface();
+                const auto id = entry->second.Id;
+                if (bodies.GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
+
+                bodies.SetLinearAndAngularVelocity(id, ToJoltVector(velocity.Linear), ToJoltVector(velocity.Angular));
+                return BodyOperationStatus::Success;
+            }
+
             BodyOperationStatus SetBodyTransform(const BodyHandle body, const BodyTransform& transform) override
             {
                 const auto entry = _bodies.find(body.BodyId);
@@ -180,7 +193,7 @@ namespace rei::physics::internal
                 const auto id = entry->second.Id;
                 if (bodies.GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
 
-                const JPH::Vec3 nativeImpulse(impulse.x, impulse.y, impulse.z);
+                const auto nativeImpulse = ToJoltVector(impulse);
                 if (worldPoint) bodies.AddImpulse(id, nativeImpulse, ToJoltPosition(*worldPoint));
                 else bodies.AddImpulse(id, nativeImpulse);
                 return BodyOperationStatus::Success;
@@ -195,7 +208,7 @@ namespace rei::physics::internal
                 const auto id = entry->second.Id;
                 if (bodies.GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
 
-                bodies.AddAngularImpulse(id, JPH::Vec3(impulse.x, impulse.y, impulse.z));
+                bodies.AddAngularImpulse(id, ToJoltVector(impulse));
                 return BodyOperationStatus::Success;
             }
 
@@ -215,7 +228,7 @@ namespace rei::physics::internal
                     const auto inverse = lock.GetBody().GetWorldTransform().InversedRotationTranslation();
                     localPoint = inverse * ToJoltPosition(*worldPoint);
                 }
-                _forces.push_back({id, JPH::Vec3(force.x, force.y, force.z), durationSeconds, localPoint});
+                _forces.push_back({id, ToJoltVector(force), durationSeconds, localPoint});
                 return BodyOperationStatus::Success;
             }
 
@@ -227,7 +240,7 @@ namespace rei::physics::internal
                 const auto id = entry->second.Id;
                 if (_world.GetBodyInterface().GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
 
-                _torques.push_back({id, JPH::Vec3(torque.x, torque.y, torque.z), durationSeconds});
+                _torques.push_back({id, ToJoltVector(torque), durationSeconds});
                 return BodyOperationStatus::Success;
             }
 

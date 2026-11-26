@@ -25,6 +25,8 @@ namespace rei::physics
         REI_API f32 GetMass() const { return _mass; }
         // World-space linear (m/s) and angular (rad/s) velocity of a registered dynamic body.
         REI_API std::optional<BodyVelocity> GetVelocity() const;
+        // Replaces both world-space velocities. Scheduled forces and torques continue to act.
+        REI_API bool SetVelocity(const BodyVelocity& velocity) const;
         // One world-space impulse at the center of mass. Returns false until the dynamic body is registered.
         REI_API bool ApplyImpulse(const math::Vector3& impulse) const;
         // Both the impulse and its point of application are in world space.

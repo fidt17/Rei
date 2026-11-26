@@ -31,6 +31,7 @@ namespace rei::physics::internal
             const math::Vector3& center, BodyMotion motion, u8 layer, const PhysicsMaterialProperties& material = {}, std::optional<f32> mass = {}) = 0;
         virtual std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const = 0;
         virtual std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const = 0;
+        virtual BodyOperationStatus SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity) = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material) = 0;
         virtual BodyOperationStatus SetBodyMass(BodyHandle body, f32 mass) = 0;

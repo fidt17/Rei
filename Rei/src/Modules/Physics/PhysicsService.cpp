@@ -110,6 +110,12 @@ namespace rei::physics
         return _backend->GetBodyVelocity(body);
     }
 
+    bool PhysicsService::SetBodyVelocity(const BodyHandle body, const BodyVelocity& velocity)
+    {
+        if (!IsFinite(velocity.Linear) || !IsFinite(velocity.Angular)) return false;
+        return _backend->SetBodyVelocity(body, velocity) == internal::BodyOperationStatus::Success;
+    }
+
     bool PhysicsService::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
     {
         if (!IsValidTransform(transform)) return false;
