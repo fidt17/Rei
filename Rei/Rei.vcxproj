@@ -710,6 +710,7 @@
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotion.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyTransform.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\BodyVelocity.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\PhysicsMaterialProperties.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\StaticBoxSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsService.h" />

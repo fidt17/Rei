@@ -6,6 +6,13 @@
 
 namespace rei::physics
 {
+    std::optional<BodyVelocity> PhysicsBody::GetVelocity() const
+    {
+        const auto handle = GetDynamicHandle();
+        if (handle == BodyHandle{}) return std::nullopt;
+        return GetPhysics().GetBodyVelocity(handle);
+    }
+
     bool PhysicsBody::ApplyImpulse(const math::Vector3& impulse) const
     {
         const auto handle = GetDynamicHandle();

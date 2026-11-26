@@ -105,6 +105,11 @@ namespace rei::physics
         return _backend->GetBodyTransform(body);
     }
 
+    std::optional<BodyVelocity> PhysicsService::GetBodyVelocity(const BodyHandle body) const
+    {
+        return _backend->GetBodyVelocity(body);
+    }
+
     bool PhysicsService::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
     {
         if (!IsValidTransform(transform)) return false;

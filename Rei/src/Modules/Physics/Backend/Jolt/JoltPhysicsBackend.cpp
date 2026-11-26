@@ -109,6 +109,18 @@ namespace rei::physics::internal
                 return BodyTransform{FromJoltPosition(position), FromJoltRotation(rotation)};
             }
 
+            std::optional<BodyVelocity> GetBodyVelocity(const BodyHandle body) const override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return std::nullopt;
+
+                const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), entry->second.Id);
+                if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return std::nullopt;
+
+                const auto& native = lock.GetBody();
+                return BodyVelocity{FromJoltVector(native.GetLinearVelocity()), FromJoltVector(native.GetAngularVelocity())};
+            }
+
             BodyOperationStatus SetBodyTransform(const BodyHandle body, const BodyTransform& transform) override
             {
                 const auto entry = _bodies.find(body.BodyId);

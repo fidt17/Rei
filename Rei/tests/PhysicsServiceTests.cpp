@@ -483,6 +483,7 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
             ECS_WORLD(GetInternalWorld());
             const auto entity = GetEntityManager().GetBySceneId(1);
             CHECK_FALSE(GET(entity, PhysicsBody).ApplyImpulse({6, 0, 0}));
+            CHECK_FALSE(GET(entity, PhysicsBody).GetVelocity());
         };
         fixture.Start();
         fixture.WaitForNextFrames(2);
@@ -512,8 +513,22 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
             CHECK_FALSE(physics.ApplyImpulse(light, {std::numeric_limits<f32>::infinity(), 0, 0}));
             CHECK_FALSE(getBody(3).ApplyImpulse(impulse));
             CHECK_FALSE(getBody(4).ApplyImpulse(impulse));
+            CHECK_FALSE(getBody(3).GetVelocity());
+            CHECK_FALSE(getBody(4).GetVelocity());
+            CHECK_FALSE(physics.GetBodyVelocity({}));
+            const auto resting = getBody(1).GetVelocity();
+            REQUIRE(resting.has_value());
+            CHECK(resting->Linear.Length() == 0.0f);
+            CHECK(resting->Angular.Length() == 0.0f);
             REQUIRE(getBody(1).ApplyImpulse(impulse));
             REQUIRE(getBody(2).ApplyImpulse(impulse));
+            const auto lightVelocity = getBody(1).GetVelocity();
+            const auto heavyVelocity = getBody(2).GetVelocity();
+            REQUIRE(lightVelocity.has_value());
+            REQUIRE(heavyVelocity.has_value());
+            CHECK(lightVelocity->Linear.x == Catch::Approx(6.0f));
+            CHECK(heavyVelocity->Linear.x == Catch::Approx(1.5f));
+            CHECK(lightVelocity->Angular.Length() == 0.0f);
 
             for (i32 step = 0; step < 20; ++step) REQUIRE(physics.Step(1.0f / 60.0f));
             const auto lightPose = physics.GetBodyTransform(light);
@@ -524,7 +539,16 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
             CHECK(heavyPose->Position.x - 8.0f == Catch::Approx(lightPose->Position.x / 4.0f).margin(0.01f));
             CHECK(lightPose->Rotation.w == Catch::Approx(1.0f));
 
+            REQUIRE(getBody(2).ApplyAngularImpulse({0, -2, 0}));
+            const auto spinning = getBody(2).GetVelocity();
+            REQUIRE(spinning.has_value());
+            CHECK(spinning->Angular.y == Catch::Approx(-3.0f));
+            CHECK(spinning->Linear.x > 1.4f);
             REQUIRE(getBody(2).ResetMotion());
+            const auto stopped = getBody(2).GetVelocity();
+            REQUIRE(stopped.has_value());
+            CHECK(stopped->Linear.Length() == 0.0f);
+            CHECK(stopped->Angular.Length() == 0.0f);
             REQUIRE(physics.Step(1.0f / 60.0f));
             const auto reset = physics.GetBodyTransform(heavy);
             REQUIRE(reset.has_value());
@@ -533,6 +557,7 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
 
             getBody(1).Disable();
             CHECK_FALSE(getBody(1).ApplyImpulse(impulse));
+            CHECK_FALSE(getBody(1).GetVelocity());
             entities.DeleteBehaviour(entities.GetBySceneId(2), entities.GetBehaviourRegistry().GetId<BoxCollider>());
         });
 
@@ -542,6 +567,7 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
             ECS_WORLD(GetInternalWorld());
             const auto entity = GetEntityManager().GetBySceneId(2);
             CHECK_FALSE(GET(entity, PhysicsBody).ApplyImpulse({6, 0, 0}));
+            CHECK_FALSE(GET(entity, PhysicsBody).GetVelocity());
         });
         fixture.Stop();
     }, 35000, 1536);

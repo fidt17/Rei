@@ -6,6 +6,7 @@
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
 #include "Modules/Physics/Bodies/BodyTransform.h"
+#include "Modules/Physics/Bodies/BodyVelocity.h"
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
 #include "Modules/Physics/Queries/RaycastHit.h"
 
@@ -29,6 +30,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus AddBox(BodyHandle body, const BodyTransform& transform, const math::Vector3& halfExtents,
             const math::Vector3& center, BodyMotion motion, u8 layer, const PhysicsMaterialProperties& material = {}, std::optional<f32> mass = {}) = 0;
         virtual std::optional<BodyTransform> GetBodyTransform(BodyHandle body) const = 0;
+        virtual std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material) = 0;
         virtual BodyOperationStatus SetBodyMass(BodyHandle body, f32 mass) = 0;
