@@ -582,6 +582,52 @@ TEST_CASE("Applying an impulse at a world point preserves translation and contro
     CHECK(negative->Rotation.y == Catch::Approx(-positive->Rotation.y));
 }
 
+TEST_CASE("A timed force accumulates and stops at its simulation-time limit", "[native][physics-service][physics-force]")
+{
+    PhysicsService physics;
+    constexpr f32 stepSeconds = 1.0f / 60.0f;
+    const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
+    const auto body = physics.AddBox({}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    const auto staticBody = physics.AddBox({.Position = {0, 0, 5}}, halfExtents, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+    REQUIRE(staticBody != BodyHandle{});
+    const math::Vector3 force{60, 0, 0};
+    CHECK_FALSE(physics.ApplyForce(staticBody, force, 0.025f));
+    CHECK_FALSE(physics.ApplyForce({}, force, 0.025f));
+    CHECK_FALSE(physics.ApplyForce(body, {}, 0.025f));
+    CHECK_FALSE(physics.ApplyForce(body, force, 0.0f));
+    CHECK_FALSE(physics.ApplyForce(body, force, -1.0f));
+    CHECK_FALSE(physics.ApplyForce(body, force, std::numeric_limits<f32>::infinity()));
+    REQUIRE(physics.ApplyForce(body, force, 0.025f));
+    REQUIRE(physics.ApplyForce(body, force, 0.025f));
+
+    const auto stepAndReadX = [&]
+    {
+        REQUIRE(physics.Step(stepSeconds));
+        const auto pose = physics.GetBodyTransform(body);
+        REQUIRE(pose.has_value());
+        return pose->Position.x;
+    };
+    const auto first = stepAndReadX();
+    const auto second = stepAndReadX();
+    const auto third = stepAndReadX();
+    CHECK(first == Catch::Approx(2.0f * stepSeconds).margin(0.001f));
+    CHECK(second - first == Catch::Approx(3.0f * stepSeconds).margin(0.001f));
+    CHECK(third - second == Catch::Approx(second - first).margin(0.001f));
+
+    REQUIRE(physics.ApplyForce(body, force, 1.0f));
+    REQUIRE(physics.ResetBodyMotion(body));
+    CHECK(stepAndReadX() == Catch::Approx(third).margin(0.0001f));
+    REQUIRE(physics.ApplyForce(body, force, 1.0f));
+    REQUIRE(physics.RemoveBody(body));
+    const auto replacement = physics.AddBox({}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
+    REQUIRE(replacement != BodyHandle{});
+    REQUIRE(physics.Step(stepSeconds));
+    const auto pose = physics.GetBodyTransform(replacement);
+    REQUIRE(pose.has_value());
+    CHECK(pose->Position.x == 0.0f);
+}
+
 TEST_CASE("Resetting a body's motion preserves its world pose", "[native][physics-service][physics-reset]")
 {
     PhysicsService physics;

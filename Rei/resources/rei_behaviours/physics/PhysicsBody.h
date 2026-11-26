@@ -25,6 +25,8 @@ namespace rei::physics
         REI_API bool ApplyImpulse(const math::Vector3& impulse) const;
         // Both the impulse and its point of application are in world space.
         REI_API bool ApplyImpulse(const math::Vector3& impulse, const math::Vector3& worldPoint) const;
+        // Applies a world-space force at the center of mass for the given simulation time.
+        REI_API bool ApplyForce(const math::Vector3& force, f32 durationSeconds) const;
         // Clears linear and angular velocities and accumulated forces and torque.
         REI_API bool ResetMotion() const;
 

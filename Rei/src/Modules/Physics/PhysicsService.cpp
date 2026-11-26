@@ -41,9 +41,9 @@ namespace rei::physics
             return std::isnormal(mass) && mass > 0.0f;
         }
 
-        bool IsValidImpulse(const math::Vector3& impulse)
+        bool IsNonZeroAndFinite(const math::Vector3& vector)
         {
-            return IsFinite(impulse) && (impulse.x != 0.0f || impulse.y != 0.0f || impulse.z != 0.0f);
+            return IsFinite(vector) && (vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f);
         }
     }
 
@@ -120,14 +120,20 @@ namespace rei::physics
 
     bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse)
     {
-        if (!IsValidImpulse(impulse)) return false;
+        if (!IsNonZeroAndFinite(impulse)) return false;
         return _backend->ApplyImpulse(body, impulse, std::nullopt) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse, const math::Vector3& worldPoint)
     {
-        if (!IsValidImpulse(impulse) || !IsFinite(worldPoint)) return false;
+        if (!IsNonZeroAndFinite(impulse) || !IsFinite(worldPoint)) return false;
         return _backend->ApplyImpulse(body, impulse, worldPoint) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds)
+    {
+        if (!IsNonZeroAndFinite(force) || !std::isfinite(durationSeconds) || durationSeconds <= 0.0f) return false;
+        return _backend->ApplyForce(body, force, durationSeconds) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::ResetBodyMotion(const BodyHandle body)

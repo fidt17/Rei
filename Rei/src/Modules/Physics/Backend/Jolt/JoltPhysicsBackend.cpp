@@ -1,8 +1,10 @@
 #include "pch.h"
 #include "JoltPhysicsBackend.h"
 
+#include <algorithm>
 #include <limits>
 #include <unordered_map>
+#include <vector>
 
 #include "JoltConversions.h"
 #include "JoltRegistration.h"
@@ -28,6 +30,13 @@ namespace rei::physics::internal
             {
                 JPH::BodyID Id;
                 std::optional<f32> Mass;
+            };
+
+            struct ScheduledForce
+            {
+                JPH::BodyID Body;
+                JPH::Vec3 Force;
+                f64 RemainingSeconds;
             };
 
             static constexpr u32 BROAD_PHASE_LAYER_COUNT = 1;
@@ -157,6 +166,18 @@ namespace rei::physics::internal
                 return BodyOperationStatus::Success;
             }
 
+            BodyOperationStatus ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds) override
+            {
+                const auto entry = _bodies.find(body.BodyId);
+                if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+                const auto id = entry->second.Id;
+                if (_world.GetBodyInterface().GetMotionType(id) != JPH::EMotionType::Dynamic) return BodyOperationStatus::BackendFailure;
+
+                _forces.push_back({id, JPH::Vec3(force.x, force.y, force.z), durationSeconds});
+                return BodyOperationStatus::Success;
+            }
+
             BodyOperationStatus ResetBodyMotion(const BodyHandle body) override
             {
                 const auto entry = _bodies.find(body.BodyId);
@@ -166,6 +187,7 @@ namespace rei::physics::internal
                 if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
 
                 lock.GetBody().GetMotionProperties()->ResetMotion();
+                RemoveForces(entry->second.Id);
                 return BodyOperationStatus::Success;
             }
 
@@ -175,6 +197,7 @@ namespace rei::physics::internal
                 if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
                 auto& bodies = _world.GetBodyInterface();
+                RemoveForces(entry->second.Id);
                 bodies.RemoveBody(entry->second.Id);
                 bodies.DestroyBody(entry->second.Id);
                 _bodies.erase(entry);
@@ -183,6 +206,16 @@ namespace rei::physics::internal
 
             bool Step(const f32 deltaSeconds) override
             {
+                auto& bodies = _world.GetBodyInterface();
+                for (auto& force : _forces)
+                {
+                    const auto activeSeconds = (std::min)(force.RemainingSeconds, static_cast<f64>(deltaSeconds));
+                    const auto fraction = static_cast<f32>(activeSeconds / deltaSeconds);
+                    bodies.AddForce(force.Body, force.Force * fraction, JPH::EActivation::Activate);
+                    force.RemainingSeconds -= activeSeconds;
+                }
+                std::erase_if(_forces, [](const ScheduledForce& force) { return force.RemainingSeconds <= 0.0; });
+
                 const auto result = _world.Update(deltaSeconds, 1, &_tempStorage, &_jobs);
                 if (result == JPH::EPhysicsUpdateError::None) return true;
                 LOG_ERROR("Jolt physics step failed ({})", static_cast<u32>(result))
@@ -206,6 +239,11 @@ namespace rei::physics::internal
             }
 
         private:
+            void RemoveForces(const JPH::BodyID id)
+            {
+                std::erase_if(_forces, [id](const ScheduledForce& force) { return force.Body == id; });
+            }
+
             BodyOperationStatus ApplyMass(Body& body, const f32 mass)
             {
                 const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), body.Id);
@@ -232,6 +270,7 @@ namespace rei::physics::internal
             JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
             JPH::PhysicsSystem _world;
             std::unordered_map<u64, Body> _bodies;
+            std::vector<ScheduledForce> _forces;
         };
     }
 
