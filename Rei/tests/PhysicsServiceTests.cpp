@@ -1147,6 +1147,48 @@ TEST_CASE("Physics raycast returns the nearest hit within range for a non-unit d
     CHECK(insideHit->Distance == 0.0f);
 }
 
+TEST_CASE("Raycast skips Ignore Raycast unless an explicit list names it", "[native][physics-service][physics-raycast]")
+{
+    PhysicsService physics;
+    CHECK_FALSE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":31,"name":"Default"}],"disabled":[]})"));
+    REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":31,"name":"Target Wall"}],"disabled":[]})"));
+    constexpr auto ignoredLayer = CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER;
+    constexpr u8 lastLayer = CollisionLayerConfiguration::SLOT_COUNT - 1;
+
+    auto nearBox = BOX;
+    nearBox.Layer = ignoredLayer;
+    const auto nearBody = physics.AddStaticBox(nearBox);
+    auto farBox = BOX;
+    farBox.Transform.Position.x = 4.0f;
+    farBox.Layer = lastLayer;
+    const auto farBody = physics.AddStaticBox(farBox);
+    REQUIRE(nearBody != BodyHandle{});
+    REQUIRE(farBody != BodyHandle{});
+
+    const math::Ray ray{{-3.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}};
+    const auto defaultHit = physics.Raycast(ray, 10.0f);
+    REQUIRE(defaultHit.has_value());
+    CHECK(defaultHit->Body == farBody);
+    CHECK_FALSE(physics.Raycast(ray, 4.0f).has_value());
+
+    const auto ignoredHit = physics.Raycast(ray, 10.0f, {"Ignore Raycast", "Target Wall"});
+    REQUIRE(ignoredHit.has_value());
+    CHECK(ignoredHit->Body == nearBody);
+    const auto lastHit = physics.Raycast(ray, 10.0f, {"Missing Layer", "Target Wall"});
+    REQUIRE(lastHit.has_value());
+    CHECK(lastHit->Body == farBody);
+    CHECK_FALSE(physics.Raycast(ray, 10.0f, {}).has_value());
+    CHECK_FALSE(physics.Raycast(ray, 10.0f, {""}).has_value());
+    CHECK_FALSE(physics.Raycast(ray, 10.0f, {"Missing Layer"}).has_value());
+    CHECK_FALSE(physics.Raycast(ray, 10.0f, {"Default"}).has_value());
+
+    REQUIRE(physics.SetBodyLayer(nearBody, 0));
+    const auto movedToDefault = physics.Raycast(ray, 10.0f);
+    REQUIRE(movedToDefault.has_value());
+    CHECK(movedToDefault->Body == nearBody);
+    CHECK_FALSE(physics.Raycast(ray, 10.0f, {"Ignore Raycast"}).has_value());
+}
+
 TEST_CASE("Physics raycast rejects invalid origins directions and distances", "[native][physics-service]")
 {
     PhysicsService physics;

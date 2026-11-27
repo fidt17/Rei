@@ -6,7 +6,6 @@
 #include "JoltConversions.h"
 
 #include <limits>
-#include <Jolt/Physics/Collision/CastResult.h>
 
 namespace rei::physics::internal
 {
@@ -42,22 +41,6 @@ namespace rei::physics::internal
         }
         LOG_ERROR("Jolt physics step failed ({})", static_cast<u32>(result))
         return false;
-    }
-
-    std::optional<RaycastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance) const
-    {
-        const auto joltRay = ToJoltRay(ray, maxDistance);
-        JPH::RayCastResult hit;
-        if (!_world.GetNarrowPhaseQuery().CastRay(joltRay, hit)) return std::nullopt;
-
-        const BodyHandle body{_world.GetBodyInterface().GetUserData(hit.mBodyID)};
-        if (body.BodyId == 0) return std::nullopt;
-
-        return RaycastHit{
-            .Body = body,
-            .Position = FromJoltPosition(joltRay.GetPointOnRay(hit.mFraction)),
-            .Distance = hit.mFraction * maxDistance
-        };
     }
 
     std::unique_ptr<IPhysicsBackend> CreateJoltPhysicsBackend(const PhysicsSettings& settings)

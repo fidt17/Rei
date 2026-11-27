@@ -1,5 +1,6 @@
 #pragma once
 
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -70,10 +71,14 @@ namespace rei::physics
         REI_API std::vector<ColliderEvent> DrainColliderEvents();
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.
+        // By default, skips Ignore Raycast. Explicit names match project layers exactly. Unknown names are ignored.
         // A ray starting inside a box hits at its origin. A miss or invalid input returns no hit.
         REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const;
+        REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
     private:
+        std::optional<RaycastHit> RaycastWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const;
+
         PhysicsSettings _settings;
         std::unique_ptr<internal::IPhysicsBackend> _backend;
         PhysicsSyncContext _syncContext;

@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "CollisionLayerConfiguration.h"
 
+#include <algorithm>
+
 #include "Modules/Physics/Backend/IPhysicsBackend.h"
 
 namespace rei::physics
@@ -22,14 +24,16 @@ namespace rei::physics
             return static_cast<u8>(id);
         };
 
-        std::bitset<SLOT_COUNT> layers{BUILT_IN_MASK};
+        auto names = _names;
         for (const auto& layer : json["layers"])
         {
             if (!layer.is_object() || !layer.contains("id") || !layer.contains("name") || !layer["name"].is_string() ||
                 layer["name"].get_ref<const std::string&>().empty()) return false;
             const auto id = readId(layer["id"]);
-            if (!id.has_value() || *id < FIRST_USER_LAYER || layers.test(*id)) return false;
-            layers.set(*id);
+            if (!id.has_value() || *id < FIRST_USER_LAYER || !names[*id].empty()) return false;
+            const auto& name = layer["name"].get_ref<const std::string&>();
+            if (std::find(names.begin(), names.end(), name) != names.end()) return false;
+            names[*id] = name;
         }
 
         std::vector<std::pair<u8, u8>> disabled;
@@ -38,19 +42,31 @@ namespace rei::physics
             if (!pair.is_array() || pair.size() != 2) return false;
             const auto first = readId(pair[0]);
             const auto second = readId(pair[1]);
-            if (!first.has_value() || !second.has_value() || !layers.test(*first) || !layers.test(*second)) return false;
+            if (!first.has_value() || !second.has_value() || names[*first].empty() || names[*second].empty()) return false;
             disabled.emplace_back(*first, *second);
         }
 
         for (const auto& [first, second] : disabled) backend.DisableLayerPair(first, second);
-        _layers = layers;
+        _names = std::move(names);
         _configured = true;
         return true;
     }
 
     u8 CollisionLayerConfiguration::Resolve(const i32 id) const
     {
-        if (id < 0 || id >= SLOT_COUNT || !_layers.test(id)) return 0;
+        if (id < 0 || id >= SLOT_COUNT || _names[id].empty()) return 0;
         return static_cast<u8>(id);
+    }
+
+    u32 CollisionLayerConfiguration::BuildMask(const std::initializer_list<std::string_view> layerNames) const
+    {
+        u32 mask = 0;
+        for (const auto name : layerNames)
+        {
+            if (name.empty()) continue;
+            const auto layer = std::find(_names.begin(), _names.end(), name);
+            if (layer != _names.end()) mask |= u32{1} << (layer - _names.begin());
+        }
+        return mask;
     }
 }

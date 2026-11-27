@@ -91,7 +91,7 @@ namespace rei::physics::internal
 
         std::vector<ColliderEvent> DrainColliderEvents() override;
 
-        std::optional<RaycastHit> Raycast(const math::Ray& ray, const f32 maxDistance) const override;
+        std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
 
     private:
         void RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind);

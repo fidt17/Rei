@@ -62,6 +62,18 @@ namespace rei::physics
 
     std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, const f32 maxDistance) const
     {
+        return RaycastWithMask(ray, maxDistance, std::nullopt);
+    }
+
+    std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, const f32 maxDistance,
+        const std::initializer_list<std::string_view> layerNames) const
+    {
+        return RaycastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
+    }
+
+    std::optional<RaycastHit> PhysicsService::RaycastWithMask(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
+    {
+        if (layerMask == 0) return std::nullopt;
         if (!std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
         if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
 
@@ -74,6 +86,6 @@ namespace rei::physics
             static_cast<f32>(direction.y / length),
             static_cast<f32>(direction.z / length)
         };
-        return _backend->Raycast({ray.Origin, unitDirection}, maxDistance);
+        return _backend->Raycast({ray.Origin, unitDirection}, maxDistance, layerMask);
     }
 }
