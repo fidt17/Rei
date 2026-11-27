@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
@@ -65,11 +66,22 @@ namespace rei::physics::internal
     std::optional<CastHit> JoltPhysicsBackend::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
         const std::optional<u32> layerMask) const
     {
+        return CastShape(ray, JPH::SphereShape(radius), {1, 0, 0, 0}, maxDistance, layerMask);
+    }
+
+    std::optional<CastHit> JoltPhysicsBackend::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 cylinderHalfHeight,
+        const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
+    {
+        return CastShape(ray, JPH::CapsuleShape(cylinderHalfHeight, radius), rotation, maxDistance, layerMask);
+    }
+
+    std::optional<CastHit> JoltPhysicsBackend::CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
+        const f32 maxDistance, const std::optional<u32> layerMask) const
+    {
         const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
-        const JPH::SphereShape sphere(radius);
         const auto origin = ToJoltPosition(ray.Origin);
-        const JPH::RShapeCast cast(&sphere, JPH::Vec3::sReplicate(1.0f), JPH::RMat44::sTranslation(origin),
-            ToJoltVector(ray.Direction) * maxDistance);
+        const auto transform = JPH::RMat44::sRotationTranslation(ToJoltRotation(rotation), origin);
+        const JPH::RShapeCast cast(&shape, JPH::Vec3::sReplicate(1.0f), transform, ToJoltVector(ray.Direction) * maxDistance);
         JPH::ShapeCastSettings settings;
         settings.mUseShrunkenShapeAndConvexRadius = true;
         settings.mReturnDeepestPoint = true;

@@ -11,9 +11,7 @@ namespace rei::physics
     {
         bool IsValidTransform(const BodyTransform& transform)
         {
-            constexpr f32 UNIT_ROTATION_TOLERANCE = 1e-6f;
-            const f32 lengthSquared = glm::dot(transform.Rotation, transform.Rotation);
-            return IsFinite(transform.Position) && std::abs(lengthSquared - 1.0f) <= UNIT_ROTATION_TOLERANCE;
+            return IsFinite(transform.Position) && IsUnitRotation(transform.Rotation);
         }
 
         bool IsValidHalfExtents(const math::Vector3& extents)

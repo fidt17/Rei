@@ -55,6 +55,8 @@ namespace rei::physics::internal
 
         virtual std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const = 0;
         virtual std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const = 0;
+        virtual std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
+            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const = 0;
         virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const = 0;
     };
 }

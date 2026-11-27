@@ -82,30 +82,66 @@ namespace rei::physics
         return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames), radius);
     }
 
+    std::optional<CastHit> PhysicsService::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 height,
+        const glm::quat& rotation, const f32 maxDistance) const
+    {
+        return CapsuleCastWithMask(ray, radius, height, rotation, maxDistance, std::nullopt);
+    }
+
+    std::optional<CastHit> PhysicsService::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 height,
+        const glm::quat& rotation, const f32 maxDistance, const std::initializer_list<std::string_view> layerNames) const
+    {
+        return CapsuleCastWithMask(ray, radius, height, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
+    }
+
+    namespace
+    {
+        std::optional<math::Ray> GetUnitCastRay(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask)
+        {
+            if (layerMask == 0 || !std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
+            if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
+
+            const auto& direction = ray.Direction;
+            const f64 length = std::hypot(static_cast<f64>(direction.x), direction.y, direction.z);
+            if (length == 0.0) return std::nullopt;
+
+            return math::Ray{ray.Origin, {
+                static_cast<f32>(direction.x / length),
+                static_cast<f32>(direction.y / length),
+                static_cast<f32>(direction.z / length)
+            }};
+        }
+    }
+
     std::optional<CastHit> PhysicsService::CastWithMask(const math::Ray& ray, const f32 maxDistance,
         const std::optional<u32> layerMask, const std::optional<f32> sphereRadius) const
     {
-        if (layerMask == 0) return std::nullopt;
         if (sphereRadius && !IsValidQueryRadius(*sphereRadius)) return std::nullopt;
-        if (!std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
-        if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
+        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        if (!unitRay) return std::nullopt;
 
-        const auto& direction = ray.Direction;
-        const f64 length = std::hypot(static_cast<f64>(direction.x), direction.y, direction.z);
-        if (length == 0.0) return std::nullopt;
+        return ResolveCastEntity(sphereRadius
+            ? _backend->SphereCast(*unitRay, *sphereRadius, maxDistance, layerMask)
+            : _backend->Raycast(*unitRay, maxDistance, layerMask));
+    }
 
-        const math::Vector3 unitDirection{
-            static_cast<f32>(direction.x / length),
-            static_cast<f32>(direction.y / length),
-            static_cast<f32>(direction.z / length)
-        };
-        const math::Ray unitRay{ray.Origin, unitDirection};
-        auto hit = sphereRadius
-            ? _backend->SphereCast(unitRay, *sphereRadius, maxDistance, layerMask)
-            : _backend->Raycast(unitRay, maxDistance, layerMask);
-        if (!hit) return std::nullopt;
+    std::optional<CastHit> PhysicsService::CapsuleCastWithMask(const math::Ray& ray, const f32 radius, const f32 height,
+        const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
+    {
+        if (!IsValidQueryRadius(radius) || !std::isfinite(height) || height * 0.5f < radius || !IsUnitRotation(rotation))
+            return std::nullopt;
+        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        if (!unitRay) return std::nullopt;
 
-        hit->Entity = ResolveColliderEntity(hit->Body);
+        const auto cylinderHalfHeight = height * 0.5f - radius;
+        return ResolveCastEntity(cylinderHalfHeight > 0.0f
+            ? _backend->CapsuleCast(*unitRay, radius, cylinderHalfHeight, rotation, maxDistance, layerMask)
+            : _backend->SphereCast(*unitRay, radius, maxDistance, layerMask));
+    }
+
+    std::optional<CastHit> PhysicsService::ResolveCastEntity(std::optional<CastHit> hit) const
+    {
+        if (hit) hit->Entity = ResolveColliderEntity(hit->Body);
         return hit;
     }
 

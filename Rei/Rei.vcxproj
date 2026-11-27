@@ -1163,6 +1163,9 @@
     <ClCompile Include="tests\PhysicsServiceTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="tests\PhysicsCapsuleCastTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="tests\RemainingInputTextTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>

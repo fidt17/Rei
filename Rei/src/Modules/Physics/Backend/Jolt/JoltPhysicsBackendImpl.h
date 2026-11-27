@@ -93,6 +93,8 @@ namespace rei::physics::internal
 
         std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const override;
         std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const override;
+        std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
+            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const override;
         std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
 
     private:
@@ -121,6 +123,9 @@ namespace rei::physics::internal
 
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const SphereShape& shape);
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const CapsuleShape& shape);
+
+        std::optional<CastHit> CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
+            f32 maxDistance, std::optional<u32> layerMask) const;
 
         const u32 _objectLayerCount;
         JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;
