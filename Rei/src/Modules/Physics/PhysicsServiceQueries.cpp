@@ -19,17 +19,6 @@ namespace rei::physics
         return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
     }
 
-    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, const f32 maxDistance) const
-    {
-        return RaycastAllWithMask(ray, maxDistance, std::nullopt);
-    }
-
-    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, const f32 maxDistance,
-        const std::initializer_list<std::string_view> layerNames) const
-    {
-        return RaycastAllWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
-    }
-
     std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance) const
     {
         return CastWithMask(ray, maxDistance, std::nullopt, radius);
@@ -65,23 +54,20 @@ namespace rei::physics
         return BoxCastWithMask(ray, halfExtents, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
     }
 
-    namespace
+    std::optional<math::Ray> PhysicsService::GetUnitCastRay(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask)
     {
-        std::optional<math::Ray> GetUnitCastRay(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask)
-        {
-            if (layerMask == 0 || !std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
-            if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
+        if (layerMask == 0 || !std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
+        if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
 
-            const auto& direction = ray.Direction;
-            const f64 length = std::hypot(static_cast<f64>(direction.x), direction.y, direction.z);
-            if (length == 0.0) return std::nullopt;
+        const auto& direction = ray.Direction;
+        const f64 length = std::hypot(static_cast<f64>(direction.x), direction.y, direction.z);
+        if (length == 0.0) return std::nullopt;
 
-            return math::Ray{ray.Origin, {
-                static_cast<f32>(direction.x / length),
-                static_cast<f32>(direction.y / length),
-                static_cast<f32>(direction.z / length)
-            }};
-        }
+        return math::Ray{ray.Origin, {
+            static_cast<f32>(direction.x / length),
+            static_cast<f32>(direction.y / length),
+            static_cast<f32>(direction.z / length)
+        }};
     }
 
     std::optional<CastHit> PhysicsService::CastWithMask(const math::Ray& ray, const f32 maxDistance,
@@ -117,19 +103,6 @@ namespace rei::physics
         if (!unitRay) return std::nullopt;
 
         return ResolveCastEntity(_backend->BoxCast(*unitRay, halfExtents, rotation, maxDistance, layerMask));
-    }
-
-    std::vector<RaycastHit> PhysicsService::RaycastAllWithMask(const math::Ray& ray, const f32 maxDistance,
-        const std::optional<u32> layerMask) const
-    {
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
-        if (!unitRay) return {};
-
-        const auto hits = _backend->RaycastAll(*unitRay, maxDistance, layerMask);
-        std::vector<RaycastHit> result;
-        result.reserve(hits.size());
-        for (const auto& hit : hits) result.push_back(ResolveCastEntity(hit));
-        return result;
     }
 
     CastHit PhysicsService::ResolveCastEntity(const internal::BodyCastHit& result) const

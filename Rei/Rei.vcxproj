@@ -715,6 +715,7 @@
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltCollisionListener.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltConversions.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltQueryLayerFilter.h" />
     <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotion.h" />
@@ -936,11 +937,13 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltBodies.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltColliderEvents.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltQueries.cpp" />
+    <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltShapeCasts.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltMotion.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltShapes.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceQueries.cpp" />
+    <ClCompile Include="src\Modules\Physics\PhysicsServiceAllCasts.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceBodies.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceMotion.cpp" />
     <ClCompile Include="src\Modules\Physics\Layers\CollisionLayerConfiguration.cpp" />
@@ -1180,6 +1183,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsCompoundContactTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="tests\PhysicsShapeCastAllTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\RemainingInputTextTests.cpp">
