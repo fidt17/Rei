@@ -104,6 +104,7 @@ namespace rei::physics::internal
         std::optional<BodyCastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const override;
         std::optional<BodyCastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
+        std::vector<BodyCastHit> RaycastAll(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
 
     private:
         void RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind);

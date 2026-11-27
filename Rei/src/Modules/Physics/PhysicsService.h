@@ -79,6 +79,8 @@ namespace rei::physics
         // A ray starting inside a box hits at its origin. A miss or invalid input returns no hit.
         REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const;
         REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
+        REI_API std::vector<RaycastHit> RaycastAll(const math::Ray& ray, f32 maxDistance) const;
+        REI_API std::vector<RaycastHit> RaycastAll(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
         // Position is on the hit collider. Distance is how far the sphere's center travels, or zero for an initial overlap.
         REI_API std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance) const;
@@ -124,7 +126,9 @@ namespace rei::physics
             const glm::quat& rotation, std::optional<u32> layerMask) const;
         std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const;
         ecs::Entity ResolveColliderEntity(BodyHandle body) const;
-        std::optional<CastHit> ResolveCastEntity(std::optional<internal::BodyCastHit> hit) const;
+        std::vector<RaycastHit> RaycastAllWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const;
+        CastHit ResolveCastEntity(const internal::BodyCastHit& result) const;
+        std::optional<CastHit> ResolveCastEntity(const std::optional<internal::BodyCastHit>& result) const;
         std::optional<CastHit> CapsuleCastWithMask(const math::Ray& ray, f32 radius, f32 height,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const;
         std::optional<CastHit> BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,

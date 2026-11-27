@@ -36,6 +36,26 @@ namespace rei::physics::internal
             std::optional<u32> _mask;
             std::optional<u8> _excludedLayer;
         };
+
+        std::optional<BodyCastHit> ResolveRayHit(const JPH::BodyLockInterface& locks, const JPH::RRayCast& ray,
+            const f32 maxDistance, const JPH::RayCastResult& hit)
+        {
+            const JPH::BodyLockRead lock(locks, hit.mBodyID);
+            if (!lock.SucceededAndIsInBroadPhase()) return std::nullopt;
+
+            const auto& native = lock.GetBody();
+            const BodyHandle body{native.GetUserData()};
+            if (body.BodyId == 0) return std::nullopt;
+
+            const auto position = ray.GetPointOnRay(hit.mFraction);
+            const auto normal = hit.mFraction > 0.0f
+                ? FromJoltVector(native.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, position))
+                : math::Vector3{};
+            return BodyCastHit{
+                .Hit = {.Body = body, .Position = FromJoltPosition(position), .Distance = hit.mFraction * maxDistance, .Normal = normal},
+                .ShapeId = native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)
+            };
+        }
     }
 
     std::optional<BodyCastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
@@ -45,21 +65,26 @@ namespace rei::physics::internal
         JPH::RayCastResult hit;
         if (!_world.GetNarrowPhaseQuery().CastRay(joltRay, hit, {}, filter)) return std::nullopt;
 
-        const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), hit.mBodyID);
-        if (!lock.SucceededAndIsInBroadPhase()) return std::nullopt;
+        return ResolveRayHit(_world.GetBodyLockInterface(), joltRay, maxDistance, hit);
+    }
 
-        const auto& native = lock.GetBody();
-        const BodyHandle body{native.GetUserData()};
-        if (body.BodyId == 0) return std::nullopt;
+    std::vector<BodyCastHit> JoltPhysicsBackend::RaycastAll(const math::Ray& ray, const f32 maxDistance,
+        const std::optional<u32> layerMask) const
+    {
+        const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+        const auto joltRay = ToJoltRay(ray, maxDistance);
+        JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
+        _world.GetNarrowPhaseQuery().CastRay(joltRay, JPH::RayCastSettings{}, collector, {}, filter);
+        collector.Sort();
 
-        const auto position = joltRay.GetPointOnRay(hit.mFraction);
-        const auto normal = hit.mFraction > 0.0f
-            ? FromJoltVector(native.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, position))
-            : math::Vector3{};
-        return BodyCastHit{
-            .Hit = {.Body = body, .Position = FromJoltPosition(position), .Distance = hit.mFraction * maxDistance, .Normal = normal},
-            .ShapeId = native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)
-        };
+        std::vector<BodyCastHit> result;
+        result.reserve(collector.mHits.size());
+        const auto& locks = _world.GetBodyLockInterface();
+        for (const auto& hit : collector.mHits)
+        {
+            if (const auto resolved = ResolveRayHit(locks, joltRay, maxDistance, hit)) result.push_back(*resolved);
+        }
+        return result;
     }
 
     std::optional<BodyCastHit> JoltPhysicsBackend::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,

@@ -19,6 +19,17 @@ namespace rei::physics
         return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
     }
 
+    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, const f32 maxDistance) const
+    {
+        return RaycastAllWithMask(ray, maxDistance, std::nullopt);
+    }
+
+    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, const f32 maxDistance,
+        const std::initializer_list<std::string_view> layerNames) const
+    {
+        return RaycastAllWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
+    }
+
     std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance) const
     {
         return CastWithMask(ray, maxDistance, std::nullopt, radius);
@@ -108,12 +119,30 @@ namespace rei::physics
         return ResolveCastEntity(_backend->BoxCast(*unitRay, halfExtents, rotation, maxDistance, layerMask));
     }
 
-    std::optional<CastHit> PhysicsService::ResolveCastEntity(std::optional<internal::BodyCastHit> result) const
+    std::vector<RaycastHit> PhysicsService::RaycastAllWithMask(const math::Ray& ray, const f32 maxDistance,
+        const std::optional<u32> layerMask) const
+    {
+        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        if (!unitRay) return {};
+
+        const auto hits = _backend->RaycastAll(*unitRay, maxDistance, layerMask);
+        std::vector<RaycastHit> result;
+        result.reserve(hits.size());
+        for (const auto& hit : hits) result.push_back(ResolveCastEntity(hit));
+        return result;
+    }
+
+    CastHit PhysicsService::ResolveCastEntity(const internal::BodyCastHit& result) const
+    {
+        auto hit = result.Hit;
+        hit.Entity = _syncContext.GetHitEntity(hit.Body, result.ShapeId);
+        return hit;
+    }
+
+    std::optional<CastHit> PhysicsService::ResolveCastEntity(const std::optional<internal::BodyCastHit>& result) const
     {
         if (!result) return std::nullopt;
-        auto& hit = result->Hit;
-        hit.Entity = _syncContext.GetHitEntity(hit.Body, result->ShapeId);
-        return hit;
+        return ResolveCastEntity(*result);
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, const f32 radius) const
