@@ -51,6 +51,7 @@ namespace rei::physics
         REI_API std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const;
         REI_API bool SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity);
         REI_API bool SetBodyTrigger(BodyHandle body, bool isTrigger);
+        bool SetTriggerAttachment(BodyHandle trigger, BodyHandle parent, const BodyTransform& localPose = {});
         REI_API bool SetBodyLayer(BodyHandle body, u8 layer);
         const PhysicsSettings& GetSettings() const { return _settings; }
         REI_API bool Configure(const PhysicsSettings& settings, std::string_view rules);

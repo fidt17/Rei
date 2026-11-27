@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "JoltPhysicsBackendImpl.h"
 
+#include "JoltConversions.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -40,12 +42,17 @@ namespace rei::physics::internal
             if (part.Body != body.BodyId || part.Shape == 0) return false;
             return !shape || std::ranges::none_of(shape->Children, [&](const CompoundChild& child) { return child.Id == part.Shape; });
         };
-        std::erase_if(_collisionPairs, [&](const ColliderPair& pair)
+        const auto removeMissing = [&](std::set<ColliderPair>& pairs, const ColliderEventKind kind)
         {
-            if (!missing(pair.first) && !missing(pair.second)) return false;
-            _colliderEvents.push_back(ToEvent(pair, false, ColliderEventKind::Collision));
-            return true;
-        });
+            std::erase_if(pairs, [&](const ColliderPair& pair)
+            {
+                if (!missing(pair.first) && !missing(pair.second)) return false;
+                _colliderEvents.push_back(ToEvent(pair, false, kind));
+                return true;
+            });
+        };
+        removeMissing(_collisionPairs, ColliderEventKind::Collision);
+        removeMissing(_triggerPairs, ColliderEventKind::Trigger);
     }
 
     void JoltPhysicsBackend::UpdatePairs(std::set<ColliderPair>& previous, std::set<ColliderPair>& current, const ColliderEventKind kind)
@@ -102,21 +109,77 @@ namespace rei::physics::internal
         }
     }
 
+    BodyOperationStatus JoltPhysicsBackend::SetTriggerAttachment(const BodyHandle trigger, const BodyHandle parent, const BodyTransform& localPose)
+    {
+        const auto entry = _triggers.find(trigger.BodyId);
+        if (entry == _triggers.end()) return BodyOperationStatus::InvalidHandle;
+        if (parent != BodyHandle{} && (!_bodies.contains(parent.BodyId) || _triggers.contains(parent.BodyId)))
+            return BodyOperationStatus::InvalidHandle;
+
+        auto& sensor = entry->second;
+        sensor.Parent = parent;
+        sensor.LocalPose = localPose;
+        UpdateTriggerTransform(sensor);
+        return BodyOperationStatus::Success;
+    }
+
+    void JoltPhysicsBackend::UpdateTriggerTransform(const Trigger& trigger)
+    {
+        if (trigger.Parent == BodyHandle{}) return;
+        const auto parent = _bodies.find(trigger.Parent.BodyId);
+        if (parent == _bodies.end()) return;
+
+        auto& bodies = _world.GetBodyInterface();
+        JPH::RVec3 position;
+        JPH::Quat rotation;
+        bodies.GetPositionAndRotation(parent->second.Id, position, rotation);
+        bodies.SetPositionAndRotationWhenChanged(trigger.Id,
+            position + JPH::RVec3(rotation * ToJoltVector(trigger.LocalPose.Position)),
+            rotation * ToJoltRotation(trigger.LocalPose.Rotation), JPH::EActivation::DontActivate);
+    }
+
     void JoltPhysicsBackend::CollectTriggerEvents()
     {
         auto& bodies = _world.GetBodyInterface();
-        std::set<ColliderPair> current;
-        for (const auto& [handle, id] : _triggers)
+        for (const auto& [handle, trigger] : _triggers) UpdateTriggerTransform(trigger);
+
+        const auto getOwner = [&](const u64 handle)
         {
-            const bool stationary = bodies.GetMotionType(id) == JPH::EMotionType::Static;
+            const auto trigger = _triggers.find(handle);
+            if (trigger == _triggers.end() || !_bodies.contains(trigger->second.Parent.BodyId)) return handle;
+            return trigger->second.Parent.BodyId;
+        };
+        std::set<ColliderPair> current;
+        for (const auto& [handle, trigger] : _triggers)
+        {
+            const auto owner = getOwner(handle);
+            const bool stationary = bodies.GetMotionType(_bodies.at(owner).Id) == JPH::EMotionType::Static;
             JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
             // A shape overlap also sees sleeping bodies, unlike contact callbacks.
-            CollectOverlaps(id, hits);
+            CollectOverlaps(trigger.Id, hits);
+            const auto sourceShape = bodies.GetShape(trigger.Id);
             for (const auto& hit : hits.mHits)
             {
-                if (stationary && bodies.GetMotionType(hit.mBodyID2) == JPH::EMotionType::Static) continue;
-                const auto other = bodies.GetUserData(hit.mBodyID2);
-                if (other != 0) current.emplace(ContactShape{(std::min)(handle, other)}, ContactShape{(std::max)(handle, other)});
+                ContactShape second{};
+                JPH::EMotionType otherMotion;
+                {
+                    const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), hit.mBodyID2);
+                    if (!lock.SucceededAndIsInBroadPhase()) continue;
+                    const auto& native = lock.GetBody();
+                    second = {native.GetUserData(), native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)};
+                    otherMotion = native.GetMotionType();
+                }
+                if (!_bodies.contains(second.Body)) continue;
+                const auto otherOwner = getOwner(second.Body);
+                if (owner == otherOwner) continue;
+                if (stationary)
+                {
+                    if (otherOwner != second.Body) otherMotion = bodies.GetMotionType(_bodies.at(otherOwner).Id);
+                    if (otherMotion == JPH::EMotionType::Static) continue;
+                }
+
+                const ContactShape first{handle, sourceShape->GetSubShapeUserData(hit.mSubShapeID1)};
+                current.emplace((std::min)(first, second), (std::max)(first, second));
             }
         }
         UpdatePairs(_triggerPairs, current, ColliderEventKind::Trigger);

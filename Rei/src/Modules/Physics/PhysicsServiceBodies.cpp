@@ -117,6 +117,12 @@ namespace rei::physics
         return _backend->SetBodyTrigger(body, isTrigger) == internal::BodyOperationStatus::Success;
     }
 
+    bool PhysicsService::SetTriggerAttachment(const BodyHandle trigger, const BodyHandle parent, const BodyTransform& localPose)
+    {
+        if (!IsValidTransform(localPose)) return false;
+        return _backend->SetTriggerAttachment(trigger, parent, localPose) == internal::BodyOperationStatus::Success;
+    }
+
     bool PhysicsService::SetBodyLayer(const BodyHandle body, const u8 layer)
     {
         return _backend->SetBodyLayer(body, layer) == internal::BodyOperationStatus::Success;

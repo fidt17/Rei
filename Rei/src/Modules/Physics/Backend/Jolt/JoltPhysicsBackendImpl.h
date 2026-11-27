@@ -25,6 +25,13 @@ namespace rei::physics::internal
             std::optional<f32> Mass;
         };
 
+        struct Trigger
+        {
+            JPH::BodyID Id;
+            BodyHandle Parent;
+            BodyTransform LocalPose;
+        };
+
         struct ScheduledForce
         {
             JPH::BodyID Body;
@@ -57,6 +64,7 @@ namespace rei::physics::internal
         BodyOperationStatus SetBodyVelocity(const BodyHandle body, const BodyVelocity& velocity) override;
 
         BodyOperationStatus SetBodyTrigger(const BodyHandle body, const bool isTrigger) override;
+        BodyOperationStatus SetTriggerAttachment(BodyHandle trigger, BodyHandle parent, const BodyTransform& localPose) override;
 
         BodyOperationStatus SetBodyLayer(const BodyHandle body, const u8 layer) override;
 
@@ -123,6 +131,7 @@ namespace rei::physics::internal
 
         void RetainSleepingCollisions(std::set<ColliderPair>& current) const;
 
+        void UpdateTriggerTransform(const Trigger& trigger);
         void CollectTriggerEvents();
 
         void ApplyScheduledLoads(f32 deltaSeconds);
@@ -159,7 +168,7 @@ namespace rei::physics::internal
         JPH::PhysicsSystem _world;
         std::unordered_map<u64, Body> _bodies;
         std::unordered_map<u64, std::optional<BodyTransform>> _kinematicTargets;
-        std::unordered_map<u64, JPH::BodyID> _triggers;
+        std::unordered_map<u64, Trigger> _triggers;
         std::set<ColliderPair> _triggerPairs;
         std::set<ColliderPair> _collisionPairs;
         std::unordered_set<u64> _movedBodies;

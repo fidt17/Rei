@@ -61,7 +61,12 @@ namespace rei::physics
             group.Members.clear();
             group.GeometryDirty = false;
         }
-        visitColliders([&](const ecs::Entity entity, const Collider& collider) { CollectCompoundMember(entity, collider); });
+        _triggerEntities.clear();
+        visitColliders([&](const ecs::Entity entity, const Collider& collider)
+        {
+            if (collider.IsTrigger()) _triggerEntities.push_back(entity);
+            else CollectCompoundMember(entity);
+        });
         FinalizeCompoundGroups(physics);
         bool dynamicBodiesChanged = false;
         const auto removed = std::erase_if(_bodies, [&](const auto& entry)
@@ -93,7 +98,11 @@ namespace rei::physics
         };
         for (const auto& [entity, group] : _compoundGroups)
             sync(entity, [&](Body& body, bool) { SynchronizeCompound(physics, entity, group, body); });
-        visitColliders(syncCollider);
+        visitColliders([&](const ecs::Entity entity, const Collider& collider)
+        {
+            if (!collider.IsTrigger()) syncCollider(entity, collider);
+        });
+        for (const auto entity : _triggerEntities) syncCollider(entity, *FindEnabledCollider(entity));
         if (dynamicBodiesChanged) RefreshDynamicBodies();
         if (!GetEngine().IsPlaymode()) physics.GetSyncContext().ClearRetiredColliders();
     }

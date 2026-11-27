@@ -37,6 +37,7 @@ namespace rei::physics::internal
         virtual std::optional<BodyVelocity> GetBodyVelocity(BodyHandle body) const = 0;
         virtual BodyOperationStatus SetBodyVelocity(BodyHandle body, const BodyVelocity& velocity) = 0;
         virtual BodyOperationStatus SetBodyTrigger(BodyHandle body, bool isTrigger) = 0;
+        virtual BodyOperationStatus SetTriggerAttachment(BodyHandle trigger, BodyHandle parent, const BodyTransform& localPose) = 0;
         virtual BodyOperationStatus SetBodyLayer(BodyHandle body, u8 layer) = 0;
         virtual void DisableLayerPair(u8 first, u8 second) = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;

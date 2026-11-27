@@ -27,6 +27,7 @@ namespace rei::physics
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;
             bool IsTrigger = false;
+            BodyHandle TriggerParent;
             u8 Layer = 0;
             std::optional<f32> Mass;
             PhysicsMaterialProperties Material;
@@ -55,7 +56,7 @@ namespace rei::physics
         static PhysicsMaterialProperties ReadMaterialProperties(const Collider& collider);
         bool ReadHierarchy(ecs::Entity entity, BodyMotion motion, ecs::Entity& root, size_t& depth, bool& changed) const;
         const Collider* FindEnabledCollider(ecs::Entity entity) const;
-        void CollectCompoundMember(ecs::Entity entity, const Collider& collider);
+        void CollectCompoundMember(ecs::Entity entity);
         void FinalizeCompoundGroups(PhysicsService& physics);
         ecs::Entity FindCompoundRoot(ecs::Entity entity, bool& geometryDirty) const;
         void SynchronizeCompound(PhysicsService& physics, ecs::Entity entity, const CompoundGroup& group, Body& body);
@@ -66,5 +67,6 @@ namespace rei::physics
         std::unordered_map<ecs::Entity, Body> _bodies;
         std::unordered_map<ecs::Entity, CompoundGroup> _compoundGroups;
         std::unordered_set<ecs::Entity> _compoundMembers;
+        std::vector<ecs::Entity> _triggerEntities;
     };
 }

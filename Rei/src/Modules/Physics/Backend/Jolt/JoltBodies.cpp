@@ -48,7 +48,7 @@ namespace rei::physics::internal
             return BodyOperationStatus::CapacityExceeded;
         }
         entry->second = {id, dynamic ? mass : std::nullopt};
-        if (isTrigger) _triggers.emplace(body.BodyId, id);
+        if (isTrigger) _triggers.try_emplace(body.BodyId, Trigger{id, {}, {}});
         return BodyOperationStatus::Success;
     }
 
@@ -72,7 +72,7 @@ namespace rei::physics::internal
         const auto id = entry->second.Id;
         bodies.SetIsSensor(id, isTrigger);
         bodies.InvalidateContactCache(id);
-        if (isTrigger) _triggers.emplace(body.BodyId, id);
+        if (isTrigger) _triggers.try_emplace(body.BodyId, Trigger{id, {}, {}});
         else _triggers.erase(body.BodyId);
         return BodyOperationStatus::Success;
     }

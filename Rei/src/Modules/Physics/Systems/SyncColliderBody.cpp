@@ -56,9 +56,20 @@ namespace rei::physics
         {
             body.IsTrigger = isTrigger;
         }
-        changed = changed || replaceBody || HAS(entity, ColliderChangedTag);
+        const auto& transform = GET(entity, Transform);
+        auto triggerRoot = ecs::NULL_ENTITY;
+        BodyHandle triggerParent;
+        if (isTrigger && !HAS(entity, PhysicsBody) && IS_ALIVE(transform.GetParent()))
+        {
+            triggerRoot = FindCompoundRoot(transform.GetParent(), changed);
+            const auto parent = _bodies.find(triggerRoot);
+            if (parent != _bodies.end() && !parent->second.IsTrigger) triggerParent = parent->second.Handle;
+        }
+
+        changed = changed || replaceBody || HAS(entity, ColliderChangedTag) || body.TriggerParent != triggerParent;
         auto root = ecs::NULL_ENTITY;
-        if (!ReadHierarchy(entity, motion, root, body.Depth, changed))
+        const auto hierarchyMotion = triggerParent != BodyHandle{} ? BodyMotion::Dynamic : motion;
+        if (!ReadHierarchy(entity, hierarchyMotion, root, body.Depth, changed))
         {
             RemoveBody(physics, body);
             body.Root = ecs::NULL_ENTITY;
@@ -76,16 +87,36 @@ namespace rei::physics
         }
         if (!changed && body.Root == root) return;
 
-        const auto& transform = GET(entity, Transform);
         const auto shape = std::visit([](const auto& primitive) -> BodyShape { return primitive; },
             collider.GetBodyShape(transform.GetWorldScale()));
         const BodyTransform pose{.Position = transform.GetWorldPosition(), .Rotation = transform.GetWorldRotation()};
+        const auto updateAttachment = [&]
+        {
+            if (triggerParent == BodyHandle{})
+            {
+                if (body.IsTrigger && body.TriggerParent != BodyHandle{}) physics.SetTriggerAttachment(body.Handle, {});
+                body.TriggerParent = {};
+                return true;
+            }
+
+            const auto& parent = GET(triggerRoot, Transform);
+            const auto inverseRotation = glm::conjugate(parent.GetWorldRotation());
+            const BodyTransform localPose{
+                (pose.Position - parent.GetWorldPosition()).Rotate(inverseRotation),
+                glm::normalize(inverseRotation * pose.Rotation)
+            };
+            if (!physics.SetTriggerAttachment(body.Handle, triggerParent, localPose)) return false;
+            body.TriggerParent = triggerParent;
+            return true;
+        };
         body.Root = root;
         if (!replaceBody && body.Handle != BodyHandle{} &&
             (body.Shape == shape || physics.SetBodyShape(body.Handle, shape)))
         {
             const bool driveKinematic = motion == BodyMotion::Kinematic && GetEngine().IsPlaymode();
-            const bool updated = driveKinematic ? physics.SetKinematicTarget(body.Handle, pose) : physics.SetBodyTransform(body.Handle, pose);
+            const bool attached = triggerParent != BodyHandle{};
+            const bool updated = updateAttachment() && (attached || (driveKinematic
+                ? physics.SetKinematicTarget(body.Handle, pose) : physics.SetBodyTransform(body.Handle, pose)));
             if (updated)
             {
                 body.Shape = shape;
@@ -96,9 +127,12 @@ namespace rei::physics
         RemoveBody(physics, body);
         body.Handle = physics.AddBody(pose, shape, motion, material, layer, mass, isTrigger);
         body.ColliderId = collider.GetBehaviourId();
-        if (body.Handle != BodyHandle{})
-            physics.GetSyncContext().RegisterCollider(body.Handle, entity, body.ColliderId);
         body.IsTrigger = isTrigger;
+        if (body.Handle != BodyHandle{})
+        {
+            physics.GetSyncContext().RegisterCollider(body.Handle, entity, body.ColliderId);
+            updateAttachment();
+        }
         body.Layer = layer;
         body.Motion = motion;
         body.Mass = mass;
@@ -126,5 +160,6 @@ namespace rei::physics
         if (body.Handle == BodyHandle{}) return;
         physics.RemoveBody(body.Handle);
         body.Handle = {};
+        body.TriggerParent = {};
     }
 }

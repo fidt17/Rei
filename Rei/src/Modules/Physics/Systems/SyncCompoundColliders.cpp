@@ -27,9 +27,9 @@ namespace rei::physics
         return ecs::NULL_ENTITY;
     }
 
-    void SyncCollidersSystem::CollectCompoundMember(const ecs::Entity entity, const Collider& collider)
+    void SyncCollidersSystem::CollectCompoundMember(const ecs::Entity entity)
     {
-        if (!collider.IsEnabled() || collider.IsTrigger() || HAS(entity, PhysicsBody)) return;
+        if (HAS(entity, PhysicsBody)) return;
         const auto parent = GET(entity, Transform).GetParent();
         if (IS_DEAD(parent)) return;
         bool dirty = HAS(entity, ColliderChangedTag) || HAS(entity, TransformChangedTag);
