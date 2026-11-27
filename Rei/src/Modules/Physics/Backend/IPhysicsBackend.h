@@ -59,6 +59,8 @@ namespace rei::physics::internal
         virtual std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const = 0;
         virtual std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const = 0;
+        virtual std::optional<CastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const = 0;
         virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const = 0;
     };
 }

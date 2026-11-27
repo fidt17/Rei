@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
@@ -73,6 +74,12 @@ namespace rei::physics::internal
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         return CastShape(ray, JPH::CapsuleShape(cylinderHalfHeight, radius), rotation, maxDistance, layerMask);
+    }
+
+    std::optional<CastHit> JoltPhysicsBackend::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
+    {
+        return CastShape(ray, JPH::BoxShape(ToJoltVector(halfExtents), 0.0f), rotation, maxDistance, layerMask);
     }
 
     std::optional<CastHit> JoltPhysicsBackend::CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,

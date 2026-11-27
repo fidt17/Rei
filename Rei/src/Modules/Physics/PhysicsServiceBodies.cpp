@@ -14,11 +14,6 @@ namespace rei::physics
             return IsFinite(transform.Position) && IsUnitRotation(transform.Rotation);
         }
 
-        bool IsValidHalfExtents(const math::Vector3& extents)
-        {
-            return IsFinite(extents) && extents.x > 0 && extents.y > 0 && extents.z > 0;
-        }
-
         bool IsValidShape(const BodyShape& shape)
         {
             if (const auto* box = std::get_if<BoxShape>(&shape))

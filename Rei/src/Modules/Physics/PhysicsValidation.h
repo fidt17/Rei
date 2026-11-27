@@ -18,6 +18,11 @@ namespace rei::physics
         return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
     }
 
+    inline bool IsValidHalfExtents(const math::Vector3& extents)
+    {
+        return IsFinite(extents) && extents.x > 0 && extents.y > 0 && extents.z > 0;
+    }
+
     inline bool IsUnitRotation(const glm::quat& rotation)
     {
         constexpr f32 TOLERANCE = 1e-6f;

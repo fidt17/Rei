@@ -68,6 +68,7 @@
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp" />
     <ClCompile Include="tests\PhysicsServiceTests.cpp" />
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp" />
+    <ClCompile Include="tests\PhysicsBoxCastTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />
     <ClCompile Include="tests\EngineInputLifecycleTests.cpp" />

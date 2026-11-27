@@ -89,6 +89,13 @@ namespace rei::physics
         REI_API std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
             const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
+        // Origin is the box center. Half extents are local. Orientation stays fixed over the sweep.
+        // Layer and distance rules match SphereCast.
+        REI_API std::optional<CastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+            const glm::quat& rotation, f32 maxDistance) const;
+        REI_API std::optional<CastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+            const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
+
         // Returns each overlapping body once. Without a layer list, checks all layers.
         REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius) const;
         REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius,
@@ -108,6 +115,8 @@ namespace rei::physics
         ecs::Entity ResolveColliderEntity(BodyHandle body) const;
         std::optional<CastHit> ResolveCastEntity(std::optional<CastHit> hit) const;
         std::optional<CastHit> CapsuleCastWithMask(const math::Ray& ray, f32 radius, f32 height,
+            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const;
+        std::optional<CastHit> BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const;
         std::optional<CastHit> CastWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask,
             std::optional<f32> sphereRadius = {}) const;

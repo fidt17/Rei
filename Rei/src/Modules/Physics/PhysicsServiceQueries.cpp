@@ -42,6 +42,18 @@ namespace rei::physics
         return CapsuleCastWithMask(ray, radius, height, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
     }
 
+    std::optional<CastHit> PhysicsService::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const f32 maxDistance) const
+    {
+        return BoxCastWithMask(ray, halfExtents, rotation, maxDistance, std::nullopt);
+    }
+
+    std::optional<CastHit> PhysicsService::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const f32 maxDistance, const std::initializer_list<std::string_view> layerNames) const
+    {
+        return BoxCastWithMask(ray, halfExtents, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
+    }
+
     namespace
     {
         std::optional<math::Ray> GetUnitCastRay(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask)
@@ -84,6 +96,16 @@ namespace rei::physics
         return ResolveCastEntity(*cylinderHalfHeight > 0.0f
             ? _backend->CapsuleCast(*unitRay, radius, *cylinderHalfHeight, rotation, maxDistance, layerMask)
             : _backend->SphereCast(*unitRay, radius, maxDistance, layerMask));
+    }
+
+    std::optional<CastHit> PhysicsService::BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
+    {
+        if (!IsValidHalfExtents(halfExtents) || !IsUnitRotation(rotation)) return std::nullopt;
+        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        if (!unitRay) return std::nullopt;
+
+        return ResolveCastEntity(_backend->BoxCast(*unitRay, halfExtents, rotation, maxDistance, layerMask));
     }
 
     std::optional<CastHit> PhysicsService::ResolveCastEntity(std::optional<CastHit> hit) const
