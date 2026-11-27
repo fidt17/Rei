@@ -157,6 +157,25 @@ namespace rei::physics
             : _backend->OverlapSphere(center, radius, layerMask));
     }
 
+    std::vector<OverlapHit> PhysicsService::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        const glm::quat& rotation) const
+    {
+        return OverlapBoxWithMask(center, halfExtents, rotation, std::nullopt);
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const std::initializer_list<std::string_view> layerNames) const
+    {
+        return OverlapBoxWithMask(center, halfExtents, rotation, _collisionLayers.BuildMask(layerNames));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapBoxWithMask(const math::Vector3& center, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const std::optional<u32> layerMask) const
+    {
+        if (layerMask == 0 || !IsFinite(center) || !IsValidHalfExtents(halfExtents) || !IsUnitRotation(rotation)) return {};
+        return ResolveOverlapEntities(_backend->OverlapBox(center, halfExtents, rotation, layerMask));
+    }
+
     std::vector<OverlapHit> PhysicsService::ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const
     {
         std::vector<OverlapHit> hits;

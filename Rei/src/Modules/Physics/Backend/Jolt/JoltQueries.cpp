@@ -120,6 +120,12 @@ namespace rei::physics::internal
         return OverlapShape(center, JPH::CapsuleShape(cylinderHalfHeight, radius), rotation, layerMask);
     }
 
+    std::vector<BodyHandle> JoltPhysicsBackend::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        const glm::quat& rotation, const std::optional<u32> layerMask) const
+    {
+        return OverlapShape(center, JPH::BoxShape(ToJoltVector(halfExtents), 0.0f), rotation, layerMask);
+    }
+
     std::vector<BodyHandle> JoltPhysicsBackend::OverlapShape(const math::Vector3& center, const JPH::Shape& shape,
         const glm::quat& rotation, const std::optional<u32> layerMask) const
     {

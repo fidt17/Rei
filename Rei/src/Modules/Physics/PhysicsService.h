@@ -109,9 +109,17 @@ namespace rei::physics
         REI_API std::vector<OverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
             const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const;
 
+        // Half extents are local. Layer rules match OverlapSphere.
+        REI_API std::vector<OverlapHit> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+            const glm::quat& rotation) const;
+        REI_API std::vector<OverlapHit> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+            const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const;
+
     private:
         std::vector<OverlapHit> OverlapSphereWithMask(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const;
         std::vector<OverlapHit> OverlapCapsuleWithMask(const math::Vector3& center, f32 radius, f32 height,
+            const glm::quat& rotation, std::optional<u32> layerMask) const;
+        std::vector<OverlapHit> OverlapBoxWithMask(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const;
         std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const;
         ecs::Entity ResolveColliderEntity(BodyHandle body) const;

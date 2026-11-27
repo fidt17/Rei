@@ -3,6 +3,7 @@
 #include "catch_amalgamated.hpp"
 #include "Modules/Physics/PhysicsService.h"
 
+#include <algorithm>
 #include <limits>
 
 using namespace rei;
@@ -75,4 +76,53 @@ TEST_CASE("BoxCast filters Ignore Raycast and detects initial overlaps", "[nativ
     CHECK_FALSE(physics.BoxCast(ray, halfExtents, {0, 0, 0, 0}, 7));
     CHECK_FALSE(physics.BoxCast(ray, halfExtents, straight, 0));
     CHECK_FALSE(physics.BoxCast({ray.Origin, {}}, halfExtents, straight, 7));
+}
+
+TEST_CASE("OverlapBox uses box orientation and returns unique colliders on matching layers", "[native][physics-service][physics-boxoverlap]")
+{
+    PhysicsService physics;
+    REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Door Frame"}],"disabled":[[0,8]]})"));
+    const auto jamb = physics.AddBox({.Position = {1.05f, 0, 0}}, {0.25f, 1.3f, 1.0f}, BodyMotion::Static, 8);
+    const auto sensor = physics.AddBody({.Position = {-1.05f, 0, 0}}, BoxShape{{0.25f, 1.3f, 1.0f}, {}},
+        BodyMotion::Static, {}, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER, {}, true);
+    REQUIRE(jamb != BodyHandle{});
+    REQUIRE(sensor != BodyHandle{});
+    const ecs::Entity owner{42, 1};
+    physics.GetSyncContext().RegisterCollider(jamb, owner, 7312);
+
+    const math::Vector3 halfExtents{0.55f, 0.7f, 1.15f};
+    constexpr glm::quat straight{1, 0, 0, 0};
+    const auto turned = glm::angleAxis(glm::radians(35.0f), glm::vec3(0, 1, 0));
+    const math::Vector3 center{0, 0, 0};
+    CHECK(physics.OverlapBox(center, halfExtents, straight).empty());
+
+    const auto hits = physics.OverlapBox(center, halfExtents, turned);
+    REQUIRE(hits.size() == 2);
+    CHECK(std::ranges::any_of(hits, [&](const OverlapHit& hit) { return hit.Body == sensor; }));
+    CHECK(std::ranges::any_of(hits, [&](const OverlapHit& hit) { return hit.Body == jamb && hit.Entity == owner; }));
+    const auto frameOnly = physics.OverlapBox(center, halfExtents, turned, {"Door Frame", "Door Frame", "Unknown"});
+    REQUIRE(frameOnly.size() == 1);
+    CHECK(frameOnly.front().Body == jamb);
+    CHECK(physics.OverlapBox(center, halfExtents, turned, {"Default", "door frame"}).empty());
+    CHECK(physics.OverlapBox(center, halfExtents, turned, {}).empty());
+    REQUIRE(physics.RemoveBody(jamb));
+    CHECK(physics.OverlapBox(center, halfExtents, turned, {"Door Frame"}).empty());
+}
+
+TEST_CASE("OverlapBox rejects invalid centers dimensions and orientations", "[native][physics-service][physics-boxoverlap]")
+{
+    PhysicsService physics;
+    const auto body = physics.AddBox({}, {1, 1, 1}, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+    constexpr glm::quat straight{1, 0, 0, 0};
+    const auto hit = physics.OverlapBox({}, {0.5f, 0.5f, 0.5f}, straight, {"Default"});
+    REQUIRE(hit.size() == 1);
+    CHECK(hit.front().Body == body);
+    CHECK(hit.front().Entity == ecs::NULL_ENTITY);
+    const auto infinity = std::numeric_limits<f32>::infinity();
+    CHECK(physics.OverlapBox({0, infinity, 0}, {1, 1, 1}, straight).empty());
+    CHECK(physics.OverlapBox({}, {1, 0, 1}, straight).empty());
+    CHECK(physics.OverlapBox({}, {1, -1, 1}, straight).empty());
+    CHECK(physics.OverlapBox({}, {1, 1, infinity}, straight).empty());
+    CHECK(physics.OverlapBox({}, {1, 1, 1}, {0, 0, 0, 0}).empty());
 }

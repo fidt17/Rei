@@ -1167,7 +1167,7 @@
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="tests\PhysicsBoxCastTests.cpp">
+    <ClCompile Include="tests\PhysicsBoxQueryTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsKinematicTests.cpp">

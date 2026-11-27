@@ -96,6 +96,8 @@ namespace rei::physics::internal
         std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const override;
         std::vector<BodyHandle> OverlapCapsule(const math::Vector3& center, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, std::optional<u32> layerMask) const override;
+        std::vector<BodyHandle> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+            const glm::quat& rotation, std::optional<u32> layerMask) const override;
         std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const override;
         std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const override;
