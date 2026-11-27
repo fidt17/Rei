@@ -98,12 +98,12 @@ namespace rei::physics::internal
             const glm::quat& rotation, std::optional<u32> layerMask) const override;
         std::vector<BodyHandle> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const override;
-        std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const override;
-        std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
+        std::optional<BodyCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const override;
+        std::optional<BodyCastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const override;
-        std::optional<CastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        std::optional<BodyCastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const override;
-        std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
+        std::optional<BodyCastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
 
     private:
         void RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind);
@@ -131,8 +131,9 @@ namespace rei::physics::internal
 
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const SphereShape& shape);
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const CapsuleShape& shape);
+        static JPH::ShapeSettings::ShapeResult CreateCompoundShape(const CompoundShape& shape);
 
-        std::optional<CastHit> CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
+        std::optional<BodyCastHit> CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
             f32 maxDistance, std::optional<u32> layerMask) const;
         std::vector<BodyHandle> OverlapShape(const math::Vector3& center, const JPH::Shape& shape, const glm::quat& rotation,
             std::optional<u32> layerMask) const;

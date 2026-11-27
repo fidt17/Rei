@@ -108,9 +108,11 @@ namespace rei::physics
         return ResolveCastEntity(_backend->BoxCast(*unitRay, halfExtents, rotation, maxDistance, layerMask));
     }
 
-    std::optional<CastHit> PhysicsService::ResolveCastEntity(std::optional<CastHit> hit) const
+    std::optional<CastHit> PhysicsService::ResolveCastEntity(std::optional<internal::BodyCastHit> result) const
     {
-        if (hit) hit->Entity = ResolveColliderEntity(hit->Body);
+        if (!result) return std::nullopt;
+        auto& hit = result->Hit;
+        hit.Entity = _syncContext.GetHitEntity(hit.Body, result->SubShapeIndex);
         return hit;
     }
 

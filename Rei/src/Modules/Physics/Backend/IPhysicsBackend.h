@@ -11,7 +11,7 @@
 #include "Modules/Physics/Bodies/BodyVelocity.h"
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
 #include "Modules/Physics/Events/ColliderEvent.h"
-#include "Modules/Physics/Queries/RaycastHit.h"
+#include "Modules/Physics/Queries/BodyCastHit.h"
 
 namespace rei::physics::internal
 {
@@ -60,11 +60,11 @@ namespace rei::physics::internal
             const glm::quat& rotation, std::optional<u32> layerMask) const = 0;
         virtual std::vector<BodyHandle> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const = 0;
-        virtual std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const = 0;
-        virtual std::optional<CastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
+        virtual std::optional<BodyCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const = 0;
+        virtual std::optional<BodyCastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const = 0;
-        virtual std::optional<CastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        virtual std::optional<BodyCastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const = 0;
-        virtual std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const = 0;
+        virtual std::optional<BodyCastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const = 0;
     };
 }

@@ -13,7 +13,7 @@ namespace rei::physics
     public:
         using Behaviour::Behaviour;
 
-        virtual BodyShape GetBodyShape(const math::Vector3& scale) const = 0;
+        virtual ColliderShape GetBodyShape(const math::Vector3& scale) const = 0;
         const assets::AssetRef<PhysicsMaterial>& GetMaterial() const { return _material; }
         bool IsTrigger() const { return _isTrigger; }
         i32 GetLayer() const { return _layer; }

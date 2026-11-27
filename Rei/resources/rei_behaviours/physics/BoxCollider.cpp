@@ -20,7 +20,7 @@ namespace rei::physics
         return _center;
     }
 
-    BodyShape BoxCollider::GetBodyShape(const math::Vector3& scale) const
+    ColliderShape BoxCollider::GetBodyShape(const math::Vector3& scale) const
     {
         return BoxShape{_size * scale * 0.5f, _center * scale};
     }

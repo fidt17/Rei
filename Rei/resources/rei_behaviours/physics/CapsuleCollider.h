@@ -19,7 +19,7 @@ namespace rei::physics
         const math::Vector3& GetCenter() const { return _center; }
         REI_API bool SetBounds(const math::Vector3& center, f32 radius, f32 height);
         REI_API void AfterREI_SET() override;
-        REI_API BodyShape GetBodyShape(const math::Vector3& scale) const override;
+        REI_API ColliderShape GetBodyShape(const math::Vector3& scale) const override;
         REI_API void OnGizmosSelected() override;
     };
 }

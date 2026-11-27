@@ -83,7 +83,8 @@ namespace
                 SceneBehaviour(PROBE_TRANSFORM, parent), SceneBehaviour(BOX_COLLIDER_ID), SceneBehaviour(PHYSICS_BODY_ID)
             })),
             SceneObject(23, "Static child", nlohmann::json::array({
-                SceneBehaviour(PROBE_TRANSFORM, staticChild), SceneBehaviour(BOX_COLLIDER_ID)
+                SceneBehaviour(PROBE_TRANSFORM, staticChild), SceneBehaviour(BOX_COLLIDER_ID),
+                SceneBehaviour(PHYSICS_BODY_ID, SerializedField("_motion", static_cast<i32>(BodyMotion::Static)))
             }))
         }));
     }
@@ -1403,6 +1404,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
             parentBody = bodyAt(0);
             childBody = bodyAt(7.6f);
             staticBody = bodyAt(-6);
+            CHECK(staticBody != parentBody);
             REQUIRE(physics.SetBodyTransform(parentBody, {.Position = {2, 30, 0}, .Rotation = parentRotation}));
             REQUIRE(physics.SetBodyTransform(childBody, {.Position = {10, 30, 0}, .Rotation = childRotation}));
             std::this_thread::sleep_for(std::chrono::milliseconds(100));

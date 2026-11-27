@@ -22,7 +22,7 @@ namespace rei::physics
         return true;
     }
 
-    BodyShape SphereCollider::GetBodyShape(const math::Vector3& scale) const
+    ColliderShape SphereCollider::GetBodyShape(const math::Vector3& scale) const
     {
         const auto largest = (std::max)({std::abs(scale.x), std::abs(scale.y), std::abs(scale.z)});
         return SphereShape{_radius * largest, _center * scale};

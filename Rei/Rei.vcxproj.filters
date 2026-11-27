@@ -70,6 +70,7 @@
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsBoxQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsKinematicTests.cpp" />
+    <ClCompile Include="tests\PhysicsCompoundColliderTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />
     <ClCompile Include="tests\EngineInputLifecycleTests.cpp" />
@@ -937,6 +938,8 @@
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\DispatchColliderEventsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\SyncCollidersSystem.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\SyncColliderBody.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\SyncCompoundColliders.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\PhysicsStepSystem.cpp" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackendImpl.h" />
@@ -956,6 +959,7 @@
     <ClInclude Include="src\Modules\Physics\Layers\CollisionLayerConfiguration.h" />
     <ClInclude Include="src\Modules\Physics\LoadPhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
+    <ClInclude Include="src\Modules\Physics\Queries\BodyCastHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\OverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />

@@ -12,6 +12,7 @@
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/CompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
@@ -36,9 +37,17 @@ namespace rei::physics::internal
             std::optional<u32> _mask;
             std::optional<u8> _excludedLayer;
         };
+
+        std::optional<u32> GetSubShapeIndex(const JPH::Shape& shape, const JPH::SubShapeID id)
+        {
+            if (shape.GetType() != JPH::EShapeType::Compound) return std::nullopt;
+            const auto& compound = static_cast<const JPH::CompoundShape&>(shape);
+            JPH::SubShapeID remainder;
+            return compound.GetCompoundUserData(compound.GetSubShapeIndexFromID(id, remainder));
+        }
     }
 
-    std::optional<RaycastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
+    std::optional<BodyCastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
         const auto joltRay = ToJoltRay(ray, maxDistance);
@@ -56,33 +65,31 @@ namespace rei::physics::internal
         const auto normal = hit.mFraction > 0.0f
             ? FromJoltVector(native.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, position))
             : math::Vector3{};
-        return RaycastHit{
-            .Body = body,
-            .Position = FromJoltPosition(position),
-            .Distance = hit.mFraction * maxDistance,
-            .Normal = normal
+        return BodyCastHit{
+            .Hit = {.Body = body, .Position = FromJoltPosition(position), .Distance = hit.mFraction * maxDistance, .Normal = normal},
+            .SubShapeIndex = GetSubShapeIndex(*native.GetShape(), hit.mSubShapeID2)
         };
     }
 
-    std::optional<CastHit> JoltPhysicsBackend::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
+    std::optional<BodyCastHit> JoltPhysicsBackend::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
         const std::optional<u32> layerMask) const
     {
         return CastShape(ray, JPH::SphereShape(radius), {1, 0, 0, 0}, maxDistance, layerMask);
     }
 
-    std::optional<CastHit> JoltPhysicsBackend::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 cylinderHalfHeight,
+    std::optional<BodyCastHit> JoltPhysicsBackend::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 cylinderHalfHeight,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         return CastShape(ray, JPH::CapsuleShape(cylinderHalfHeight, radius), rotation, maxDistance, layerMask);
     }
 
-    std::optional<CastHit> JoltPhysicsBackend::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+    std::optional<BodyCastHit> JoltPhysicsBackend::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         return CastShape(ray, JPH::BoxShape(ToJoltVector(halfExtents), 0.0f), rotation, maxDistance, layerMask);
     }
 
-    std::optional<CastHit> JoltPhysicsBackend::CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
+    std::optional<BodyCastHit> JoltPhysicsBackend::CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
         const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
@@ -97,14 +104,20 @@ namespace rei::physics::internal
         if (!collector.HadHit()) return std::nullopt;
 
         const auto& hit = collector.mHit;
-        const BodyHandle body{_world.GetBodyInterface().GetUserData(hit.mBodyID2)};
+        const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), hit.mBodyID2);
+        if (!lock.SucceededAndIsInBroadPhase()) return std::nullopt;
+        const auto& native = lock.GetBody();
+        const BodyHandle body{native.GetUserData()};
         if (body.BodyId == 0) return std::nullopt;
 
-        return CastHit{
-            .Body = body,
-            .Position = FromJoltPosition(origin + JPH::RVec3(hit.mContactPointOn2)),
-            .Distance = hit.mFraction * maxDistance,
-            .Normal = FromJoltVector((-hit.mPenetrationAxis).NormalizedOr(JPH::Vec3::sZero()))
+        return BodyCastHit{
+            .Hit = {
+                .Body = body,
+                .Position = FromJoltPosition(origin + JPH::RVec3(hit.mContactPointOn2)),
+                .Distance = hit.mFraction * maxDistance,
+                .Normal = FromJoltVector((-hit.mPenetrationAxis).NormalizedOr(JPH::Vec3::sZero()))
+            },
+            .SubShapeIndex = GetSubShapeIndex(*native.GetShape(), hit.mSubShapeID2)
         };
     }
 

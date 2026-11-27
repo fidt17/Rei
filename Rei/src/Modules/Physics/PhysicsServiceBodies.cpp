@@ -2,6 +2,8 @@
 #include "PhysicsService.h"
 #include "PhysicsValidation.h"
 
+#include <algorithm>
+
 #include "Backend/IPhysicsBackend.h"
 #include "Bodies/StaticBoxSettings.h"
 
@@ -14,16 +16,35 @@ namespace rei::physics
             return IsFinite(transform.Position) && IsUnitRotation(transform.Rotation);
         }
 
+        bool IsValidShape(const BoxShape& shape)
+        {
+            return IsValidHalfExtents(shape.HalfExtents) && IsFinite(shape.Center);
+        }
+
+        bool IsValidShape(const SphereShape& shape)
+        {
+            return std::isfinite(shape.Radius) && shape.Radius > 0 && IsFinite(shape.Center);
+        }
+
+        bool IsValidShape(const CapsuleShape& shape)
+        {
+            return std::isfinite(shape.Radius) && shape.Radius > 0 &&
+                std::isfinite(shape.CylinderHalfHeight) && shape.CylinderHalfHeight >= 0 &&
+                std::isfinite(shape.Radius + shape.CylinderHalfHeight) && IsFinite(shape.Center);
+        }
+
+        bool IsValidShape(const CompoundShape& shape)
+        {
+            return !shape.Children.empty() && std::ranges::all_of(shape.Children, [](const CompoundChild& child)
+            {
+                return IsValidTransform({child.Position, child.Rotation}) &&
+                    std::visit([](const auto& primitive) { return IsValidShape(primitive); }, child.Shape);
+            });
+        }
+
         bool IsValidShape(const BodyShape& shape)
         {
-            if (const auto* box = std::get_if<BoxShape>(&shape))
-                return IsValidHalfExtents(box->HalfExtents) && IsFinite(box->Center);
-            if (const auto* sphere = std::get_if<SphereShape>(&shape))
-                return std::isfinite(sphere->Radius) && sphere->Radius > 0 && IsFinite(sphere->Center);
-            const auto& capsule = std::get<CapsuleShape>(shape);
-            return std::isfinite(capsule.Radius) && capsule.Radius > 0 &&
-                std::isfinite(capsule.CylinderHalfHeight) && capsule.CylinderHalfHeight >= 0 &&
-                std::isfinite(capsule.Radius + capsule.CylinderHalfHeight) && IsFinite(capsule.Center);
+            return std::visit([](const auto& geometry) { return IsValidShape(geometry); }, shape);
         }
 
         bool IsValidMaterial(const PhysicsMaterialProperties& material)

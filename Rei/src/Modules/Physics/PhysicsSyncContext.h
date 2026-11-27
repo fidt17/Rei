@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -58,6 +59,24 @@ namespace rei::physics
             _colliderOwners.emplace(handle.BodyId, ColliderOwner{entity, behaviourId});
         }
 
+        void RegisterCompound(const BodyHandle handle, const ecs::Entity body, const std::vector<ecs::Entity>& children)
+        {
+            _colliderOwners.insert_or_assign(handle.BodyId, ColliderOwner{body, -1});
+            _compoundChildren.insert_or_assign(handle.BodyId, children);
+        }
+
+        ecs::Entity GetHitEntity(const BodyHandle handle, const std::optional<u32> subShapeIndex) const
+        {
+            const auto owner = GetColliderOwner(handle);
+            if (owner.Removed) return ecs::NULL_ENTITY;
+            const auto entry = _compoundChildren.find(handle.BodyId);
+            if (entry == _compoundChildren.end()) return owner.Entity;
+            const auto& children = entry->second;
+            const auto index = subShapeIndex.value_or(0);
+            if (!subShapeIndex && children.size() != 1) return owner.Entity;
+            return index < children.size() ? children[index] : ecs::NULL_ENTITY;
+        }
+
         ColliderOwner GetColliderOwner(const BodyHandle handle) const
         {
             const auto entry = _colliderOwners.find(handle.BodyId);
@@ -74,7 +93,11 @@ namespace rei::physics
 
         void ClearRetiredColliders()
         {
-            for (const auto handle : _retiredColliders) _colliderOwners.erase(handle.BodyId);
+            for (const auto handle : _retiredColliders)
+            {
+                _colliderOwners.erase(handle.BodyId);
+                _compoundChildren.erase(handle.BodyId);
+            }
             _retiredColliders.clear();
         }
 
@@ -82,6 +105,7 @@ namespace rei::physics
         std::vector<DynamicBody> _dynamicBodies;
         std::unordered_map<ecs::Entity, BodyHandle> _handleByEntity;
         std::unordered_map<u64, ColliderOwner> _colliderOwners;
+        std::unordered_map<u64, std::vector<ecs::Entity>> _compoundChildren;
         std::vector<BodyHandle> _retiredColliders;
     };
 }

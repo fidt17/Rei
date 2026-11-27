@@ -728,6 +728,7 @@
     <ClInclude Include="src\Modules\Physics\Layers\CollisionLayerConfiguration.h" />
     <ClInclude Include="src\Modules\Physics\LoadPhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
+    <ClInclude Include="src\Modules\Physics\Queries\BodyCastHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\OverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />
@@ -952,6 +953,8 @@
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\DispatchColliderEventsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\SyncCollidersSystem.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\SyncColliderBody.cpp" />
+    <ClCompile Include="src\Modules\Physics\Systems\SyncCompoundColliders.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\PhysicsStepSystem.cpp" />
     <ClCompile Include="src\Modules\Input\Pointer\PointerCollisionSystem.cpp" />
     <ClCompile Include="src\Modules\Render\Camera\AssignMainCameraSystem.cpp" />
@@ -1171,6 +1174,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsKinematicTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="tests\PhysicsCompoundColliderTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\RemainingInputTextTests.cpp">

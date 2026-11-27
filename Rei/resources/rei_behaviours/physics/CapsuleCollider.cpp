@@ -26,7 +26,7 @@ namespace rei::physics
         Collider::AfterREI_SET();
     }
 
-    BodyShape CapsuleCollider::GetBodyShape(const math::Vector3& scale) const
+    ColliderShape CapsuleCollider::GetBodyShape(const math::Vector3& scale) const
     {
         const auto radialScale = (std::max)(std::abs(scale.x), std::abs(scale.z));
         return CapsuleShape{_radius * radialScale, (_height * 0.5f - _radius) * std::abs(scale.y), _center * scale};

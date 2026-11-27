@@ -1,6 +1,9 @@
 #pragma once
 
 #include <variant>
+#include <vector>
+
+#include "glm/gtc/quaternion.hpp"
 
 #include "Common/Math/Vector3.h"
 
@@ -41,5 +44,26 @@ namespace rei::physics
         }
     };
 
-    using BodyShape = std::variant<BoxShape, SphereShape, CapsuleShape>;
+    using ColliderShape = std::variant<BoxShape, SphereShape, CapsuleShape>;
+
+    struct CompoundChild
+    {
+        ColliderShape Shape;
+        math::Vector3 Position;
+        glm::quat Rotation;
+
+        bool operator==(const CompoundChild& other) const
+        {
+            return Shape == other.Shape && glm::vec3(Position) == glm::vec3(other.Position) && Rotation == other.Rotation;
+        }
+    };
+
+    struct CompoundShape
+    {
+        std::vector<CompoundChild> Children;
+
+        bool operator==(const CompoundShape&) const = default;
+    };
+
+    using BodyShape = std::variant<BoxShape, SphereShape, CapsuleShape, CompoundShape>;
 }

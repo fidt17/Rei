@@ -17,6 +17,7 @@
 #include "Layers/CollisionLayerConfiguration.h"
 #include "PhysicsSettings.h"
 #include "PhysicsSyncContext.h"
+#include "Queries/BodyCastHit.h"
 #include "Queries/OverlapHit.h"
 #include "Queries/RaycastHit.h"
 
@@ -123,7 +124,7 @@ namespace rei::physics
             const glm::quat& rotation, std::optional<u32> layerMask) const;
         std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const;
         ecs::Entity ResolveColliderEntity(BodyHandle body) const;
-        std::optional<CastHit> ResolveCastEntity(std::optional<CastHit> hit) const;
+        std::optional<CastHit> ResolveCastEntity(std::optional<internal::BodyCastHit> hit) const;
         std::optional<CastHit> CapsuleCastWithMask(const math::Ray& ray, f32 radius, f32 height,
             const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const;
         std::optional<CastHit> BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,

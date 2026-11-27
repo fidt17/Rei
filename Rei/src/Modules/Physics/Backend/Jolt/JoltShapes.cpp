@@ -8,6 +8,9 @@
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+
+#include <type_traits>
 
 namespace rei::physics::internal
 {
@@ -61,10 +64,17 @@ namespace rei::physics::internal
     {
         return std::visit([](const auto& shape)
         {
-            auto result = CreateCenteredShape(shape);
-            const auto center = ToJoltVector(shape.Center);
-            if (result.HasError() || center == JPH::Vec3::sZero()) return result;
-            return JPH::RotatedTranslatedShapeSettings(center, JPH::Quat::sIdentity(), result.Get().GetPtr()).Create();
+            if constexpr (std::is_same_v<std::decay_t<decltype(shape)>, CompoundShape>)
+            {
+                return CreateCompoundShape(shape);
+            }
+            else
+            {
+                auto result = CreateCenteredShape(shape);
+                const auto center = ToJoltVector(shape.Center);
+                if (result.HasError() || center == JPH::Vec3::sZero()) return result;
+                return JPH::RotatedTranslatedShapeSettings(center, JPH::Quat::sIdentity(), result.Get().GetPtr()).Create();
+            }
         }, geometry);
     }
 
@@ -82,5 +92,27 @@ namespace rei::physics::internal
     {
         if (shape.CylinderHalfHeight == 0) return JPH::SphereShapeSettings(shape.Radius).Create();
         return JPH::CapsuleShapeSettings(shape.CylinderHalfHeight, shape.Radius).Create();
+    }
+
+    JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCompoundShape(const CompoundShape& shape)
+    {
+        JPH::StaticCompoundShapeSettings settings;
+        for (size_t index = 0; index < shape.Children.size(); ++index)
+        {
+            const auto& child = shape.Children[index];
+            const auto result = std::visit([&](const auto& primitive)
+            {
+                auto centered = CreateCenteredShape(primitive);
+                if (!centered.HasError())
+                {
+                    const auto rotation = ToJoltRotation(child.Rotation);
+                    const auto position = ToJoltVector(child.Position) + rotation * ToJoltVector(primitive.Center);
+                    settings.AddShape(position, rotation, centered.Get().GetPtr(), static_cast<u32>(index));
+                }
+                return centered;
+            }, child.Shape);
+            if (result.HasError()) return result;
+        }
+        return settings.Create();
     }
 }
