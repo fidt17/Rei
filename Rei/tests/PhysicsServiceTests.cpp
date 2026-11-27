@@ -859,6 +859,7 @@ TEST_CASE("Sphere radius and local center affect raycasts and resize in place", 
     CHECK_FALSE(physics.Raycast({{1.8f, 0.8f, -4}, {0, 0, 1}}, 8.0f));
     const auto before = physics.Raycast({{1, 0, -4}, {0, 0, 1}}, 8.0f);
     REQUIRE(before.has_value());
+    CHECK(math::Vector3::Distance(before->Normal, {0, 0, -1}) < 1e-5f);
     CHECK(before->Body == sphere);
     CHECK(before->Distance == Catch::Approx(3.0f));
     REQUIRE(physics.SetBodyShape(sphere, SphereShape{0.5f, scaled.Center}));
@@ -1159,6 +1160,27 @@ TEST_CASE("Physics raycast returns the nearest hit within range for a non-unit d
     REQUIRE(insideHit.has_value());
     CHECK(insideHit->Body == nearBody);
     CHECK(insideHit->Distance == 0.0f);
+    CHECK(insideHit->Normal.Length() == 0.0f);
+}
+
+TEST_CASE("Raycast returns the outward world normal of an offset rotated box", "[native][physics-service][physics-raycast]")
+{
+    PhysicsService physics;
+    const BodyTransform transform{.Position = {3, 4, 2}, .Rotation = glm::angleAxis(0.53f, glm::vec3(0, 0, 1))};
+    const math::Vector3 center{0.6f, -0.3f, 0.2f};
+    const auto body = physics.AddBox(transform, {1.5f, 0.75f, 0.5f}, center, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+
+    const auto face = transform.Position + (center + math::Vector3{-1.5f, 0, 0}).Rotate(transform.Rotation);
+    const auto expectedNormal = math::Vector3{-1, 0, 0}.Rotate(transform.Rotation);
+    const auto tangent = math::Vector3{0, 1, 0}.Rotate(transform.Rotation);
+    const auto offset = expectedNormal * 4.0f + tangent;
+    const auto hit = physics.Raycast({face + offset, -offset}, 10.0f);
+    REQUIRE(hit.has_value());
+    CHECK(hit->Body == body);
+    CHECK(math::Vector3::Distance(hit->Position, face) < 1e-5f);
+    CHECK(math::Vector3::Distance(hit->Normal, expectedNormal) < 1e-5f);
+    CHECK(hit->Normal.Length() == Catch::Approx(1.0f));
 }
 
 TEST_CASE("Raycast skips Ignore Raycast unless an explicit list names it", "[native][physics-service][physics-raycast]")
