@@ -7,16 +7,19 @@
 #include <Jolt/Physics/Body/Body.inl>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
 
 namespace rei::physics::internal
 {
     namespace
     {
-        class RaycastLayerFilter final : public JPH::ObjectLayerFilter
+        class QueryLayerFilter final : public JPH::ObjectLayerFilter
         {
         public:
-            explicit RaycastLayerFilter(const std::optional<u32> mask) : _mask(mask) {}
+            explicit QueryLayerFilter(const std::optional<u32> mask) : _mask(mask) {}
 
             bool ShouldCollide(const JPH::ObjectLayer layer) const override
             {
@@ -31,7 +34,7 @@ namespace rei::physics::internal
 
     std::optional<RaycastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        const RaycastLayerFilter filter(layerMask);
+        const QueryLayerFilter filter(layerMask);
         const auto joltRay = ToJoltRay(ray, maxDistance);
         JPH::RayCastResult hit;
         if (!_world.GetNarrowPhaseQuery().CastRay(joltRay, hit, {}, filter)) return std::nullopt;
@@ -52,6 +55,33 @@ namespace rei::physics::internal
             .Position = FromJoltPosition(position),
             .Distance = hit.mFraction * maxDistance,
             .Normal = normal
+        };
+    }
+
+    std::optional<CastHit> JoltPhysicsBackend::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
+        const std::optional<u32> layerMask) const
+    {
+        const QueryLayerFilter filter(layerMask);
+        const JPH::SphereShape sphere(radius);
+        const auto origin = ToJoltPosition(ray.Origin);
+        const JPH::RShapeCast cast(&sphere, JPH::Vec3::sReplicate(1.0f), JPH::RMat44::sTranslation(origin),
+            ToJoltVector(ray.Direction) * maxDistance);
+        JPH::ShapeCastSettings settings;
+        settings.mUseShrunkenShapeAndConvexRadius = true;
+        settings.mReturnDeepestPoint = true;
+        JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
+        _world.GetNarrowPhaseQuery().CastShape(cast, settings, origin, collector, {}, filter);
+        if (!collector.HadHit()) return std::nullopt;
+
+        const auto& hit = collector.mHit;
+        const BodyHandle body{_world.GetBodyInterface().GetUserData(hit.mBodyID2)};
+        if (body.BodyId == 0) return std::nullopt;
+
+        return CastHit{
+            .Body = body,
+            .Position = FromJoltPosition(origin + JPH::RVec3(hit.mContactPointOn2)),
+            .Distance = hit.mFraction * maxDistance,
+            .Normal = FromJoltVector((-hit.mPenetrationAxis).NormalizedOr(JPH::Vec3::sZero()))
         };
     }
 }

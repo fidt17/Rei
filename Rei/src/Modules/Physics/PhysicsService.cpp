@@ -62,18 +62,31 @@ namespace rei::physics
 
     std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, const f32 maxDistance) const
     {
-        return RaycastWithMask(ray, maxDistance, std::nullopt);
+        return CastWithMask(ray, maxDistance, std::nullopt);
     }
 
     std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, const f32 maxDistance,
         const std::initializer_list<std::string_view> layerNames) const
     {
-        return RaycastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
+        return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
     }
 
-    std::optional<RaycastHit> PhysicsService::RaycastWithMask(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
+    std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance) const
+    {
+        return CastWithMask(ray, maxDistance, std::nullopt, radius);
+    }
+
+    std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
+        const std::initializer_list<std::string_view> layerNames) const
+    {
+        return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames), radius);
+    }
+
+    std::optional<CastHit> PhysicsService::CastWithMask(const math::Ray& ray, const f32 maxDistance,
+        const std::optional<u32> layerMask, const std::optional<f32> sphereRadius) const
     {
         if (layerMask == 0) return std::nullopt;
+        if (sphereRadius && (!std::isnormal(*sphereRadius) || *sphereRadius <= 0.0f)) return std::nullopt;
         if (!std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
         if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
 
@@ -86,7 +99,10 @@ namespace rei::physics
             static_cast<f32>(direction.y / length),
             static_cast<f32>(direction.z / length)
         };
-        auto hit = _backend->Raycast({ray.Origin, unitDirection}, maxDistance, layerMask);
+        const math::Ray unitRay{ray.Origin, unitDirection};
+        auto hit = sphereRadius
+            ? _backend->SphereCast(unitRay, *sphereRadius, maxDistance, layerMask)
+            : _backend->Raycast(unitRay, maxDistance, layerMask);
         if (!hit) return std::nullopt;
 
         const auto owner = _syncContext.GetColliderOwner(hit->Body);

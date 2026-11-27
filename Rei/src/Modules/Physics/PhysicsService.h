@@ -76,8 +76,14 @@ namespace rei::physics
         REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance) const;
         REI_API std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
+        // Position is on the hit collider. Distance is how far the sphere's center travels, or zero for an initial overlap.
+        REI_API std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance) const;
+        REI_API std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance,
+            std::initializer_list<std::string_view> layerNames) const;
+
     private:
-        std::optional<RaycastHit> RaycastWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const;
+        std::optional<CastHit> CastWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask,
+            std::optional<f32> sphereRadius = {}) const;
 
         PhysicsSettings _settings;
         std::unique_ptr<internal::IPhysicsBackend> _backend;
