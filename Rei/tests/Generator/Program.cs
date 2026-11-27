@@ -127,7 +127,7 @@ AddEngineBehaviour("rei::physics", "BoxCollider", 7312, "physics/BoxCollider.h",
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h", new()
 {
-    ["_motion"] = Scalar(SerializedTypeEnum.Enum, "rei::physics::BodyMotion"), ["_mass"] = Scalar(SerializedTypeEnum.Float, "f32")
+    ["_motion"] = Scalar(SerializedTypeEnum.Enum, "rei::physics::BodyMotion"), ["_mass"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_kinematic"] = Scalar(SerializedTypeEnum.Boolean, "bool")
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "SphereCollider", 7314, "physics/SphereCollider.h", new()
 {

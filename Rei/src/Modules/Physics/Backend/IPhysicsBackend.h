@@ -39,6 +39,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus SetBodyLayer(BodyHandle body, u8 layer) = 0;
         virtual void DisableLayerPair(u8 first, u8 second) = 0;
         virtual BodyOperationStatus SetBodyTransform(BodyHandle body, const BodyTransform& transform) = 0;
+        virtual BodyOperationStatus SetKinematicTarget(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material) = 0;
         virtual BodyOperationStatus SetBodyMass(BodyHandle body, f32 mass) = 0;
         virtual BodyOperationStatus ApplyImpulse(BodyHandle body, const math::Vector3& impulse, const std::optional<math::Vector3>& worldPoint) = 0;
@@ -51,6 +52,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus SetBodyShape(BodyHandle body, const BodyShape& shape) = 0;
         virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
         virtual bool Step(f32 deltaSeconds) = 0;
+        virtual void PrepareKinematicMotion(f32 stepSpan) = 0;
         virtual std::vector<ColliderEvent> DrainColliderEvents() = 0;
 
         virtual std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const = 0;

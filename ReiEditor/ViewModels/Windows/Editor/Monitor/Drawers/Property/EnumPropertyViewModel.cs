@@ -19,7 +19,7 @@ public class EnumPropertyViewModel : BasePropertyViewModel<int>
         get => _selectedValue;
         set
         {
-            if (_updatingSelection || value == null || !_serializableEnum.Options.TryGetValue(value, out var option)) return;
+            if (_updatingSelection || !Options.Contains(value) || !_serializableEnum.Options.TryGetValue(value, out var option)) return;
             if (!SetField(ref _selectedValue, value)) return;
             Value = option;
             SyncSelectedValue();
@@ -37,18 +37,19 @@ public class EnumPropertyViewModel : BasePropertyViewModel<int>
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
     public EnumPropertyViewModel(SerializedProperty property, ISerializableObjectsRegistry serializableObjectsRegistry,
-        Action<object>? commit = null) : base(property, commit)
+        Action<object>? commit = null, string? excludedOption = null) : base(property, commit)
     {
         _serializableEnum = serializableObjectsRegistry.GetEnum(property.SourceType.Split("::").Last())!;
         if (_serializableEnum == null) throw new Exception($"Could not find serializable enum data for type: {property.SourceType}");
         
-        foreach (var option in _serializableEnum.Options)
+        foreach (var option in _serializableEnum.Options.Keys)
         {
-            Options.Add(option.Key);
+            if (option != excludedOption) Options.Add(option);
         }
 
+        var initialOption = _serializableEnum.Options.First(x => x.Value == Value).Key;
+        UpdateSelectedValue(Options.Contains(initialOption) ? initialOption : "");
         PropertyChanged += HandlePropertyChanged;
-        UpdateSelectedValue(_serializableEnum.Options.First(x => x.Value == Value).Key);
     }
 
     public override void Dispose()
@@ -81,8 +82,9 @@ public class EnumPropertyViewModel : BasePropertyViewModel<int>
     {
         if (_serializableEnum.Options.TryGetValue(_selectedValue, out var selectedValue) && selectedValue == Value) return;
 
-        var matchingOption = _serializableEnum.Options.FirstOrDefault(x => x.Value == Value);
-        if (matchingOption.Key != null) UpdateSelectedValue(matchingOption.Key);
+        var matchingOption = Options.FirstOrDefault(option => _serializableEnum.Options[option] == Value);
+        if (matchingOption != null) UpdateSelectedValue(matchingOption);
+        else if (_serializableEnum.Options.ContainsValue(Value)) UpdateSelectedValue("");
     }
 
     private void UpdateSelectedValue(string selectedValue)

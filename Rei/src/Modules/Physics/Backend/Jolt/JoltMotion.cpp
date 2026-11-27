@@ -8,6 +8,39 @@
 
 namespace rei::physics::internal
 {
+    BodyOperationStatus JoltPhysicsBackend::SetKinematicTarget(const BodyHandle body, const BodyTransform& transform)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+        if (_world.GetBodyInterface().GetMotionType(entry->second.Id) != JPH::EMotionType::Kinematic)
+            return BodyOperationStatus::BackendFailure;
+
+        _kinematicTargets.insert_or_assign(body.BodyId, transform);
+        return BodyOperationStatus::Success;
+    }
+
+    void JoltPhysicsBackend::PrepareKinematicMotion(const f32 stepSpan)
+    {
+        auto& bodies = _world.GetBodyInterface();
+        for (auto it = _kinematicTargets.begin(); it != _kinematicTargets.end();)
+        {
+            const auto id = _bodies.at(it->first).Id;
+            if (auto& target = it->second)
+            {
+                bodies.MoveKinematic(id, ToJoltPosition(target->Position), ToJoltRotation(target->Rotation), stepSpan);
+                _movedBodies.insert(it->first);
+                // Keep the entry so the next batch can stop a body with no new target.
+                target.reset();
+                ++it;
+            }
+            else
+            {
+                bodies.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+                it = _kinematicTargets.erase(it);
+            }
+        }
+    }
+
     std::optional<BodyVelocity> JoltPhysicsBackend::GetBodyVelocity(const BodyHandle body) const
     {
         const auto entry = _bodies.find(body.BodyId);

@@ -25,8 +25,10 @@ namespace rei::physics::internal
         }
 
         const bool dynamic = motion == BodyMotion::Dynamic;
+        const auto nativeMotion = dynamic ? JPH::EMotionType::Dynamic
+            : motion == BodyMotion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Static;
         JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
-            ToJoltRotation(transform.Rotation), dynamic ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, layer);
+            ToJoltRotation(transform.Rotation), nativeMotion, layer);
         settings.mUserData = body.BodyId;
         settings.mIsSensor = isTrigger;
         settings.mFriction = material.Friction;
@@ -96,7 +98,11 @@ namespace rei::physics::internal
         const auto entry = _bodies.find(body.BodyId);
         if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
 
-        _world.GetBodyInterface().SetPositionAndRotation(entry->second.Id, ToJoltPosition(transform.Position),
+        auto& bodies = _world.GetBodyInterface();
+        const auto id = entry->second.Id;
+        if (_kinematicTargets.erase(body.BodyId) != 0)
+            bodies.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+        bodies.SetPositionAndRotation(id, ToJoltPosition(transform.Position),
             ToJoltRotation(transform.Rotation), JPH::EActivation::Activate);
         _movedBodies.insert(body.BodyId);
         return BodyOperationStatus::Success;
@@ -125,6 +131,7 @@ namespace rei::physics::internal
         RemoveScheduledLoads(entry->second.Id);
         _triggers.erase(body.BodyId);
         _movedBodies.erase(body.BodyId);
+        _kinematicTargets.erase(body.BodyId);
         RemovePairs(_triggerPairs, body, ColliderEventKind::Trigger);
         RemovePairs(_collisionPairs, body, ColliderEventKind::Collision);
         bodies.RemoveBody(entry->second.Id);

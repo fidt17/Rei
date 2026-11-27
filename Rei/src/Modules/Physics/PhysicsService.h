@@ -55,6 +55,7 @@ namespace rei::physics
         REI_API bool ConfigureCollisionLayers(std::string_view rules);
         REI_API u8 ResolveCollisionLayer(i32 id) const;
         REI_API bool SetBodyTransform(BodyHandle body, const BodyTransform& transform);
+        REI_API bool SetKinematicTarget(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
         REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse);
@@ -69,6 +70,7 @@ namespace rei::physics
         REI_API bool SetBodyShape(BodyHandle body, const BodyShape& shape);
         REI_API bool RemoveBody(BodyHandle body);
         REI_API bool Step(f32 deltaSeconds);
+        bool StepFixed(f32 stepSeconds, u32 steps);
         REI_API std::vector<ColliderEvent> DrainColliderEvents();
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.

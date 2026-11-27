@@ -71,9 +71,9 @@ namespace rei::physics
         const PhysicsMaterialProperties& material, const u8 layer, std::optional<f32> mass, const bool isTrigger)
     {
         if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidShape(shape)) return {};
-        if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic) return {};
+        if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic && motion != BodyMotion::Kinematic) return {};
         if (!IsValidMaterial(material)) return {};
-        if (motion == BodyMotion::Static) mass.reset();
+        if (motion != BodyMotion::Dynamic) mass.reset();
         if (mass && !IsValidMass(*mass)) return {};
 
         const BodyHandle body{_nextBodyId};
@@ -103,6 +103,12 @@ namespace rei::physics
     {
         if (!IsValidTransform(transform)) return false;
         return _backend->SetBodyTransform(body, transform) == internal::BodyOperationStatus::Success;
+    }
+
+    bool PhysicsService::SetKinematicTarget(const BodyHandle body, const BodyTransform& transform)
+    {
+        if (!IsValidTransform(transform)) return false;
+        return _backend->SetKinematicTarget(body, transform) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material)

@@ -226,6 +226,22 @@ public sealed class PrimitivePropertyViewModelTests
         Assert.Throws<InvalidOperationException>(() => new EnumPropertyViewModel(property, new TestSerializableObjectsRegistry()));
     }
 
+    [Fact]
+    public void HiddenEnumOptionIsNeitherDisplayedNorCommitted()
+    {
+        var property = TestProperty(SerializedTypeEnum.Enum, 1, "Mode");
+        using var editor = new EnumPropertyViewModel(property, new TestSerializableObjectsRegistry(), excludedOption: "Run");
+        Assert.Equal(new[] { "Idle" }, editor.Options);
+        editor.SelectedValue = "Run";
+        Assert.Equal(1, property.Value);
+        Assert.Equal("Idle", editor.SelectedValue);
+
+        property.Value = 2;
+        Assert.Equal("", editor.SelectedValue);
+        property.Value = 1;
+        Assert.Equal("Idle", editor.SelectedValue);
+    }
+
     private static SerializedProperty TestProperty(SerializedTypeEnum type, object? value, string sourceType)
         => new("_sampleValue", type, value, sourceType, null);
 

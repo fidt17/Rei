@@ -78,13 +78,13 @@ namespace rei::physics::internal
         std::set<ColliderPair> current;
         for (const auto& [handle, id] : _triggers)
         {
-            const bool dynamic = bodies.GetMotionType(id) == JPH::EMotionType::Dynamic;
+            const bool stationary = bodies.GetMotionType(id) == JPH::EMotionType::Static;
             JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
             // A shape overlap also sees sleeping bodies, unlike contact callbacks.
             CollectOverlaps(id, hits);
             for (const auto& hit : hits.mHits)
             {
-                if (!dynamic && bodies.GetMotionType(hit.mBodyID2) != JPH::EMotionType::Dynamic) continue;
+                if (stationary && bodies.GetMotionType(hit.mBodyID2) == JPH::EMotionType::Static) continue;
                 const auto other = bodies.GetUserData(hit.mBodyID2);
                 if (other != 0) current.emplace((std::min)(handle, other), (std::max)(handle, other));
             }

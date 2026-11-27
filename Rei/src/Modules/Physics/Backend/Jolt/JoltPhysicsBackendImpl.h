@@ -63,6 +63,7 @@ namespace rei::physics::internal
         void DisableLayerPair(const u8 first, const u8 second) override;
 
         BodyOperationStatus SetBodyTransform(const BodyHandle body, const BodyTransform& transform) override;
+        BodyOperationStatus SetKinematicTarget(BodyHandle body, const BodyTransform& transform) override;
 
         BodyOperationStatus SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents,
             const std::optional<math::Vector3>& center) override;
@@ -88,6 +89,7 @@ namespace rei::physics::internal
         BodyOperationStatus RemoveBody(const BodyHandle body) override;
 
         bool Step(const f32 deltaSeconds) override;
+        void PrepareKinematicMotion(f32 stepSpan) override;
 
         std::vector<ColliderEvent> DrainColliderEvents() override;
 
@@ -142,6 +144,7 @@ namespace rei::physics::internal
         JoltCollisionListener _collisionListener;
         JPH::PhysicsSystem _world;
         std::unordered_map<u64, Body> _bodies;
+        std::unordered_map<u64, std::optional<BodyTransform>> _kinematicTargets;
         std::unordered_map<u64, JPH::BodyID> _triggers;
         std::set<ColliderPair> _triggerPairs;
         std::set<ColliderPair> _collisionPairs;

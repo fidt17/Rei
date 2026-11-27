@@ -147,7 +147,7 @@ namespace rei::physics
             }
             root = ancestor;
             if (!changed && HAS(ancestor, TransformChangedTag))
-                changed = motion == BodyMotion::Static || !GET(ancestor, TransformChangedTag).FromPhysics;
+                changed = motion != BodyMotion::Dynamic || !GET(ancestor, TransformChangedTag).FromPhysics;
         }
         body.Depth = hierarchyLimit - remaining;
 
@@ -167,11 +167,15 @@ namespace rei::physics
         const BodyTransform pose{.Position = transform.GetWorldPosition(), .Rotation = transform.GetWorldRotation()};
         body.Root = root;
         if (!replaceBody && body.Handle != BodyHandle{} &&
-            (body.Shape == shape || physics.SetBodyShape(body.Handle, shape)) &&
-            physics.SetBodyTransform(body.Handle, pose))
+            (body.Shape == shape || physics.SetBodyShape(body.Handle, shape)))
         {
-            body.Shape = shape;
-            return;
+            const bool driveKinematic = motion == BodyMotion::Kinematic && GetEngine().IsPlaymode();
+            const bool updated = driveKinematic ? physics.SetKinematicTarget(body.Handle, pose) : physics.SetBodyTransform(body.Handle, pose);
+            if (updated)
+            {
+                body.Shape = shape;
+                return;
+            }
         }
 
         RemoveBody(physics, body);

@@ -63,7 +63,7 @@ namespace rei::physics
 
     BodyHandle PhysicsBody::GetDynamicHandle() const
     {
-        if (!IsEnabled() || _motion != BodyMotion::Dynamic) return {};
+        if (!IsEnabled() || GetMotion() != BodyMotion::Dynamic) return {};
 
         const auto world = GetInternalWorld();
         if (!world) return {};

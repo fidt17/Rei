@@ -55,8 +55,21 @@ namespace rei::physics
 
     bool PhysicsService::Step(const f32 deltaSeconds)
     {
-        if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) return false;
-        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
-        return _backend->Step(deltaSeconds);
+        return StepFixed(deltaSeconds, 1);
+    }
+
+    bool PhysicsService::StepFixed(const f32 stepSeconds, const u32 steps)
+    {
+        const auto span = stepSeconds * static_cast<f32>(steps);
+        if (!std::isfinite(span) || span <= 0.0f) return false;
+
+        bool succeeded = true;
+        for (u32 step = 0; step < steps; ++step)
+        {
+            REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
+            if (step == 0) _backend->PrepareKinematicMotion(span);
+            succeeded &= _backend->Step(stepSeconds);
+        }
+        return succeeded;
     }
 }

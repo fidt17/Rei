@@ -29,7 +29,7 @@ namespace rei::physics
 
         time::Stopwatch stopwatch;
         stopwatch.Start();
-        for (u32 step = 0; step < steps; ++step) physics.Step(stepSeconds);
+        physics.StepFixed(stepSeconds, steps);
         stopwatch.Stop();
         return stopwatch.ElapsedMs();
     }

@@ -18,10 +18,11 @@ namespace rei::physics
         BEHAVIOUR_BODY(PhysicsBody)
 
         SERIALIZE BodyMotion _motion = BodyMotion::Dynamic;
+        SERIALIZE bool _kinematic = false;
         SERIALIZE f32 _mass = 1.0f;
 
     public:
-        REI_API BodyMotion GetMotion() const { return _motion; }
+        REI_API BodyMotion GetMotion() const { return _kinematic ? BodyMotion::Kinematic : _motion; }
         REI_API f32 GetMass() const { return _mass; }
         // World-space linear (m/s) and angular (rad/s) velocity of a registered dynamic body.
         REI_API std::optional<BodyVelocity> GetVelocity() const;
@@ -45,6 +46,7 @@ namespace rei::physics
         void AfterREI_SET() override
         {
             if (!std::isnormal(_mass) || _mass <= 0.0f) _mass = 1.0f;
+            if (_motion != BodyMotion::Static && _motion != BodyMotion::Dynamic) _motion = BodyMotion::Dynamic;
         }
 
     private:

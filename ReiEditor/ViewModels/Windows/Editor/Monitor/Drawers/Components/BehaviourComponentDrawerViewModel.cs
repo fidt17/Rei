@@ -226,6 +226,10 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
             if (property.Name == "_layer" && HasEditableColliderShape && _dataAssets != null)
                 return new CollisionLayerPropertyViewModel(property, _dataAssets, value => CommitProperty(property, value));
 
+            if (Name == EngineBehavioursConstants.PHYSICS_BODY && property.Name == "_motion")
+                return new EnumPropertyViewModel(property, _serializableObjectsRegistry, value => CommitProperty(property, value),
+                    excludedOption: "Kinematic");
+
             return PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper,
                 _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry, metadata,
                 recordEdits ? CommitProperty : null,
