@@ -112,7 +112,7 @@ namespace rei::physics
     {
         if (!result) return std::nullopt;
         auto& hit = result->Hit;
-        hit.Entity = _syncContext.GetHitEntity(hit.Body, result->SubShapeIndex);
+        hit.Entity = _syncContext.GetHitEntity(hit.Body, result->ShapeId);
         return hit;
     }
 

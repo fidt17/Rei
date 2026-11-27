@@ -108,6 +108,8 @@ namespace rei::physics::internal
     private:
         void RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind);
 
+        void RemoveMissingShapePairs(BodyHandle body, const CompoundShape* shape);
+
         void UpdatePairs(std::set<ColliderPair>& previous, std::set<ColliderPair>& current, const ColliderEventKind kind);
 
         void CollectOverlaps(const JPH::BodyID id, JPH::CollideShapeCollector& hits, const f32 separation = 0.0f) const;

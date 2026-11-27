@@ -12,7 +12,6 @@
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
-#include <Jolt/Physics/Collision/Shape/CompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
@@ -37,14 +36,6 @@ namespace rei::physics::internal
             std::optional<u32> _mask;
             std::optional<u8> _excludedLayer;
         };
-
-        std::optional<u32> GetSubShapeIndex(const JPH::Shape& shape, const JPH::SubShapeID id)
-        {
-            if (shape.GetType() != JPH::EShapeType::Compound) return std::nullopt;
-            const auto& compound = static_cast<const JPH::CompoundShape&>(shape);
-            JPH::SubShapeID remainder;
-            return compound.GetCompoundUserData(compound.GetSubShapeIndexFromID(id, remainder));
-        }
     }
 
     std::optional<BodyCastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
@@ -67,7 +58,7 @@ namespace rei::physics::internal
             : math::Vector3{};
         return BodyCastHit{
             .Hit = {.Body = body, .Position = FromJoltPosition(position), .Distance = hit.mFraction * maxDistance, .Normal = normal},
-            .SubShapeIndex = GetSubShapeIndex(*native.GetShape(), hit.mSubShapeID2)
+            .ShapeId = native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)
         };
     }
 
@@ -117,7 +108,7 @@ namespace rei::physics::internal
                 .Distance = hit.mFraction * maxDistance,
                 .Normal = FromJoltVector((-hit.mPenetrationAxis).NormalizedOr(JPH::Vec3::sZero()))
             },
-            .SubShapeIndex = GetSubShapeIndex(*native.GetShape(), hit.mSubShapeID2)
+            .ShapeId = native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)
         };
     }
 

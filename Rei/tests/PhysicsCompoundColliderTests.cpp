@@ -12,13 +12,13 @@ TEST_CASE("Mixed collider shapes preserve the gap, handle and velocity when memb
 {
     PhysicsService physics({.Gravity = {}});
     constexpr glm::quat rotation{1, 0, 0, 0};
-    const CompoundChild left{BoxShape{{0.4f, 0.4f, 0.4f}, {}}, {-1.4f, 0, 0}, rotation};
-    const CompoundChild right{SphereShape{0.4f, {0, 0, 0.25f}}, {1.4f, 0, 0}, rotation};
-    const CompoundChild top{CapsuleShape{0.2f, 0.4f, {}}, {0, 1, 0}, rotation};
+    const CompoundChild left{BoxShape{{0.4f, 0.4f, 0.4f}, {}}, {-1.4f, 0, 0}, rotation, 1};
+    const CompoundChild right{SphereShape{0.4f, {0, 0, 0.25f}}, {1.4f, 0, 0}, rotation, 2};
+    const CompoundChild top{CapsuleShape{0.2f, 0.4f, {}}, {0, 1, 0}, rotation, 3};
     const auto body = physics.AddBody({}, CompoundShape{{left, right, top}}, BodyMotion::Dynamic);
     REQUIRE(body != BodyHandle{});
     const ecs::Entity owner{40, 1}, leftEntity{41, 1}, rightEntity{42, 1}, topEntity{43, 1};
-    physics.GetSyncContext().RegisterCompound(body, owner, {leftEntity, rightEntity, topEntity});
+    physics.GetSyncContext().RegisterCompound(body, owner, {{1, {leftEntity}}, {2, {rightEntity}}, {3, {topEntity}}});
 
     const auto ray = [](const f32 x) { return math::Ray{{x, 0, -3}, {0, 0, 1}}; };
     CHECK_FALSE(physics.Raycast(ray(0), 6));
@@ -37,7 +37,7 @@ TEST_CASE("Mixed collider shapes preserve the gap, handle and velocity when memb
 
     REQUIRE(physics.SetBodyVelocity(body, {.Linear = {2, 0, 0}}));
     REQUIRE(physics.SetBodyShape(body, CompoundShape{{right}}));
-    physics.GetSyncContext().RegisterCompound(body, owner, {rightEntity});
+    physics.GetSyncContext().RegisterCompound(body, owner, {{2, {rightEntity}}});
     const auto single = physics.Raycast(ray(1.4f), 6);
     REQUIRE(single);
     CHECK(single->Entity == rightEntity);

@@ -105,21 +105,35 @@ namespace rei::physics
         const bool scaleChanged = glm::any(glm::greaterThan(glm::abs(glm::vec3(scale) - glm::vec3(body.CompoundScale)), glm::vec3(1e-5f)));
         const bool readShape = replaceBody || membersChanged || group.GeometryDirty || scaleChanged;
 
+        auto& context = physics.GetSyncContext();
         std::optional<BodyShape> shape;
+        PhysicsSyncContext::CompoundOwners owners;
         if (readShape)
         {
             const auto inverseRotation = glm::conjugate(transform.GetWorldRotation());
             const auto bodyPosition = transform.GetWorldPosition();
             CompoundShape compound;
             compound.Children.reserve(group.Members.size());
+            owners.reserve(group.Members.size());
+            std::unordered_map<ecs::Entity, std::pair<u64, i32>> previousIds;
+            if (const auto* previous = context.GetCompoundOwners(body.Handle))
+            {
+                for (const auto& [id, owner] : *previous)
+                    if (!owner.Removed) previousIds.emplace(owner.Entity, std::pair{id, owner.BehaviourId});
+            }
             for (const auto child : group.Members)
             {
                 const auto& collider = *FindEnabledCollider(child);
                 const auto& childTransform = GET(child, Transform);
+                const auto behaviour = collider.GetBehaviourId();
+                const auto old = previousIds.find(child);
+                const auto id = old != previousIds.end() && old->second.second == behaviour ? old->second.first : context.AllocateCompoundShapeId();
+                owners.emplace(id, PhysicsSyncContext::ColliderOwner{child, behaviour});
                 compound.Children.push_back({
                     collider.GetBodyShape(childTransform.GetWorldScale()),
                     (childTransform.GetWorldPosition() - bodyPosition).Rotate(inverseRotation),
-                    glm::normalize(inverseRotation * childTransform.GetWorldRotation())
+                    glm::normalize(inverseRotation * childTransform.GetWorldRotation()),
+                    id
                 });
             }
             shape = std::move(compound);
@@ -135,6 +149,7 @@ namespace rei::physics
                     return;
                 }
                 body.Shape = std::move(*shape);
+                context.RegisterCompound(body.Handle, entity, std::move(owners));
             }
             if (body.IsTrigger && physics.SetBodyTrigger(body.Handle, false)) body.IsTrigger = false;
             if (body.Layer != group.Layer && physics.SetBodyLayer(body.Handle, group.Layer)) body.Layer = group.Layer;
@@ -146,14 +161,13 @@ namespace rei::physics
                 if (motion == BodyMotion::Kinematic && GetEngine().IsPlaymode()) physics.SetKinematicTarget(body.Handle, pose);
                 else physics.SetBodyTransform(body.Handle, pose);
             }
-            if (membersChanged) physics.GetSyncContext().RegisterCompound(body.Handle, entity, group.Members);
         }
         else
         {
             RemoveBody(physics, body);
             const BodyTransform pose{transform.GetWorldPosition(), transform.GetWorldRotation()};
             body.Handle = physics.AddBody(pose, *shape, motion, group.Material, group.Layer, mass);
-            if (body.Handle != BodyHandle{}) physics.GetSyncContext().RegisterCompound(body.Handle, entity, group.Members);
+            if (body.Handle != BodyHandle{}) context.RegisterCompound(body.Handle, entity, std::move(owners));
             body.Shape = std::move(*shape);
             body.Motion = motion;
             body.IsTrigger = false;

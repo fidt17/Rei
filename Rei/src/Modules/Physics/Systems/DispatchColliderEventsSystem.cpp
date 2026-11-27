@@ -37,8 +37,8 @@ namespace rei::physics
 
         for (const auto& event : physics.DrainColliderEvents())
         {
-            const auto first = context.GetColliderOwner(event.First);
-            const auto second = context.GetColliderOwner(event.Second);
+            const auto first = context.GetColliderOwner(event.First, event.FirstShape);
+            const auto second = context.GetColliderOwner(event.Second, event.SecondShape);
             if (event.Entered && (first.Removed || second.Removed)) continue;
             deliver(first, second.Entity, event);
             deliver(second, first.Entity, event);

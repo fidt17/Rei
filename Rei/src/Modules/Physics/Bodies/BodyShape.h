@@ -52,9 +52,11 @@ namespace rei::physics
         math::Vector3 Position;
         glm::quat Rotation;
 
+        u64 Id;
+
         bool operator==(const CompoundChild& other) const
         {
-            return Shape == other.Shape && glm::vec3(Position) == glm::vec3(other.Position) && Rotation == other.Rotation;
+            return Shape == other.Shape && glm::vec3(Position) == glm::vec3(other.Position) && Rotation == other.Rotation && Id == other.Id;
         }
     };
 

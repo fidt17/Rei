@@ -15,25 +15,48 @@ namespace rei::physics::internal
         return std::exchange(_colliderEvents, {});
     }
 
+    namespace
+    {
+        ColliderEvent ToEvent(const ColliderPair& pair, const bool entered, const ColliderEventKind kind)
+        {
+            return {{pair.first.Body}, {pair.second.Body}, entered, kind, pair.first.Shape, pair.second.Shape};
+        }
+    }
+
     void JoltPhysicsBackend::RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind)
     {
         std::erase_if(pairs, [&](const ColliderPair& pair)
         {
-            if (pair.first != body.BodyId && pair.second != body.BodyId) return false;
-            _colliderEvents.push_back({{pair.first}, {pair.second}, false, kind});
+            if (pair.first.Body != body.BodyId && pair.second.Body != body.BodyId) return false;
+            _colliderEvents.push_back(ToEvent(pair, false, kind));
+            return true;
+        });
+    }
+
+    void JoltPhysicsBackend::RemoveMissingShapePairs(const BodyHandle body, const CompoundShape* shape)
+    {
+        const auto missing = [&](const ContactShape& part)
+        {
+            if (part.Body != body.BodyId || part.Shape == 0) return false;
+            return !shape || std::ranges::none_of(shape->Children, [&](const CompoundChild& child) { return child.Id == part.Shape; });
+        };
+        std::erase_if(_collisionPairs, [&](const ColliderPair& pair)
+        {
+            if (!missing(pair.first) && !missing(pair.second)) return false;
+            _colliderEvents.push_back(ToEvent(pair, false, ColliderEventKind::Collision));
             return true;
         });
     }
 
     void JoltPhysicsBackend::UpdatePairs(std::set<ColliderPair>& previous, std::set<ColliderPair>& current, const ColliderEventKind kind)
     {
-        for (const auto& [first, second] : previous)
+        for (const auto& pair : previous)
         {
-            if (!current.contains({first, second})) _colliderEvents.push_back({{first}, {second}, false, kind});
+            if (!current.contains(pair)) _colliderEvents.push_back(ToEvent(pair, false, kind));
         }
-        for (const auto& [first, second] : current)
+        for (const auto& pair : current)
         {
-            if (!previous.contains({first, second})) _colliderEvents.push_back({{first}, {second}, true, kind});
+            if (!previous.contains(pair)) _colliderEvents.push_back(ToEvent(pair, true, kind));
         }
         previous.swap(current);
     }
@@ -55,18 +78,25 @@ namespace rei::physics::internal
         const auto& bodies = _world.GetBodyInterface();
         for (const auto& [first, second] : _collisionPairs)
         {
-            if (current.contains({first, second}) || _triggers.contains(first) || _triggers.contains(second)) continue;
-            const auto a = _bodies.at(first).Id;
-            const auto b = _bodies.at(second).Id;
+            if (current.contains({first, second}) || _triggers.contains(first.Body) || _triggers.contains(second.Body)) continue;
+            const auto a = _bodies.at(first.Body).Id;
+            const auto b = _bodies.at(second.Body).Id;
             if (!_layerPairs.ShouldCollide(bodies.GetObjectLayer(a), bodies.GetObjectLayer(b))) continue;
             if (bodies.IsActive(a) || bodies.IsActive(b)) continue;
 
             // Sleeping bodies stop reporting contacts. Check geometry only if a pose or shape was edited.
-            if (_movedBodies.contains(first) || _movedBodies.contains(second))
+            if (_movedBodies.contains(first.Body) || _movedBodies.contains(second.Body))
             {
                 JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
                 CollectOverlaps(a, hits, _world.GetPhysicsSettings().mSpeculativeContactDistance);
-                if (!std::ranges::any_of(hits.mHits, [b](const auto& hit) { return hit.mBodyID2 == b; })) continue;
+                const auto firstShape = bodies.GetShape(a);
+                const auto secondShape = bodies.GetShape(b);
+                if (!std::ranges::any_of(hits.mHits, [&](const auto& hit)
+                {
+                    return hit.mBodyID2 == b &&
+                        firstShape->GetSubShapeUserData(hit.mSubShapeID1) == first.Shape &&
+                        secondShape->GetSubShapeUserData(hit.mSubShapeID2) == second.Shape;
+                })) continue;
             }
             current.emplace(first, second);
         }
@@ -86,7 +116,7 @@ namespace rei::physics::internal
             {
                 if (stationary && bodies.GetMotionType(hit.mBodyID2) == JPH::EMotionType::Static) continue;
                 const auto other = bodies.GetUserData(hit.mBodyID2);
-                if (other != 0) current.emplace((std::min)(handle, other), (std::max)(handle, other));
+                if (other != 0) current.emplace(ContactShape{(std::min)(handle, other)}, ContactShape{(std::max)(handle, other)});
             }
         }
         UpdatePairs(_triggerPairs, current, ColliderEventKind::Trigger);

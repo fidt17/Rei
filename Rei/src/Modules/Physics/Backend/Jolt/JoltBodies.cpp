@@ -31,6 +31,8 @@ namespace rei::physics::internal
             ToJoltRotation(transform.Rotation), nativeMotion, layer);
         settings.mUserData = body.BodyId;
         settings.mIsSensor = isTrigger;
+        // Keep separate contacts when two child shapes touch the same body.
+        settings.mUseManifoldReduction = !std::holds_alternative<CompoundShape>(geometry);
         settings.mFriction = material.Friction;
         settings.mRestitution = material.Bounciness;
         if (dynamic && mass)

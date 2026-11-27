@@ -3,6 +3,7 @@
 #include "PhysicsValidation.h"
 
 #include <algorithm>
+#include <unordered_set>
 
 #include "Backend/IPhysicsBackend.h"
 #include "Bodies/StaticBoxSettings.h"
@@ -35,9 +36,10 @@ namespace rei::physics
 
         bool IsValidShape(const CompoundShape& shape)
         {
-            return !shape.Children.empty() && std::ranges::all_of(shape.Children, [](const CompoundChild& child)
+            std::unordered_set<u64> ids;
+            return !shape.Children.empty() && std::ranges::all_of(shape.Children, [&](const CompoundChild& child)
             {
-                return IsValidTransform({child.Position, child.Rotation}) &&
+                return child.Id != 0 && ids.insert(child.Id).second && IsValidTransform({child.Position, child.Rotation}) &&
                     std::visit([](const auto& primitive) { return IsValidShape(primitive); }, child.Shape);
             });
         }

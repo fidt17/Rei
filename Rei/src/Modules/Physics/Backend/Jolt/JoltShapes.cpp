@@ -54,7 +54,12 @@ namespace rei::physics::internal
     {
         const auto shape = CreateShape(geometry);
         if (shape.HasError()) return BodyOperationStatus::BackendFailure;
-        _world.GetBodyInterface().SetShape(native.Id, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+        auto& bodies = _world.GetBodyInterface();
+        const bool wasCompound = !bodies.GetUseManifoldReduction(native.Id);
+        const auto* compound = std::get_if<CompoundShape>(&geometry);
+        if (wasCompound != (compound != nullptr)) bodies.SetUseManifoldReduction(native.Id, compound == nullptr);
+        bodies.SetShape(native.Id, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
+        if (wasCompound) RemoveMissingShapePairs(body, compound);
         _movedBodies.insert(body.BodyId);
         if (native.Mass) return ApplyMass(native, *native.Mass);
         return BodyOperationStatus::Success;
@@ -97,9 +102,8 @@ namespace rei::physics::internal
     JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCompoundShape(const CompoundShape& shape)
     {
         JPH::StaticCompoundShapeSettings settings;
-        for (size_t index = 0; index < shape.Children.size(); ++index)
+        for (const auto& child : shape.Children)
         {
-            const auto& child = shape.Children[index];
             const auto result = std::visit([&](const auto& primitive)
             {
                 auto centered = CreateCenteredShape(primitive);
@@ -107,7 +111,8 @@ namespace rei::physics::internal
                 {
                     const auto rotation = ToJoltRotation(child.Rotation);
                     const auto position = ToJoltVector(child.Position) + rotation * ToJoltVector(primitive.Center);
-                    settings.AddShape(position, rotation, centered.Get().GetPtr(), static_cast<u32>(index));
+                    centered.Get()->SetUserData(child.Id);
+                    settings.AddShape(position, rotation, centered.Get().GetPtr());
                 }
                 return centered;
             }, child.Shape);

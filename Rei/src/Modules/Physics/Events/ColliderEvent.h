@@ -16,5 +16,7 @@ namespace rei::physics
         BodyHandle Second;
         bool Entered;
         ColliderEventKind Kind;
+        u64 FirstShape = 0;
+        u64 SecondShape = 0;
     };
 }
