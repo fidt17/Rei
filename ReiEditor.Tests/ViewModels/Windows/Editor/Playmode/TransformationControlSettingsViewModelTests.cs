@@ -21,6 +21,7 @@ public sealed class TransformationControlSettingsViewModelTests
         public bool IsWorldSpace => !IsLocalSpace;
         public bool CanUseRectTransformMode => false;
         public bool CanUseBoxColliderMode => false;
+        public bool CanUseSphereColliderMode => false;
         public bool EngineRunning => true;
         public TransformationMode Mode { get; private set; }
         public List<TransformationMode> Requests { get; } = [];

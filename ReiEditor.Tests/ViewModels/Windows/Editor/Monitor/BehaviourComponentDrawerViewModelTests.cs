@@ -40,7 +40,7 @@ namespace ReiEditor.Tests.ViewModels.Windows.Editor.Monitor;
 [Collection(HeadlessCollection.NAME)]
 public sealed class BehaviourComponentDrawerViewModelTests
 {
-    private sealed class BoxEditingControls : ITransformationControlsService
+    private sealed class ColliderEditingControls : ITransformationControlsService
     {
         public event Action? StateChanged;
         public bool CanUseLocalSpace => true;
@@ -49,6 +49,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
         public bool IsWorldSpace => true;
         public bool CanUseRectTransformMode => false;
         public bool CanUseBoxColliderMode => true;
+        public bool CanUseSphereColliderMode => true;
         public bool EngineRunning => true;
         public TransformationMode Mode { get; private set; }
         public void SetWorldSpace() { }
@@ -238,7 +239,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
         var materialId = new SerializedProperty("Id", SerializedTypeEnum.String, "custom-material", "std::string", null);
         component.AddProperty(new SerializedProperty("_material", SerializedTypeEnum.Custom,
             new Dictionary<string, SerializedProperty> { ["Id"] = materialId }, "AssetRef<PhysicsMaterial>", null));
-        var controls = new BoxEditingControls();
+        var controls = new ColliderEditingControls();
         var assets = new AssetRegistry(new TestLogger<AssetRegistry>());
         using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
             new TestBehaviourComponentsService(), new TestEntityManagementService(), controls, assets);
@@ -254,7 +255,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
             Dispatcher.UIThread.RunJobs();
             var toggle = view.GetVisualDescendants().OfType<ToggleButton>()
                 .Single(button => AutomationProperties.GetName(button) == "Edit collider shape");
-            Assert.IsType<Image>(toggle.Content);
+            Assert.True(Assert.IsType<Image>(toggle.Content).IsVisible);
             var rows = view.GetVisualDescendants().OfType<Vector3PropertyView>().ToArray();
             Assert.Equal(2, rows.Length);
             var left = toggle.TranslatePoint(default, window)!.Value;
@@ -281,6 +282,53 @@ public sealed class BehaviourComponentDrawerViewModelTests
             drawer.BoxColliderMaterial!.AssetPicker!.ClearAsset();
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, materialId.Value);
+        }
+        finally
+        {
+            window.Close();
+            Application.Current.Styles.Remove(styles);
+            Application.Current.Styles.Remove(theme);
+        }
+    }
+
+    [AvaloniaFact]
+    public void SphereColliderEditIconTogglesSphereMode()
+    {
+        const int SPHERE_ID = 45;
+        const string SOURCE = "SERIALIZE f32 _radius = 0.5f;";
+        var parser = new SourceFilesUtility(null!, null!, null!);
+        var info = new BehaviourAssetInfo("rei::physics", EngineBehavioursConstants.SPHERE_COLLIDER, SPHERE_ID,
+            new ObjectFile<string>(SOURCE, "C:/SphereCollider.h"), parser.GetSerializedProperties(SOURCE), [], "SphereCollider.h");
+        var component = new BehaviourComponent(SPHERE_ID);
+        component.AddProperty(new SerializedProperty("_radius", SerializedTypeEnum.Float, 0.5f, "f32", null));
+        var controls = new ColliderEditingControls();
+        using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
+            new TestBehaviourComponentsService(), new TestEntityManagementService(), controls);
+        var theme = new FluentTheme();
+        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        Application.Current!.Styles.Add(theme);
+        Application.Current.Styles.Add(styles);
+        var view = new BehaviourComponentDrawer { DataContext = drawer };
+        var window = new Window { Width = 450, Height = 180, Content = new StackPanel { Children = { view } } };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var toggle = view.GetVisualDescendants().OfType<ToggleButton>()
+                .Single(button => AutomationProperties.GetName(button) == "Edit collider shape");
+            Assert.True(Assert.IsType<Image>(toggle.Content).IsVisible);
+            var center = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(TransformationMode.EditSphereCollider, controls.Mode);
+            Assert.True(toggle.IsChecked);
+
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(TransformationMode.Movement, controls.Mode);
+            Assert.False(toggle.IsChecked);
         }
         finally
         {

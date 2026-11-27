@@ -206,7 +206,7 @@ REI_EXTERN_API inline void ChangeTransformationMode(const i32 modeInt, const boo
         {
             auto& control = GET(e, rei::editor::TransformationControl);
             control.Mode = mode;
-            if (mode != rei::editor::EditBoxCollider) control.UseWorldSpace = worldSpace;
+            if (!rei::editor::IsColliderEditMode(mode)) control.UseWorldSpace = worldSpace;
         }
     });
 }

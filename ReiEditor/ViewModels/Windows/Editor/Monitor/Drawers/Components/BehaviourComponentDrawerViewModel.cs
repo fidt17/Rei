@@ -33,19 +33,23 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     public ObservableField<bool> Expanded { get; } = new(true);
     public ObservableCollection<BaseViewModel> Properties { get; } = new();
     public bool IsBoxCollider { get; }
+    public bool IsSphereCollider { get; }
+    public bool HasEditableColliderShape => IsBoxCollider || IsSphereCollider;
     public AssetPropertyViewModel? BoxColliderMaterial { get; private set; }
     public bool HasBoxColliderMaterial => BoxColliderMaterial != null;
-    public bool CanEditBoxCollider => IsBoxCollider && _transformationControls.CanUseBoxColliderMode;
-    public bool IsEditingBoxCollider
+    public bool CanEditColliderShape => IsBoxCollider ? _transformationControls.CanUseBoxColliderMode
+        : IsSphereCollider && _transformationControls.CanUseSphereColliderMode;
+    public bool IsEditingColliderShape
     {
-        get => IsBoxCollider && _transformationControls.Mode == TransformationMode.EditBoxCollider;
+        get => HasEditableColliderShape && _transformationControls.Mode == ColliderEditMode;
         set
         {
-            if (!CanEditBoxCollider || value == IsEditingBoxCollider) return;
-            _transformationControls.SetMode(value ? TransformationMode.EditBoxCollider : TransformationMode.Movement);
+            if (!CanEditColliderShape || value == IsEditingColliderShape) return;
+            _transformationControls.SetMode(value ? ColliderEditMode : TransformationMode.Movement);
         }
     }
 
+    private TransformationMode ColliderEditMode => IsSphereCollider ? TransformationMode.EditSphereCollider : TransformationMode.EditBoxCollider;
     private readonly GameEntity _entity;
     private readonly IBehaviourRegistry _behaviourRegistry;
     private readonly IBehaviourComponentsService _behaviourComponentsService;
@@ -114,14 +118,15 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         
         Name = behaviourInfo.ObjectName;
         IsBoxCollider = behaviourComponent.Id == behaviourRegistry.GetIdByName(EngineBehavioursConstants.BOX_COLLIDER);
-        if (IsBoxCollider) _transformationControls.StateChanged += HandleTransformationModeChanged;
+        IsSphereCollider = behaviourComponent.Id == behaviourRegistry.GetIdByName(EngineBehavioursConstants.SPHERE_COLLIDER);
+        if (HasEditableColliderShape) _transformationControls.StateChanged += HandleTransformationModeChanged;
         ContextMenu = SetupContextMenu(behaviourInfo);
         SetupProperties();
     }
 
     public override void Dispose()
     {
-        if (IsBoxCollider) _transformationControls.StateChanged -= HandleTransformationModeChanged;
+        if (HasEditableColliderShape) _transformationControls.StateChanged -= HandleTransformationModeChanged;
         base.Dispose();
         
         Properties.ClearAndDispose();
@@ -133,8 +138,8 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
 
     private void HandleTransformationModeChanged() => Dispatcher.UIThread.Post(() =>
     {
-        this.RaisePropertyChanged(nameof(CanEditBoxCollider));
-        this.RaisePropertyChanged(nameof(IsEditingBoxCollider));
+        this.RaisePropertyChanged(nameof(CanEditColliderShape));
+        this.RaisePropertyChanged(nameof(IsEditingColliderShape));
     });
 
     private async void DeleteComponent() => await _deleteComponent.DeleteAsync(_entity, BehaviourComponent);
@@ -209,7 +214,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
 
         BaseViewModel CreateProperty(SerializedProperty property, SerializableObjectInfo.SerializedPropertyData? metadata)
         {
-            if (property.Name == "_layer" && Name is ("BoxCollider" or "SphereCollider") && _dataAssets != null)
+            if (property.Name == "_layer" && HasEditableColliderShape && _dataAssets != null)
                 return new CollisionLayerPropertyViewModel(property, _dataAssets, value => CommitProperty(property, value));
 
             return PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper,

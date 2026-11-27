@@ -660,7 +660,8 @@
     <ClInclude Include="src\Modules\Editor\Actions\IEditorAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EditorActionStore.h" />
     <ClInclude Include="src\Modules\Editor\Actions\BoxColliderChangeAction.h" />
-    <ClInclude Include="src\Modules\Editor\ColliderEditing\BoxColliderEditSystem.h" />
+    <ClInclude Include="src\Modules\Editor\Actions\SphereColliderRadiusAction.h" />
+    <ClInclude Include="src\Modules\Editor\ColliderEditing\ColliderEditSystem.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EditorActionTarget.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EntityMoveAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\RectTransformChangeAction.h" />
@@ -897,7 +898,9 @@
     <ClCompile Include="src\Modules\Behaviour\Systems\UpdateBehavioursSystem.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\EditorActionStore.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\BoxColliderChangeAction.cpp" />
-    <ClCompile Include="src\Modules\Editor\ColliderEditing\BoxColliderEditSystem.cpp" />
+    <ClCompile Include="src\Modules\Editor\Actions\SphereColliderRadiusAction.cpp" />
+    <ClCompile Include="src\Modules\Editor\ColliderEditing\ColliderEditSystem.cpp" />
+    <ClCompile Include="src\Modules\Editor\ColliderEditing\ColliderEditHandles.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\EntityMoveAction.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\RectTransformChangeAction.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\EntityScaleAction.cpp" />

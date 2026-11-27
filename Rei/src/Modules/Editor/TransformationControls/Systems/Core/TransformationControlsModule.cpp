@@ -1,7 +1,7 @@
 ﻿#include "pch.h"
 #include "TransformationControlsModule.h"
 
-#include "Modules/Editor/ColliderEditing/BoxColliderEditSystem.h"
+#include "Modules/Editor/ColliderEditing/ColliderEditSystem.h"
 #include "Modules/Editor/TransformationControls/Systems/Activation/TransformationControlActivationSystem.h"
 #include "Modules/Editor/TransformationControls/Systems/Creation/CreateTransformationControlsSystem.h"
 #include "Modules/Editor/TransformationControls/Systems/Drag/HandleTransformationControlsMovementDragSystem.h"
@@ -27,6 +27,6 @@ namespace rei::editor
         world->AddSystem<HandleTransformationControlsRectTransformDragSystem>();
         world->AddSystem<UpdateTransformationControlsTransformsSystem>();
         world->AddSystem<UpdateTransformationControlsRenderersSystem>();
-        world->AddSystem<BoxColliderEditSystem>(_actions);
+        world->AddSystem<ColliderEditSystem>(_actions);
     }
 }

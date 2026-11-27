@@ -92,7 +92,7 @@
                 MinHeight="48">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                     <property:PropertiesDisplayControl Value="{Binding Properties}"
-                                                       ClipToBounds="{Binding IsBoxCollider}" />
+                                                       ClipToBounds="{Binding HasEditableColliderShape}" />
                     <ToggleButton Grid.Column="1"
                                   Classes="EditorIconButton"
                                   Width="28"
@@ -102,9 +102,9 @@
                                   Background="{StaticResource Dark_4}"
                                   BorderBrush="{StaticResource Gray_0}"
                                   BorderThickness="1"
-                                  IsVisible="{Binding IsBoxCollider}"
-                                  IsEnabled="{Binding CanEditBoxCollider}"
-                                  IsChecked="{Binding IsEditingBoxCollider, Mode=TwoWay}"
+                                  IsVisible="{Binding HasEditableColliderShape}"
+                                  IsEnabled="{Binding CanEditColliderShape}"
+                                  IsChecked="{Binding IsEditingColliderShape, Mode=TwoWay}"
                                   ToolTip.Tip="Edit collider shape in the viewport">
                         <ToggleButton.Styles>
                             <Style Selector="ToggleButton">

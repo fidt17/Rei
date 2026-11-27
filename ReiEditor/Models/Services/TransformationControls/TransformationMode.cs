@@ -6,5 +6,12 @@ public enum TransformationMode
     Scale = 1,
     Rotation = 2,
     RectTransform = 3,
-    EditBoxCollider = 4
+    EditBoxCollider = 4,
+    EditSphereCollider = 5
+}
+
+internal static class TransformationModeExtensions
+{
+    public static bool IsColliderEditMode(this TransformationMode mode) =>
+        mode is TransformationMode.EditBoxCollider or TransformationMode.EditSphereCollider;
 }

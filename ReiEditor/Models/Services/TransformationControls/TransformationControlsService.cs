@@ -22,10 +22,8 @@ public class TransformationControlsService : ITransformationControlsService, IDi
     public bool IsLocalSpace { get; private set; }
     public bool IsWorldSpace { get; private set; } = true;
     public bool CanUseRectTransformMode { get; private set; }
-    public bool CanUseBoxColliderMode => EngineRunning
-        && _engineRunner.ActiveMode == EngineRunMode.EditorMode
-        && _behaviourRegistry.GetIdByName(EngineBehavioursConstants.BOX_COLLIDER) is { } boxColliderId
-        && _singleSelectedEntity?.GetBehaviour(boxColliderId) != null;
+    public bool CanUseBoxColliderMode => CanEditCollider(EngineBehavioursConstants.BOX_COLLIDER);
+    public bool CanUseSphereColliderMode => CanEditCollider(EngineBehavioursConstants.SPHERE_COLLIDER);
     public bool EngineRunning { get; private set; } = true;
     public TransformationMode Mode { get; private set; } = TransformationMode.Movement;
 
@@ -59,14 +57,14 @@ public class TransformationControlsService : ITransformationControlsService, IDi
 
     public void SetWorldSpace()
     {
-        if (!CanUseWorldSpace || Mode == TransformationMode.EditBoxCollider) return;
+        if (!CanUseWorldSpace || Mode.IsColliderEditMode()) return;
 
         ApplySpaceMode(worldSpace: true);
     }
 
     public void SetLocalSpace()
     {
-        if (!CanUseLocalSpace || Mode == TransformationMode.EditBoxCollider) return;
+        if (!CanUseLocalSpace || Mode.IsColliderEditMode()) return;
 
         ApplySpaceMode(worldSpace: false);
     }
@@ -90,7 +88,7 @@ public class TransformationControlsService : ITransformationControlsService, IDi
         else
         {
             StopRuntimeSync();
-            if (Mode == TransformationMode.EditBoxCollider) SetTransformationModeState(TransformationMode.Movement, IsWorldSpace);
+            if (Mode.IsColliderEditMode()) SetTransformationModeState(TransformationMode.Movement, IsWorldSpace);
             else NotifyStateChanged();
         }
     }
@@ -126,7 +124,7 @@ public class TransformationControlsService : ITransformationControlsService, IDi
                                   || oldCanUseRectTransformMode != CanUseRectTransformMode;
 
         if ((!_hasRectTransformSelection && Mode == TransformationMode.RectTransform) ||
-            (targetChanged && Mode == TransformationMode.EditBoxCollider))
+            (targetChanged && Mode.IsColliderEditMode()))
         {
             ApplyTransformationMode(TransformationMode.Movement, IsWorldSpace);
             if (capabilitiesChanged) NotifyStateChanged();
@@ -150,6 +148,14 @@ public class TransformationControlsService : ITransformationControlsService, IDi
         if (capabilitiesChanged) NotifyStateChanged();
     }
 
+    private bool CanEditCollider(string colliderName) => EngineRunning
+        && _engineRunner.ActiveMode == EngineRunMode.EditorMode
+        && _behaviourRegistry.GetIdByName(colliderName) is { } colliderId
+        && _singleSelectedEntity?.GetBehaviour(colliderId) != null;
+
+    private bool CanUseColliderMode(TransformationMode mode) =>
+        mode == TransformationMode.EditSphereCollider ? CanUseSphereColliderMode : CanUseBoxColliderMode;
+
     private void ApplySpaceMode(bool worldSpace)
     {
         ApplyTransformationMode(GetSelectedMode(), worldSpace);
@@ -164,16 +170,16 @@ public class TransformationControlsService : ITransformationControlsService, IDi
     private void ApplyTransformationMode(TransformationMode mode, bool worldSpace)
     {
         if (mode == TransformationMode.RectTransform && !CanUseRectTransformMode) return;
-        if (mode == TransformationMode.EditBoxCollider && !CanUseBoxColliderMode) return;
+        if (mode.IsColliderEditMode() && !CanUseColliderMode(mode)) return;
 
         SetTransformationModeState(mode, worldSpace);
-        _engineApi.ChangeTransformationMode(mode, mode != TransformationMode.RectTransform && mode != TransformationMode.EditBoxCollider && worldSpace);
+        _engineApi.ChangeTransformationMode(mode, mode != TransformationMode.RectTransform && !mode.IsColliderEditMode() && worldSpace);
     }
 
     private bool SetTransformationModeState(TransformationMode mode, bool worldSpace)
     {
         if (mode == TransformationMode.RectTransform && !CanUseRectTransformMode) mode = TransformationMode.Movement;
-        if (mode == TransformationMode.EditBoxCollider && !CanUseBoxColliderMode) mode = TransformationMode.Movement;
+        if (mode.IsColliderEditMode() && !CanUseColliderMode(mode)) mode = TransformationMode.Movement;
 
         var isWorldSpace = mode != TransformationMode.RectTransform && worldSpace;
         var isLocalSpace = !isWorldSpace;

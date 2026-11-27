@@ -12,6 +12,7 @@ public interface ITransformationControlsService
     bool IsWorldSpace { get; }
     bool CanUseRectTransformMode { get; }
     bool CanUseBoxColliderMode { get; }
+    bool CanUseSphereColliderMode { get; }
     bool EngineRunning { get; }
     TransformationMode Mode { get; }
 

@@ -8,6 +8,12 @@ namespace rei::editor
         Scale = 1,
         Rotation = 2,
         RectTransform = 3,
-        EditBoxCollider = 4
+        EditBoxCollider = 4,
+        EditSphereCollider = 5
     };
+
+    constexpr bool IsColliderEditMode(const TransformationMode mode)
+    {
+        return mode == EditBoxCollider || mode == EditSphereCollider;
+    }
 }
