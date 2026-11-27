@@ -4,6 +4,8 @@
 #include "JoltConversions.h"
 #include "Modules/Physics/Layers/CollisionLayerConfiguration.h"
 
+#include <unordered_set>
+
 #include <Jolt/Physics/Body/Body.inl>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -19,22 +21,24 @@ namespace rei::physics::internal
         class QueryLayerFilter final : public JPH::ObjectLayerFilter
         {
         public:
-            explicit QueryLayerFilter(const std::optional<u32> mask) : _mask(mask) {}
+            explicit QueryLayerFilter(const std::optional<u32> mask, const std::optional<u8> excludedLayer = {})
+                : _mask(mask), _excludedLayer(excludedLayer) {}
 
             bool ShouldCollide(const JPH::ObjectLayer layer) const override
             {
-                if (!_mask) return layer != CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER;
+                if (!_mask) return layer != _excludedLayer;
                 return layer < CollisionLayerConfiguration::SLOT_COUNT && (*_mask & (u32{1} << layer)) != 0;
             }
 
         private:
             std::optional<u32> _mask;
+            std::optional<u8> _excludedLayer;
         };
     }
 
     std::optional<RaycastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        const QueryLayerFilter filter(layerMask);
+        const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
         const auto joltRay = ToJoltRay(ray, maxDistance);
         JPH::RayCastResult hit;
         if (!_world.GetNarrowPhaseQuery().CastRay(joltRay, hit, {}, filter)) return std::nullopt;
@@ -61,7 +65,7 @@ namespace rei::physics::internal
     std::optional<CastHit> JoltPhysicsBackend::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
         const std::optional<u32> layerMask) const
     {
-        const QueryLayerFilter filter(layerMask);
+        const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
         const JPH::SphereShape sphere(radius);
         const auto origin = ToJoltPosition(ray.Origin);
         const JPH::RShapeCast cast(&sphere, JPH::Vec3::sReplicate(1.0f), JPH::RMat44::sTranslation(origin),
@@ -83,5 +87,29 @@ namespace rei::physics::internal
             .Distance = hit.mFraction * maxDistance,
             .Normal = FromJoltVector((-hit.mPenetrationAxis).NormalizedOr(JPH::Vec3::sZero()))
         };
+    }
+
+    std::vector<BodyHandle> JoltPhysicsBackend::OverlapSphere(const math::Vector3& center, const f32 radius,
+        const std::optional<u32> layerMask) const
+    {
+        const QueryLayerFilter filter(layerMask);
+        const JPH::SphereShape sphere(radius);
+        const auto position = ToJoltPosition(center);
+        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
+        _world.GetNarrowPhaseQuery().CollideShape(&sphere, JPH::Vec3::sReplicate(1.0f),
+            JPH::RMat44::sTranslation(position), {}, position, collector, {}, filter);
+
+        std::unordered_set<u32> visited;
+        std::vector<BodyHandle> bodies;
+        bodies.reserve(collector.mHits.size());
+        for (const auto& hit : collector.mHits)
+        {
+            if (!visited.insert(hit.mBodyID2.GetIndexAndSequenceNumber()).second) continue;
+            const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), hit.mBodyID2);
+            if (!lock.SucceededAndIsInBroadPhase()) continue;
+            const auto bodyId = lock.GetBody().GetUserData();
+            if (bodyId != 0) bodies.push_back({bodyId});
+        }
+        return bodies;
     }
 }

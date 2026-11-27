@@ -91,6 +91,7 @@ namespace rei::physics::internal
 
         std::vector<ColliderEvent> DrainColliderEvents() override;
 
+        std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const override;
         std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const override;
         std::optional<RaycastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const override;
 

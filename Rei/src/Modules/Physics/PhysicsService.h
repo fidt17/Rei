@@ -17,6 +17,7 @@
 #include "Layers/CollisionLayerConfiguration.h"
 #include "PhysicsSettings.h"
 #include "PhysicsSyncContext.h"
+#include "Queries/OverlapHit.h"
 #include "Queries/RaycastHit.h"
 
 namespace rei::physics
@@ -81,7 +82,14 @@ namespace rei::physics
         REI_API std::optional<CastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance,
             std::initializer_list<std::string_view> layerNames) const;
 
+        // Returns each overlapping body once. Without a layer list, checks all layers.
+        REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius) const;
+        REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius,
+            std::initializer_list<std::string_view> layerNames) const;
+
     private:
+        std::vector<OverlapHit> OverlapSphereWithMask(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const;
+        ecs::Entity ResolveColliderEntity(BodyHandle body) const;
         std::optional<CastHit> CastWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask,
             std::optional<f32> sphereRadius = {}) const;
 

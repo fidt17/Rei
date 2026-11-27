@@ -726,6 +726,7 @@
     <ClInclude Include="src\Modules\Physics\LoadPhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
+    <ClInclude Include="src\Modules\Physics\Queries\OverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />
     <ClInclude Include="src\Modules\Render\Camera\AssignMainCameraSystem.h" />
     <ClInclude Include="src\Modules\Render\Camera\MainCameraTag.h" />
@@ -927,7 +928,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltBodies.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltColliderEvents.cpp" />
-    <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltCastQueries.cpp" />
+    <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltQueries.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltMotion.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltShapes.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />

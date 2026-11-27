@@ -1273,6 +1273,41 @@ TEST_CASE("SphereCast filters Ignore Raycast and reports initial overlaps at zer
     CHECK(hit->Normal.y == Catch::Approx(1.0f));
 }
 
+TEST_CASE("OverlapSphere finds nearby bodies and filters them by layer name", "[native][physics-service][physics-overlap]")
+{
+    PhysicsService physics;
+    REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Nearby"}],"disabled":[[0,8]]})"));
+    const auto nearDefault = physics.AddBox({.Position = {-0.5f, 0, 0}}, {0.2f, 0.2f, 0.2f}, BodyMotion::Static);
+    const auto nearCustom = physics.AddBody({.Position = {1.15f, 0, 0}}, SphereShape{0.25f, {}}, BodyMotion::Static, {}, 8);
+    const auto nearTrigger = physics.AddBody({.Position = {0, 0, 0.5f}}, BoxShape{{0.2f, 0.2f, 0.2f}, {}},
+        BodyMotion::Static, {}, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER, {}, true);
+    const auto outsideSphere = physics.AddBox({.Position = {1.05f, 1.05f, 0}}, {0.1f, 0.1f, 0.1f}, BodyMotion::Static);
+    REQUIRE(nearDefault != BodyHandle{});
+    REQUIRE(nearCustom != BodyHandle{});
+    REQUIRE(nearTrigger != BodyHandle{});
+    REQUIRE(outsideSphere != BodyHandle{});
+
+    const auto all = physics.OverlapSphere({}, 1);
+    REQUIRE(all.size() == 3);
+    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == nearDefault; }));
+    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == nearCustom; }));
+    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == nearTrigger; }));
+    CHECK(std::ranges::all_of(all, [](const OverlapHit& hit) { return hit.Entity == ecs::NULL_ENTITY; }));
+
+    const auto filtered = physics.OverlapSphere({}, 1, {"Nearby", "Nearby", "Unknown"});
+    REQUIRE(filtered.size() == 1);
+    CHECK(filtered.front().Body == nearCustom);
+    CHECK(physics.OverlapSphere({}, 1, {}).empty());
+    CHECK(physics.OverlapSphere({}, 1, {"Unknown"}).empty());
+    CHECK(physics.OverlapSphere({}, 0).empty());
+    CHECK(physics.OverlapSphere({}, -1).empty());
+    CHECK(physics.OverlapSphere({}, std::numeric_limits<f32>::infinity()).empty());
+    CHECK(physics.OverlapSphere({std::numeric_limits<f32>::quiet_NaN(), 0, 0}, 1).empty());
+
+    REQUIRE(physics.RemoveBody(nearCustom));
+    CHECK(physics.OverlapSphere({}, 1, {"Nearby"}).empty());
+}
+
 TEST_CASE("Physics raycast rejects invalid origins directions and distances", "[native][physics-service]")
 {
     PhysicsService physics;

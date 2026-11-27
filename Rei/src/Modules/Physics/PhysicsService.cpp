@@ -86,7 +86,7 @@ namespace rei::physics
         const std::optional<u32> layerMask, const std::optional<f32> sphereRadius) const
     {
         if (layerMask == 0) return std::nullopt;
-        if (sphereRadius && (!std::isnormal(*sphereRadius) || *sphereRadius <= 0.0f)) return std::nullopt;
+        if (sphereRadius && !IsValidQueryRadius(*sphereRadius)) return std::nullopt;
         if (!std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
         if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
 
@@ -105,8 +105,37 @@ namespace rei::physics
             : _backend->Raycast(unitRay, maxDistance, layerMask);
         if (!hit) return std::nullopt;
 
-        const auto owner = _syncContext.GetColliderOwner(hit->Body);
-        if (!owner.Removed) hit->Entity = owner.Entity;
+        hit->Entity = ResolveColliderEntity(hit->Body);
         return hit;
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, const f32 radius) const
+    {
+        return OverlapSphereWithMask(center, radius, std::nullopt);
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, const f32 radius,
+        const std::initializer_list<std::string_view> layerNames) const
+    {
+        return OverlapSphereWithMask(center, radius, _collisionLayers.BuildMask(layerNames));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapSphereWithMask(const math::Vector3& center, const f32 radius,
+        const std::optional<u32> layerMask) const
+    {
+        if (layerMask == 0 || !IsValidQueryRadius(radius) || !IsFinite(center)) return {};
+
+        const auto bodies = _backend->OverlapSphere(center, radius, layerMask);
+        std::vector<OverlapHit> hits;
+        hits.reserve(bodies.size());
+        for (const auto body : bodies)
+            hits.push_back({body, ResolveColliderEntity(body)});
+        return hits;
+    }
+
+    ecs::Entity PhysicsService::ResolveColliderEntity(const BodyHandle body) const
+    {
+        const auto owner = _syncContext.GetColliderOwner(body);
+        return owner.Removed ? ecs::NULL_ENTITY : owner.Entity;
     }
 }
