@@ -50,6 +50,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
         public bool CanUseRectTransformMode => false;
         public bool CanUseBoxColliderMode => true;
         public bool CanUseSphereColliderMode => true;
+        public bool CanUseCapsuleColliderMode => true;
         public bool EngineRunning => true;
         public TransformationMode Mode { get; private set; }
         public void SetWorldSpace() { }
@@ -291,15 +292,18 @@ public sealed class BehaviourComponentDrawerViewModelTests
         }
     }
 
-    [AvaloniaFact]
-    public void SphereColliderEditIconTogglesSphereMode()
+    [AvaloniaTheory]
+    [InlineData(EngineBehavioursConstants.SPHERE_COLLIDER, TransformationMode.EditSphereCollider)]
+    [InlineData(EngineBehavioursConstants.CAPSULE_COLLIDER, TransformationMode.EditCapsuleCollider)]
+    public void RoundedColliderEditIconTogglesShapeMode(string colliderName, TransformationMode mode)
     {
-        const int SPHERE_ID = 45;
+        const int COLLIDER_ID = 45;
         const string SOURCE = "SERIALIZE f32 _radius = 0.5f;";
         var parser = new SourceFilesUtility(null!, null!, null!);
-        var info = new BehaviourAssetInfo("rei::physics", EngineBehavioursConstants.SPHERE_COLLIDER, SPHERE_ID,
-            new ObjectFile<string>(SOURCE, "C:/SphereCollider.h"), parser.GetSerializedProperties(SOURCE), [], "SphereCollider.h");
-        var component = new BehaviourComponent(SPHERE_ID);
+        var file = colliderName + ".h";
+        var info = new BehaviourAssetInfo("rei::physics", colliderName, COLLIDER_ID,
+            new ObjectFile<string>(SOURCE, "C:/" + file), parser.GetSerializedProperties(SOURCE), [], file);
+        var component = new BehaviourComponent(COLLIDER_ID);
         component.AddProperty(new SerializedProperty("_radius", SerializedTypeEnum.Float, 0.5f, "f32", null));
         var controls = new ColliderEditingControls();
         using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
@@ -321,7 +325,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(TransformationMode.EditSphereCollider, controls.Mode);
+            Assert.Equal(mode, controls.Mode);
             Assert.True(toggle.IsChecked);
 
             window.MouseDown(center, MouseButton.Left);

@@ -13,6 +13,7 @@ public interface ITransformationControlsService
     bool CanUseRectTransformMode { get; }
     bool CanUseBoxColliderMode { get; }
     bool CanUseSphereColliderMode { get; }
+    bool CanUseCapsuleColliderMode { get; }
     bool EngineRunning { get; }
     TransformationMode Mode { get; }
 

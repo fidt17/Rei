@@ -120,6 +120,7 @@ namespace rei::physics::internal
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const BoxShape& shape);
 
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const SphereShape& shape);
+        static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const CapsuleShape& shape);
 
         const u32 _objectLayerCount;
         JPH::BroadPhaseLayerInterfaceTable _broadPhaseLayers;

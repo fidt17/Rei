@@ -28,5 +28,18 @@ namespace rei::physics
         }
     };
 
-    using BodyShape = std::variant<BoxShape, SphereShape>;
+    struct CapsuleShape
+    {
+        f32 Radius;
+        f32 CylinderHalfHeight;
+        math::Vector3 Center;
+
+        bool operator==(const CapsuleShape& other) const
+        {
+            return Radius == other.Radius && CylinderHalfHeight == other.CylinderHalfHeight &&
+                glm::vec3(Center) == glm::vec3(other.Center);
+        }
+    };
+
+    using BodyShape = std::variant<BoxShape, SphereShape, CapsuleShape>;
 }

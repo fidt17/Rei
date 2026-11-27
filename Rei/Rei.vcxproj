@@ -571,6 +571,7 @@
     <ClInclude Include="resources\rei_behaviours\render\light\PointLight.h" />
     <ClInclude Include="resources\rei_behaviours\physics\BoxCollider.h" />
     <ClInclude Include="resources\rei_behaviours\physics\SphereCollider.h" />
+    <ClInclude Include="resources\rei_behaviours\physics\CapsuleCollider.h" />
     <ClInclude Include="resources\rei_behaviours\physics\Collider.h" />
     <ClInclude Include="resources\rei_behaviours\physics\PhysicsBody.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSyncContext.h" />
@@ -661,6 +662,7 @@
     <ClInclude Include="src\Modules\Editor\Actions\EditorActionStore.h" />
     <ClInclude Include="src\Modules\Editor\Actions\BoxColliderChangeAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\SphereColliderRadiusAction.h" />
+    <ClInclude Include="src\Modules\Editor\Actions\CapsuleColliderBoundsAction.h" />
     <ClInclude Include="src\Modules\Editor\ColliderEditing\ColliderEditSystem.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EditorActionTarget.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EntityMoveAction.h" />
@@ -899,6 +901,7 @@
     <ClCompile Include="src\Modules\Editor\Actions\EditorActionStore.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\BoxColliderChangeAction.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\SphereColliderRadiusAction.cpp" />
+    <ClCompile Include="src\Modules\Editor\Actions\CapsuleColliderBoundsAction.cpp" />
     <ClCompile Include="src\Modules\Editor\ColliderEditing\ColliderEditSystem.cpp" />
     <ClCompile Include="src\Modules\Editor\ColliderEditing\ColliderEditHandles.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\EntityMoveAction.cpp" />
@@ -942,6 +945,8 @@
     <ClCompile Include="resources\rei_behaviours\physics\BoxCollider.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\Collider.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\SphereCollider.cpp" />
+    <ClCompile Include="resources\rei_behaviours\physics\CapsuleColliderGizmos.cpp" />
+    <ClCompile Include="resources\rei_behaviours\physics\CapsuleCollider.cpp" />
     <ClCompile Include="resources\rei_behaviours\physics\PhysicsBody.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\ApplyPhysicsTransformsSystem.cpp" />
     <ClCompile Include="src\Modules\Physics\Systems\DispatchColliderEventsSystem.cpp" />

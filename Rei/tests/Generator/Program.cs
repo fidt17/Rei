@@ -135,6 +135,13 @@ AddEngineBehaviour("rei::physics", "SphereCollider", 7314, "physics/SphereCollid
     ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>"),
     ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool"), ["_layer"] = Scalar(SerializedTypeEnum.Integer, "i32")
 }, ["Transform"]);
+AddEngineBehaviour("rei::physics", "CapsuleCollider", 7315, "physics/CapsuleCollider.h", new()
+{
+    ["_radius"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_height"] = Scalar(SerializedTypeEnum.Float, "f32"),
+    ["_center"] = Custom("rei::math::Vector3"),
+    ["_material"] = Custom("rei::assets::AssetRef<rei::physics::PhysicsMaterial>"),
+    ["_isTrigger"] = Scalar(SerializedTypeEnum.Boolean, "bool"), ["_layer"] = Scalar(SerializedTypeEnum.Integer, "i32")
+}, ["Transform"]);
 var generator = new BehaviourRegistrySourceGenerator(new OutputResources(output), new FixtureRegistry(objects));
 await generator.GenerateBehaviourRegistrySourceFile(behaviours, objects, [
     new DataAssetTypeInfo(7201, objects.Single(x => x.ObjectName == "ProbeDataAsset")),

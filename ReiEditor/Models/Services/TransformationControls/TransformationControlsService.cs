@@ -24,6 +24,7 @@ public class TransformationControlsService : ITransformationControlsService, IDi
     public bool CanUseRectTransformMode { get; private set; }
     public bool CanUseBoxColliderMode => CanEditCollider(EngineBehavioursConstants.BOX_COLLIDER);
     public bool CanUseSphereColliderMode => CanEditCollider(EngineBehavioursConstants.SPHERE_COLLIDER);
+    public bool CanUseCapsuleColliderMode => CanEditCollider(EngineBehavioursConstants.CAPSULE_COLLIDER);
     public bool EngineRunning { get; private set; } = true;
     public TransformationMode Mode { get; private set; } = TransformationMode.Movement;
 
@@ -153,8 +154,13 @@ public class TransformationControlsService : ITransformationControlsService, IDi
         && _behaviourRegistry.GetIdByName(colliderName) is { } colliderId
         && _singleSelectedEntity?.GetBehaviour(colliderId) != null;
 
-    private bool CanUseColliderMode(TransformationMode mode) =>
-        mode == TransformationMode.EditSphereCollider ? CanUseSphereColliderMode : CanUseBoxColliderMode;
+    private bool CanUseColliderMode(TransformationMode mode) => mode switch
+    {
+        TransformationMode.EditBoxCollider => CanUseBoxColliderMode,
+        TransformationMode.EditSphereCollider => CanUseSphereColliderMode,
+        TransformationMode.EditCapsuleCollider => CanUseCapsuleColliderMode,
+        _ => false
+    };
 
     private void ApplySpaceMode(bool worldSpace)
     {

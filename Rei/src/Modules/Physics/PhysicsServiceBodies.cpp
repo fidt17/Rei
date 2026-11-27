@@ -25,8 +25,12 @@ namespace rei::physics
         {
             if (const auto* box = std::get_if<BoxShape>(&shape))
                 return IsValidHalfExtents(box->HalfExtents) && IsFinite(box->Center);
-            const auto& sphere = std::get<SphereShape>(shape);
-            return std::isfinite(sphere.Radius) && sphere.Radius > 0 && IsFinite(sphere.Center);
+            if (const auto* sphere = std::get_if<SphereShape>(&shape))
+                return std::isfinite(sphere->Radius) && sphere->Radius > 0 && IsFinite(sphere->Center);
+            const auto& capsule = std::get<CapsuleShape>(shape);
+            return std::isfinite(capsule.Radius) && capsule.Radius > 0 &&
+                std::isfinite(capsule.CylinderHalfHeight) && capsule.CylinderHalfHeight >= 0 &&
+                std::isfinite(capsule.Radius + capsule.CylinderHalfHeight) && IsFinite(capsule.Center);
         }
 
         bool IsValidMaterial(const PhysicsMaterialProperties& material)

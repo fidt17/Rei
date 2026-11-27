@@ -5,6 +5,7 @@ public static class EngineBehavioursConstants
     public const string TRANSFORM = "Transform";
     public const string BOX_COLLIDER = "BoxCollider";
     public const string SPHERE_COLLIDER = "SphereCollider";
+    public const string CAPSULE_COLLIDER = "CapsuleCollider";
     public const string BOX_COLLIDER_MATERIAL = "_material";
     public const string RECT_TRANSFORM = "RectTransform";
     public const string TRANSFORM_POSITION = "_position";

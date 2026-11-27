@@ -5,6 +5,7 @@
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 
@@ -75,5 +76,11 @@ namespace rei::physics::internal
     JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCenteredShape(const SphereShape& shape)
     {
         return JPH::SphereShapeSettings(shape.Radius).Create();
+    }
+
+    JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCenteredShape(const CapsuleShape& shape)
+    {
+        if (shape.CylinderHalfHeight == 0) return JPH::SphereShapeSettings(shape.Radius).Create();
+        return JPH::CapsuleShapeSettings(shape.CylinderHalfHeight, shape.Radius).Create();
     }
 }

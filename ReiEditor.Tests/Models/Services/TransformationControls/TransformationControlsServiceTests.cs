@@ -151,6 +151,7 @@ public sealed class TransformationControlsServiceTests
     [Theory]
     [InlineData(TransformationMode.EditBoxCollider, EngineBehavioursConstants.BOX_COLLIDER)]
     [InlineData(TransformationMode.EditSphereCollider, EngineBehavioursConstants.SPHERE_COLLIDER)]
+    [InlineData(TransformationMode.EditCapsuleCollider, EngineBehavioursConstants.CAPSULE_COLLIDER)]
     public void ColliderShapeModeRequiresOneMatchingColliderInEditorAndExitsWhenTargetChanges(TransformationMode mode, string colliderName)
     {
         const int COLLIDER_ID = 43;
@@ -185,7 +186,13 @@ public sealed class TransformationControlsServiceTests
         context.Runner.Active.Value = true;
         Assert.False(CanEdit());
 
-        bool CanEdit() => mode == TransformationMode.EditSphereCollider ? service.CanUseSphereColliderMode : service.CanUseBoxColliderMode;
+        bool CanEdit() => mode switch
+        {
+            TransformationMode.EditBoxCollider => service.CanUseBoxColliderMode,
+            TransformationMode.EditSphereCollider => service.CanUseSphereColliderMode,
+            TransformationMode.EditCapsuleCollider => service.CanUseCapsuleColliderMode,
+            _ => false
+        };
     }
 
     private static (TransformationControlsService Service, SelectionService Selection, TestApi Api, TestEngineRunner Runner) CreateContext(int? rectTransformId = null, (string Name, int Id)? collider = null)

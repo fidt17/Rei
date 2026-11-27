@@ -34,11 +34,17 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     public ObservableCollection<BaseViewModel> Properties { get; } = new();
     public bool IsBoxCollider { get; }
     public bool IsSphereCollider { get; }
-    public bool HasEditableColliderShape => IsBoxCollider || IsSphereCollider;
+    public bool IsCapsuleCollider { get; }
+    public bool HasEditableColliderShape => IsBoxCollider || IsSphereCollider || IsCapsuleCollider;
     public AssetPropertyViewModel? BoxColliderMaterial { get; private set; }
     public bool HasBoxColliderMaterial => BoxColliderMaterial != null;
-    public bool CanEditColliderShape => IsBoxCollider ? _transformationControls.CanUseBoxColliderMode
-        : IsSphereCollider && _transformationControls.CanUseSphereColliderMode;
+    public bool CanEditColliderShape => ColliderEditMode switch
+    {
+        TransformationMode.EditBoxCollider => _transformationControls.CanUseBoxColliderMode,
+        TransformationMode.EditSphereCollider => _transformationControls.CanUseSphereColliderMode,
+        TransformationMode.EditCapsuleCollider => _transformationControls.CanUseCapsuleColliderMode,
+        _ => false
+    };
     public bool IsEditingColliderShape
     {
         get => HasEditableColliderShape && _transformationControls.Mode == ColliderEditMode;
@@ -49,7 +55,9 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         }
     }
 
-    private TransformationMode ColliderEditMode => IsSphereCollider ? TransformationMode.EditSphereCollider : TransformationMode.EditBoxCollider;
+    private TransformationMode ColliderEditMode => IsCapsuleCollider ? TransformationMode.EditCapsuleCollider
+        : IsSphereCollider ? TransformationMode.EditSphereCollider
+        : IsBoxCollider ? TransformationMode.EditBoxCollider : TransformationMode.Movement;
     private readonly GameEntity _entity;
     private readonly IBehaviourRegistry _behaviourRegistry;
     private readonly IBehaviourComponentsService _behaviourComponentsService;
@@ -119,6 +127,7 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         Name = behaviourInfo.ObjectName;
         IsBoxCollider = behaviourComponent.Id == behaviourRegistry.GetIdByName(EngineBehavioursConstants.BOX_COLLIDER);
         IsSphereCollider = behaviourComponent.Id == behaviourRegistry.GetIdByName(EngineBehavioursConstants.SPHERE_COLLIDER);
+        IsCapsuleCollider = behaviourComponent.Id == behaviourRegistry.GetIdByName(EngineBehavioursConstants.CAPSULE_COLLIDER);
         if (HasEditableColliderShape) _transformationControls.StateChanged += HandleTransformationModeChanged;
         ContextMenu = SetupContextMenu(behaviourInfo);
         SetupProperties();

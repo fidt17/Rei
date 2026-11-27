@@ -25,6 +25,19 @@ namespace rei::editor
 
     ColliderEditSystem::Geometry ColliderEditSystem::ReadGeometry() const
     {
+        if (_mode == EditCapsuleCollider)
+        {
+            const auto& capsule = GET(_target, physics::CapsuleCollider);
+            const auto& transform = capsule.GetTransform();
+            const auto rotation = transform.GetWorldRotation();
+            const auto scale = transform.GetWorldScale();
+            const auto shape = std::get<physics::CapsuleShape>(capsule.GetBodyShape(scale));
+            const auto radialScale = shape.Radius / capsule.GetRadius();
+            return {transform.GetWorldPosition() + shape.Center.Rotate(rotation),
+                glm::vec3(shape.Radius, shape.CylinderHalfHeight + shape.Radius, shape.Radius),
+                glm::vec3(radialScale, std::abs(scale.y), radialScale), rotation};
+        }
+
         if (_mode == EditSphereCollider)
         {
             const auto& sphere = GET(_target, physics::SphereCollider);
@@ -56,8 +69,8 @@ namespace rei::editor
         if (width <= 0 || height <= 0) return;
         const auto view = camera.GetViewMatrix();
         const auto projection = camera.GetProjectionMatrix();
-        const bool isSphere = _mode == EditSphereCollider;
-        const auto screenCenter = isSphere ? camera.WorldToScreenPosition(geometry.Center) : math::Vector3{};
+        const bool hideCenteredHandles = _mode != EditBoxCollider;
+        const auto screenCenter = hideCenteredHandles ? camera.WorldToScreenPosition(geometry.Center) : math::Vector3{};
 
         struct Handle
         {
@@ -71,6 +84,7 @@ namespace rei::editor
         for (i32 face = 0; face < static_cast<i32>(handles.size()); ++face)
         {
             const auto axis = face / 2;
+            if (geometry.Scale[axis] <= 0) continue;
             glm::vec3 localDirection(0);
             localDirection[axis] = FaceSign(face);
             const auto direction = geometry.Rotation * localDirection;
@@ -80,7 +94,7 @@ namespace rei::editor
             if (!(clip.w > 0 && std::abs(clip.z) <= clip.w)) continue;
 
             const auto screen = camera.WorldToScreenPosition(position);
-            if (isSphere && std::hypot(screen.x - screenCenter.x, screen.y - screenCenter.y) < HANDLE_SIZE_PX) continue;
+            if (hideCenteredHandles && std::hypot(screen.x - screenCenter.x, screen.y - screenCenter.y) < HANDLE_SIZE_PX) continue;
 
             handles[face] = {position, direction, camera.CalculateConstantScale(position, 10.0f * HANDLE_SIZE_PX / static_cast<f32>(height))};
             const auto dx = std::abs(x - screen.x);

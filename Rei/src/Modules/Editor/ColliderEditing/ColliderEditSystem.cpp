@@ -23,6 +23,7 @@ namespace rei::editor
     bool ColliderEditSystem::HasCollider(const ecs::Entity entity, const TransformationMode mode) const
     {
         if (IS_DEAD(entity)) return false;
+        if (mode == EditCapsuleCollider) return HAS(entity, physics::CapsuleCollider);
         return mode == EditSphereCollider ? HAS(entity, physics::SphereCollider) : HAS(entity, physics::BoxCollider);
     }
 
@@ -86,6 +87,11 @@ namespace rei::editor
     ColliderEditSystem::Bounds ColliderEditSystem::ReadBounds() const
     {
         if (_mode == EditSphereCollider) return GET(_target, physics::SphereCollider).GetRadius();
+        if (_mode == EditCapsuleCollider)
+        {
+            const auto& capsule = GET(_target, physics::CapsuleCollider);
+            return CapsuleColliderBoundsAction::Bounds{capsule.GetRadius(), capsule.GetHeight()};
+        }
         const auto& box = GET(_target, physics::BoxCollider);
         return BoxColliderChangeAction::Bounds{box.GetCenter(), box.GetSize()};
     }
@@ -95,7 +101,13 @@ namespace rei::editor
         if (!_drag) return;
         if (HasCollider(_target, _mode))
         {
-            if (_mode == EditSphereCollider)
+            if (_mode == EditCapsuleCollider)
+            {
+                auto& capsule = GET(_target, physics::CapsuleCollider);
+                const auto& before = std::get<CapsuleColliderBoundsAction::Bounds>(_drag->Before);
+                capsule.SetBounds(capsule.GetCenter(), before.Radius, before.Height);
+            }
+            else if (_mode == EditSphereCollider)
             {
                 auto& sphere = GET(_target, physics::SphereCollider);
                 sphere.SetBounds(sphere.GetCenter(), std::get<f32>(_drag->Before));
@@ -111,7 +123,14 @@ namespace rei::editor
 
     void ColliderEditSystem::CommitDrag()
     {
-        if (_mode == EditSphereCollider)
+        if (_mode == EditCapsuleCollider)
+        {
+            const auto before = std::get<CapsuleColliderBoundsAction::Bounds>(_drag->Before);
+            const auto after = std::get<CapsuleColliderBoundsAction::Bounds>(ReadBounds());
+            if (before != after)
+                _actions->RecordApplied(std::make_unique<CapsuleColliderBoundsAction>(GET_REF(_target, physics::CapsuleCollider), before, after));
+        }
+        else if (_mode == EditSphereCollider)
         {
             const auto before = std::get<f32>(_drag->Before);
             const auto after = GET(_target, physics::SphereCollider).GetRadius();
@@ -137,6 +156,17 @@ namespace rei::editor
 
         const auto delta = math::Vector3::Dot(point - drag.StartPoint, drag.Direction) / drag.WorldScale;
         if (!std::isfinite(delta)) return;
+        if (_mode == EditCapsuleCollider)
+        {
+            constexpr f32 MIN_RADIUS = 0.005f;
+            auto& capsule = GET(_target, physics::CapsuleCollider);
+            auto bounds = std::get<CapsuleColliderBoundsAction::Bounds>(drag.Before);
+            if (drag.Face / 2 == 1) bounds.Height = (std::max)(bounds.Radius * 2, bounds.Height + delta * 2);
+            else bounds.Radius = std::clamp(bounds.Radius + delta, (std::min)(MIN_RADIUS, bounds.Radius), bounds.Height * 0.5f);
+
+            capsule.SetBounds(capsule.GetCenter(), bounds.Radius, bounds.Height);
+            return;
+        }
         if (_mode == EditSphereCollider)
         {
             constexpr f32 MIN_RADIUS = 0.005f;

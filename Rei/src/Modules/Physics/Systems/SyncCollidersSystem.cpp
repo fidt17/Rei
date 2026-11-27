@@ -12,6 +12,7 @@
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Physics/PhysicsService.h"
 #include "rei_behaviours/physics/BoxCollider.h"
+#include "rei_behaviours/physics/CapsuleCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/physics/SphereCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -37,13 +38,14 @@ namespace rei::physics
     SyncCollidersSystem::SyncCollidersSystem(const std::shared_ptr<ecs::World>& world) :
         System(world),
         _boxes(FILTER(Transform, BoxCollider, ActiveTag)),
-        _spheres(FILTER(Transform, SphereCollider, ActiveTag))
+        _spheres(FILTER(Transform, SphereCollider, ActiveTag)),
+        _capsules(FILTER(Transform, CapsuleCollider, ActiveTag))
     {
     }
 
     void SyncCollidersSystem::OnUpdate()
     {
-        if (_boxes->Entities().empty() && _spheres->Entities().empty() && _bodies.empty()) return;
+        if (_boxes->Entities().empty() && _spheres->Entities().empty() && _capsules->Entities().empty() && _bodies.empty()) return;
 
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_COLLIDERS.Id);
         auto& physics = GetPhysics();
@@ -52,7 +54,7 @@ namespace rei::physics
         {
             const auto entity = entry.first;
             if (IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, ActiveTag) &&
-                (HAS(entity, BoxCollider) || HAS(entity, SphereCollider))) return false;
+                (HAS(entity, BoxCollider) || HAS(entity, SphereCollider) || HAS(entity, CapsuleCollider))) return false;
             const auto& body = entry.second;
             dynamicBodiesChanged |= body.GetDynamicHandle() != BodyHandle{};
             if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle);
@@ -68,16 +70,23 @@ namespace rei::physics
             const auto handle = body.GetDynamicHandle();
             dynamicBodiesChanged |= previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
         };
-        // A PhysicsBody has one shape. Preserve the box when both components are enabled.
+        // One shape per entity. Keep box, sphere, capsule priority when several are enabled.
         for (const auto entity : _boxes->Entities())
         {
             const auto& box = GET(entity, BoxCollider);
-            if (box.IsEnabled() || !HAS(entity, SphereCollider)) sync(entity, box);
+            if (box.IsEnabled() || (!HAS(entity, SphereCollider) && !HAS(entity, CapsuleCollider))) sync(entity, box);
         }
         for (const auto entity : _spheres->Entities())
         {
             if (HAS(entity, BoxCollider) && GET(entity, BoxCollider).IsEnabled()) continue;
-            sync(entity, GET(entity, SphereCollider));
+            const auto& sphere = GET(entity, SphereCollider);
+            if (sphere.IsEnabled() || !HAS(entity, CapsuleCollider)) sync(entity, sphere);
+        }
+        for (const auto entity : _capsules->Entities())
+        {
+            if ((HAS(entity, BoxCollider) && GET(entity, BoxCollider).IsEnabled()) ||
+                (HAS(entity, SphereCollider) && GET(entity, SphereCollider).IsEnabled())) continue;
+            sync(entity, GET(entity, CapsuleCollider));
         }
         if (dynamicBodiesChanged) RefreshDynamicBodies();
         if (!GetEngine().IsPlaymode()) physics.GetSyncContext().ClearRetiredColliders();

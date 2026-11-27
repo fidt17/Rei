@@ -8,6 +8,7 @@
 #include "Ecs/System.h"
 #include "glm/gtc/quaternion.hpp"
 #include "Modules/Editor/Actions/BoxColliderChangeAction.h"
+#include "Modules/Editor/Actions/CapsuleColliderBoundsAction.h"
 #include "Modules/Editor/TransformationControls/TransformationMode.h"
 
 namespace rei::render { class Camera; }
@@ -18,7 +19,7 @@ namespace rei::editor
 
     class ColliderEditSystem final : public ecs::System
     {
-        using Bounds = std::variant<BoxColliderChangeAction::Bounds, f32>;
+        using Bounds = std::variant<BoxColliderChangeAction::Bounds, f32, CapsuleColliderBoundsAction::Bounds>;
 
         struct Drag
         {

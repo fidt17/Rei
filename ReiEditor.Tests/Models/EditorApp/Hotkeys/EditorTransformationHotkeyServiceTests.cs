@@ -46,6 +46,7 @@ public sealed class EditorTransformationHotkeyServiceTests
         public bool CanUseRectTransformMode => true;
         public bool CanUseBoxColliderMode => false;
         public bool CanUseSphereColliderMode => false;
+        public bool CanUseCapsuleColliderMode => false;
         public bool EngineRunning => true;
         public TransformationMode Mode => Modes.LastOrDefault();
         public void SetWorldSpace() => throw new NotSupportedException();

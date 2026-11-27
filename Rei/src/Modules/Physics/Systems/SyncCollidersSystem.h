@@ -43,6 +43,7 @@ namespace rei::physics
 
         std::shared_ptr<ecs::Filter> _boxes;
         std::shared_ptr<ecs::Filter> _spheres;
+        std::shared_ptr<ecs::Filter> _capsules;
         std::unordered_map<ecs::Entity, Body> _bodies;
     };
 }
