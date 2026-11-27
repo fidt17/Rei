@@ -80,6 +80,7 @@ namespace rei::physics
             sync(entity, GET(entity, SphereCollider));
         }
         if (dynamicBodiesChanged) RefreshDynamicBodies();
+        if (!GetEngine().IsPlaymode()) physics.GetSyncContext().ClearRetiredColliders();
     }
 
     void SyncCollidersSystem::RefreshDynamicBodies()
@@ -167,7 +168,7 @@ namespace rei::physics
         RemoveBody(physics, body);
         body.Handle = physics.AddBody(pose, shape, motion, material, layer, mass, isTrigger);
         body.ColliderId = collider.GetBehaviourId();
-        if (body.Handle != BodyHandle{} && GetEngine().IsPlaymode())
+        if (body.Handle != BodyHandle{})
             physics.GetSyncContext().RegisterCollider(body.Handle, entity, body.ColliderId);
         body.IsTrigger = isTrigger;
         body.Layer = layer;

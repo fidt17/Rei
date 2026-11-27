@@ -86,6 +86,11 @@ namespace rei::physics
             static_cast<f32>(direction.y / length),
             static_cast<f32>(direction.z / length)
         };
-        return _backend->Raycast({ray.Origin, unitDirection}, maxDistance, layerMask);
+        auto hit = _backend->Raycast({ray.Origin, unitDirection}, maxDistance, layerMask);
+        if (!hit) return std::nullopt;
+
+        const auto owner = _syncContext.GetColliderOwner(hit->Body);
+        if (!owner.Removed) hit->Entity = owner.Entity;
+        return hit;
     }
 }

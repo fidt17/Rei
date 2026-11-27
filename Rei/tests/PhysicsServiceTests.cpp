@@ -179,9 +179,22 @@ TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor
 
         fixture.OnEngineThread([]
         {
+            const auto entity = GetEntityManager().GetBySceneId(8);
+            REQUIRE(entity != ecs::NULL_ENTITY);
             const auto hit = GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(4.0f));
+            CHECK(hit->Entity == entity);
+            const auto namedHit = GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f, {"Default"});
+            REQUIRE(namedHit.has_value());
+            CHECK(namedHit->Entity == entity);
+            ECS_WORLD(GetInternalWorld());
+            DESTROY_ENTITY(entity);
+        });
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([]
+        {
+            CHECK_FALSE(GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f).has_value());
         });
         fixture.Stop();
     }, 35000, 1536);
@@ -1136,6 +1149,7 @@ TEST_CASE("Physics raycast returns the nearest hit within range for a non-unit d
     const auto hit = physics.Raycast(ray, 10.0f);
     REQUIRE(hit.has_value());
     CHECK(hit->Body == nearBody);
+    CHECK(hit->Entity == ecs::NULL_ENTITY);
     CHECK(hit->Distance == Catch::Approx(2.5f));
     CHECK(hit->Position.x == Catch::Approx(-0.5f));
     CHECK(hit->Position.y == Catch::Approx(0.0f));
