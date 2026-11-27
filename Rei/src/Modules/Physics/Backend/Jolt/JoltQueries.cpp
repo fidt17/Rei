@@ -104,12 +104,23 @@ namespace rei::physics::internal
     std::vector<BodyHandle> JoltPhysicsBackend::OverlapSphere(const math::Vector3& center, const f32 radius,
         const std::optional<u32> layerMask) const
     {
+        return OverlapShape(center, JPH::SphereShape(radius), {1, 0, 0, 0}, layerMask);
+    }
+
+    std::vector<BodyHandle> JoltPhysicsBackend::OverlapCapsule(const math::Vector3& center, const f32 radius,
+        const f32 cylinderHalfHeight, const glm::quat& rotation, const std::optional<u32> layerMask) const
+    {
+        return OverlapShape(center, JPH::CapsuleShape(cylinderHalfHeight, radius), rotation, layerMask);
+    }
+
+    std::vector<BodyHandle> JoltPhysicsBackend::OverlapShape(const math::Vector3& center, const JPH::Shape& shape,
+        const glm::quat& rotation, const std::optional<u32> layerMask) const
+    {
         const QueryLayerFilter filter(layerMask);
-        const JPH::SphereShape sphere(radius);
         const auto position = ToJoltPosition(center);
+        const auto transform = JPH::RMat44::sRotationTranslation(ToJoltRotation(rotation), position);
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
-        _world.GetNarrowPhaseQuery().CollideShape(&sphere, JPH::Vec3::sReplicate(1.0f),
-            JPH::RMat44::sTranslation(position), {}, position, collector, {}, filter);
+        _world.GetNarrowPhaseQuery().CollideShape(&shape, JPH::Vec3::sReplicate(1.0f), transform, {}, position, collector, {}, filter);
 
         std::unordered_set<u32> visited;
         std::vector<BodyHandle> bodies;

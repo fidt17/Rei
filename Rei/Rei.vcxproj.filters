@@ -67,7 +67,7 @@
     <ClCompile Include="tests\JoltSmokeTests.cpp" />
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp" />
     <ClCompile Include="tests\PhysicsServiceTests.cpp" />
-    <ClCompile Include="tests\PhysicsCapsuleCastTests.cpp" />
+    <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />
     <ClCompile Include="tests\EngineInputLifecycleTests.cpp" />
@@ -922,6 +922,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltShapes.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
+    <ClCompile Include="src\Modules\Physics\PhysicsServiceQueries.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceBodies.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceMotion.cpp" />
     <ClCompile Include="src\Modules\Physics\Layers\CollisionLayerConfiguration.cpp" />

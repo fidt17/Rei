@@ -939,6 +939,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltShapes.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
+    <ClCompile Include="src\Modules\Physics\PhysicsServiceQueries.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceBodies.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsServiceMotion.cpp" />
     <ClCompile Include="src\Modules\Physics\Layers\CollisionLayerConfiguration.cpp" />
@@ -1163,7 +1164,7 @@
     <ClCompile Include="tests\PhysicsServiceTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="tests\PhysicsCapsuleCastTests.cpp">
+    <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\RemainingInputTextTests.cpp">

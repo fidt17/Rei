@@ -4,6 +4,7 @@
 #include "glm/gtc/constants.hpp"
 #include "Modules/Physics/PhysicsService.h"
 
+#include <algorithm>
 #include <limits>
 
 using namespace rei;
@@ -66,4 +67,55 @@ TEST_CASE("CapsuleCast honors Ignore Raycast and handles overlaps and invalid in
     CHECK_FALSE(physics.CapsuleCast(overlap, 0.5f, 1.6f, {0, 0, 0, 0}, 4, {"Ignore Raycast"}));
     CHECK_FALSE(physics.CapsuleCast(overlap, 0.5f, 1.6f, upright, 0, {"Ignore Raycast"}));
     CHECK_FALSE(physics.CapsuleCast({overlap.Origin, {}}, 0.5f, 1.6f, upright, 4, {"Ignore Raycast"}));
+}
+
+
+TEST_CASE("OverlapCapsule finds intersecting colliders once and filters by layer name", "[native][physics-service][physics-capsuleoverlap]")
+{
+    PhysicsService physics;
+    REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Door Frame"}],"disabled":[[0,8]]})"));
+    const auto right = physics.AddBox({.Position = {0.95f, 0, 0}}, {0.3f, 1.5f, 0.2f}, BodyMotion::Static, 8);
+    const auto ignoredTrigger = physics.AddBody({.Position = {-0.95f, 0, 0}}, BoxShape{{0.3f, 1.5f, 0.2f}, {}},
+        BodyMotion::Static, {}, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER, {}, true);
+    REQUIRE(right != BodyHandle{});
+    REQUIRE(ignoredTrigger != BodyHandle{});
+    const ecs::Entity frame{42, 1};
+    physics.GetSyncContext().RegisterCollider(right, frame, 7312);
+
+    constexpr glm::quat upright{1, 0, 0, 0};
+    const auto sideways = glm::angleAxis(glm::half_pi<f32>(), glm::vec3(0, 0, 1));
+    CHECK(physics.OverlapCapsule({}, 0.4f, 1.6f, upright).empty());
+    const auto all = physics.OverlapCapsule({}, 0.4f, 1.6f, sideways);
+    REQUIRE(all.size() == 2);
+    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == ignoredTrigger; }));
+    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == right && hit.Entity == frame; }));
+
+    const auto frameOnly = physics.OverlapCapsule({}, 0.4f, 1.6f, sideways, {"Door Frame", "Door Frame", "Unknown"});
+    REQUIRE(frameOnly.size() == 1);
+    CHECK(frameOnly[0].Body == right);
+    CHECK(frameOnly[0].Entity == frame);
+    CHECK(physics.OverlapCapsule({}, 0.4f, 1.6f, sideways, {"Default", "door frame"}).empty());
+    CHECK(physics.OverlapCapsule({}, 0.4f, 1.6f, sideways, {}).empty());
+
+    REQUIRE(physics.RemoveBody(right));
+    CHECK(physics.OverlapCapsule({}, 0.4f, 1.6f, sideways, {"Door Frame"}).empty());
+}
+
+TEST_CASE("OverlapCapsule treats diameter height as a sphere and rejects invalid inputs", "[native][physics-service][physics-capsuleoverlap]")
+{
+    PhysicsService physics;
+    const auto body = physics.AddBox({.Position = {0, 0.55f, 0}}, {0.1f, 0.1f, 0.1f}, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+    constexpr glm::quat upright{1, 0, 0, 0};
+    const auto hits = physics.OverlapCapsule({}, 0.5f, 1.0f, upright, {"Default"});
+    REQUIRE(hits.size() == 1);
+    CHECK(hits[0].Body == body);
+    CHECK(hits[0].Entity == ecs::NULL_ENTITY);
+
+    const auto infinity = std::numeric_limits<f32>::infinity();
+    CHECK(physics.OverlapCapsule({}, 0, 1.0f, upright).empty());
+    CHECK(physics.OverlapCapsule({}, 0.5f, 0.99f, upright).empty());
+    CHECK(physics.OverlapCapsule({}, 0.5f, infinity, upright).empty());
+    CHECK(physics.OverlapCapsule({0, infinity, 0}, 0.5f, 1.0f, upright).empty());
+    CHECK(physics.OverlapCapsule({}, 0.5f, 1.0f, {0, 0, 0, 0}).empty());
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <optional>
 
 #include "Common/Math/Vector3.h"
 #include "glm/gtc/quaternion.hpp"
@@ -21,5 +22,12 @@ namespace rei::physics
     {
         constexpr f32 TOLERANCE = 1e-6f;
         return std::abs(glm::dot(rotation, rotation) - 1.0f) <= TOLERANCE;
+    }
+
+    inline std::optional<f32> GetCapsuleCylinderHalfHeight(const f32 radius, const f32 height, const glm::quat& rotation)
+    {
+        if (!IsValidQueryRadius(radius) || !std::isfinite(height) || height * 0.5f < radius || !IsUnitRotation(rotation))
+            return std::nullopt;
+        return height * 0.5f - radius;
     }
 }

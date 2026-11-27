@@ -94,8 +94,17 @@ namespace rei::physics
         REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius,
             std::initializer_list<std::string_view> layerNames) const;
 
+        // Height includes both caps. Rotation orients the local Y axis. Layer rules match OverlapSphere.
+        REI_API std::vector<OverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
+            const glm::quat& rotation) const;
+        REI_API std::vector<OverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
+            const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const;
+
     private:
         std::vector<OverlapHit> OverlapSphereWithMask(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const;
+        std::vector<OverlapHit> OverlapCapsuleWithMask(const math::Vector3& center, f32 radius, f32 height,
+            const glm::quat& rotation, std::optional<u32> layerMask) const;
+        std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const;
         ecs::Entity ResolveColliderEntity(BodyHandle body) const;
         std::optional<CastHit> ResolveCastEntity(std::optional<CastHit> hit) const;
         std::optional<CastHit> CapsuleCastWithMask(const math::Ray& ray, f32 radius, f32 height,
