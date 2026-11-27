@@ -12,6 +12,7 @@
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
 #include "Modules/Physics/Events/ColliderEvent.h"
 #include "Modules/Physics/Queries/BodyCastHit.h"
+#include "Modules/Physics/Queries/BodyOverlapHit.h"
 
 namespace rei::physics::internal
 {
@@ -55,10 +56,10 @@ namespace rei::physics::internal
         virtual void PrepareKinematicMotion(f32 stepSpan) = 0;
         virtual std::vector<ColliderEvent> DrainColliderEvents() = 0;
 
-        virtual std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const = 0;
-        virtual std::vector<BodyHandle> OverlapCapsule(const math::Vector3& center, f32 radius, f32 cylinderHalfHeight,
+        virtual std::vector<BodyOverlapHit> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const = 0;
+        virtual std::vector<BodyOverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, std::optional<u32> layerMask) const = 0;
-        virtual std::vector<BodyHandle> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        virtual std::vector<BodyOverlapHit> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const = 0;
         virtual std::optional<BodyCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const = 0;
         virtual std::optional<BodyCastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,

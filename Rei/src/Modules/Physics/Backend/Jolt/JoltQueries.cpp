@@ -6,6 +6,7 @@
 
 #include <unordered_set>
 
+#include <Jolt/Core/HashCombine.h>
 #include <Jolt/Physics/Body/Body.inl>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -19,6 +20,14 @@ namespace rei::physics::internal
 {
     namespace
     {
+        struct BodyOverlapHitHash
+        {
+            size_t operator()(const BodyOverlapHit& hit) const
+            {
+                return JPH::HashCombineArgs(hit.Body.BodyId, hit.ShapeId);
+            }
+        };
+
         std::optional<BodyCastHit> ResolveRayHit(const JPH::BodyLockInterface& locks, const JPH::RRayCast& ray,
             const f32 maxDistance, const JPH::RayCastResult& hit)
         {
@@ -69,25 +78,25 @@ namespace rei::physics::internal
         return result;
     }
 
-    std::vector<BodyHandle> JoltPhysicsBackend::OverlapSphere(const math::Vector3& center, const f32 radius,
+    std::vector<BodyOverlapHit> JoltPhysicsBackend::OverlapSphere(const math::Vector3& center, const f32 radius,
         const std::optional<u32> layerMask) const
     {
         return OverlapShape(center, JPH::SphereShape(radius), {1, 0, 0, 0}, layerMask);
     }
 
-    std::vector<BodyHandle> JoltPhysicsBackend::OverlapCapsule(const math::Vector3& center, const f32 radius,
+    std::vector<BodyOverlapHit> JoltPhysicsBackend::OverlapCapsule(const math::Vector3& center, const f32 radius,
         const f32 cylinderHalfHeight, const glm::quat& rotation, const std::optional<u32> layerMask) const
     {
         return OverlapShape(center, JPH::CapsuleShape(cylinderHalfHeight, radius), rotation, layerMask);
     }
 
-    std::vector<BodyHandle> JoltPhysicsBackend::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+    std::vector<BodyOverlapHit> JoltPhysicsBackend::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
         const glm::quat& rotation, const std::optional<u32> layerMask) const
     {
         return OverlapShape(center, JPH::BoxShape(ToJoltVector(halfExtents), 0.0f), rotation, layerMask);
     }
 
-    std::vector<BodyHandle> JoltPhysicsBackend::OverlapShape(const math::Vector3& center, const JPH::Shape& shape,
+    std::vector<BodyOverlapHit> JoltPhysicsBackend::OverlapShape(const math::Vector3& center, const JPH::Shape& shape,
         const glm::quat& rotation, const std::optional<u32> layerMask) const
     {
         const QueryLayerFilter filter(layerMask);
@@ -96,17 +105,21 @@ namespace rei::physics::internal
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
         _world.GetNarrowPhaseQuery().CollideShape(&shape, JPH::Vec3::sReplicate(1.0f), transform, {}, position, collector, {}, filter);
 
-        std::unordered_set<u32> visited;
-        std::vector<BodyHandle> bodies;
-        bodies.reserve(collector.mHits.size());
+        std::unordered_set<BodyOverlapHit, BodyOverlapHitHash> visited;
+        std::vector<BodyOverlapHit> overlaps;
+        overlaps.reserve(collector.mHits.size());
         for (const auto& hit : collector.mHits)
         {
-            if (!visited.insert(hit.mBodyID2.GetIndexAndSequenceNumber()).second) continue;
             const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), hit.mBodyID2);
             if (!lock.SucceededAndIsInBroadPhase()) continue;
-            const auto bodyId = lock.GetBody().GetUserData();
-            if (bodyId != 0) bodies.push_back({bodyId});
+
+            const auto& native = lock.GetBody();
+            const BodyHandle body{native.GetUserData()};
+            if (body.BodyId == 0) continue;
+
+            const BodyOverlapHit overlap{body, native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)};
+            if (visited.insert(overlap).second) overlaps.push_back(overlap);
         }
-        return bodies;
+        return overlaps;
     }
 }

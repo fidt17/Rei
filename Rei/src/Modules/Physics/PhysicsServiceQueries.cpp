@@ -180,18 +180,12 @@ namespace rei::physics
         return ResolveOverlapEntities(_backend->OverlapBox(center, halfExtents, rotation, layerMask));
     }
 
-    std::vector<OverlapHit> PhysicsService::ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const
+    std::vector<OverlapHit> PhysicsService::ResolveOverlapEntities(const std::vector<internal::BodyOverlapHit>& overlaps) const
     {
         std::vector<OverlapHit> hits;
-        hits.reserve(bodies.size());
-        for (const auto body : bodies)
-            hits.push_back({body, ResolveColliderEntity(body)});
+        hits.reserve(overlaps.size());
+        for (const auto& overlap : overlaps)
+            hits.push_back({overlap.Body, _syncContext.GetHitEntity(overlap.Body, overlap.ShapeId)});
         return hits;
-    }
-
-    ecs::Entity PhysicsService::ResolveColliderEntity(const BodyHandle body) const
-    {
-        const auto owner = _syncContext.GetColliderOwner(body);
-        return owner.Removed ? ecs::NULL_ENTITY : owner.Entity;
     }
 }

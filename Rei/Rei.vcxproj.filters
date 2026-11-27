@@ -73,6 +73,7 @@
     <ClCompile Include="tests\PhysicsCompoundColliderTests.cpp" />
     <ClCompile Include="tests\PhysicsCompoundContactTests.cpp" />
     <ClCompile Include="tests\PhysicsShapeCastAllTests.cpp" />
+    <ClCompile Include="tests\PhysicsCompoundOverlapTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />
     <ClCompile Include="tests\EngineInputLifecycleTests.cpp" />
@@ -965,6 +966,7 @@
     <ClInclude Include="src\Modules\Physics\LoadPhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\Queries\BodyCastHit.h" />
+    <ClInclude Include="src\Modules\Physics\Queries\BodyOverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\RaycastHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\OverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />

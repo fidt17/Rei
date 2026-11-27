@@ -18,6 +18,7 @@
 #include "PhysicsSettings.h"
 #include "PhysicsSyncContext.h"
 #include "Queries/BodyCastHit.h"
+#include "Queries/BodyOverlapHit.h"
 #include "Queries/OverlapHit.h"
 #include "Queries/RaycastHit.h"
 
@@ -111,7 +112,8 @@ namespace rei::physics
         REI_API std::optional<CastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
             const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
-        // Returns each overlapping body once. Without a layer list, checks all layers.
+        // Returns each overlapping collider once. Colliders of the same body can appear separately.
+        // Without a layer list, checks all layers.
         REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius) const;
         REI_API std::vector<OverlapHit> OverlapSphere(const math::Vector3& center, f32 radius,
             std::initializer_list<std::string_view> layerNames) const;
@@ -134,8 +136,7 @@ namespace rei::physics
             const glm::quat& rotation, std::optional<u32> layerMask) const;
         std::vector<OverlapHit> OverlapBoxWithMask(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const;
-        std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<BodyHandle>& bodies) const;
-        ecs::Entity ResolveColliderEntity(BodyHandle body) const;
+        std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<internal::BodyOverlapHit>& overlaps) const;
         static std::optional<math::Ray> GetUnitCastRay(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask);
         std::vector<CastHit> ResolveCastEntities(const std::vector<internal::BodyCastHit>& hits) const;
         std::vector<CastHit> SphereCastAllWithMask(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const;

@@ -93,10 +93,10 @@ namespace rei::physics::internal
 
         std::vector<ColliderEvent> DrainColliderEvents() override;
 
-        std::vector<BodyHandle> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const override;
-        std::vector<BodyHandle> OverlapCapsule(const math::Vector3& center, f32 radius, f32 cylinderHalfHeight,
+        std::vector<BodyOverlapHit> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const override;
+        std::vector<BodyOverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 cylinderHalfHeight,
             const glm::quat& rotation, std::optional<u32> layerMask) const override;
-        std::vector<BodyHandle> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        std::vector<BodyOverlapHit> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const override;
         std::optional<BodyCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const override;
         std::optional<BodyCastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 cylinderHalfHeight,
@@ -146,7 +146,7 @@ namespace rei::physics::internal
             f32 maxDistance, std::optional<u32> layerMask) const;
         std::vector<BodyCastHit> CastShapeAll(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
             f32 maxDistance, std::optional<u32> layerMask) const;
-        std::vector<BodyHandle> OverlapShape(const math::Vector3& center, const JPH::Shape& shape, const glm::quat& rotation,
+        std::vector<BodyOverlapHit> OverlapShape(const math::Vector3& center, const JPH::Shape& shape, const glm::quat& rotation,
             std::optional<u32> layerMask) const;
 
         const u32 _objectLayerCount;
