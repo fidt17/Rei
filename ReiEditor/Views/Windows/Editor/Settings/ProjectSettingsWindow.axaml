@@ -64,19 +64,19 @@
                                 <TextBlock Classes="h4" Text="Layer Collision Matrix" />
                                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                                     <StackPanel>
-                                        <ItemsControl Margin="142,0,0,0" ItemsSource="{Binding Rows}" x:CompileBindings="False">
+                                        <ItemsControl Margin="142,0,0,0" ItemsSource="{Binding Columns}" x:CompileBindings="False">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Grid Width="24" Height="112" ToolTip.Tip="{Binding Layer.Name}">
+                                                    <Grid Width="24" Height="112" ToolTip.Tip="{Binding Name}">
                                                         <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Bottom">
                                                             <LayoutTransformControl.LayoutTransform>
                                                                 <RotateTransform Angle="-90" />
                                                             </LayoutTransformControl.LayoutTransform>
                                                             <TextBlock Width="110" Height="20" Padding="4,0,0,0"
-                                                                       Text="{Binding Layer.Name}" TextTrimming="CharacterEllipsis" />
+                                                                       Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                                         </LayoutTransformControl>
                                                     </Grid>
                                                 </DataTemplate>

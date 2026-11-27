@@ -17,6 +17,9 @@ public sealed class CollisionLayersViewModel : BaseViewModel
     private Slot[] _slots = [];
     public Slot[] UserSlots { get => _slots; private set => SetField(ref _slots, value); }
 
+    private Slot[] _columns = [];
+    public Slot[] Columns { get => _columns; private set => SetField(ref _columns, value); }
+
     private Row[] _rows = [];
     public Row[] Rows { get => _rows; private set => SetField(ref _rows, value); }
 
@@ -61,7 +64,9 @@ public sealed class CollisionLayersViewModel : BaseViewModel
         if (!UserSlots.SequenceEqual(userSlots)) UserSlots = userSlots;
 
         var named = slots.Where(slot => slot.Name.Length > 0).ToArray();
-        Rows = named.Select((row, index) => new Row(row, named.Take(index + 1).Select(column =>
+        var columns = named.Reverse().ToArray();
+        if (!Columns.SequenceEqual(columns)) Columns = columns;
+        Rows = named.Select((row, index) => new Row(row, columns.Take(columns.Length - index).Select(column =>
             new Cell($"{row.Name} / {column.Name}", rules.IsEnabled(row.Id, column.Id), enabled =>
             {
                 if (_disposed) return;
