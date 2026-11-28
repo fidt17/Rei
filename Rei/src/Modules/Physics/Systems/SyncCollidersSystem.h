@@ -41,6 +41,7 @@ namespace rei::physics
         {
             std::vector<ecs::Entity> Members;
             bool GeometryDirty = false;
+            bool HasTriggers = false;
         };
 
     public:
@@ -54,7 +55,7 @@ namespace rei::physics
         static PhysicsMaterialProperties ReadMaterialProperties(const Collider& collider);
         bool ReadHierarchy(ecs::Entity entity, BodyMotion motion, ecs::Entity& root, size_t& depth, bool& changed) const;
         const Collider* FindEnabledCollider(ecs::Entity entity) const;
-        void CollectCompoundMember(ecs::Entity entity);
+        void CollectCompoundMember(ecs::Entity entity, bool isTrigger);
         void FinalizeCompoundGroups();
         ecs::Entity FindCompoundRoot(ecs::Entity entity, bool& geometryDirty) const;
         void SynchronizeCompound(PhysicsService& physics, ecs::Entity entity, const CompoundGroup& group, Body& body);

@@ -169,7 +169,19 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         });
         waitUntil("remove last kinematic solid", [&]
         {
-            return !GetPhysics().GetBodyTransform(second) && !find(entity(KINEMATIC_SOLID)) && find(entity(SENSOR)).has_value() &&
+            return GetPhysics().GetBodyTransform(second).has_value() && !find(entity(KINEMATIC_SOLID)) && find(entity(SENSOR)).has_value() &&
+                exited == std::vector{entity(SENSOR)};
+        });
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(entity(SECOND), Transform).SetWorldPosition({20, 6, 0});
+        });
+        waitUntil("move kinematic body with only a sensor", [&]
+        {
+            const auto pose = GetPhysics().GetBodyTransform(second);
+            const auto hit = find(entity(SENSOR));
+            return pose && pose->Position.x > 19.9f && hit && hit->Position.x > 19.9f &&
                 exited == std::vector{entity(SENSOR), entity(SENSOR)};
         });
         engine.OnEngineThread([&]
@@ -180,7 +192,10 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
             transform.SetLocalPosition({2, 0, 0});
             GET(entity(FIRST_TARGET), Transform).SetWorldPosition(transform.GetWorldPosition());
         });
-        waitUntil("attach sensor back to first body", [&] { return entered.size() == 3 && entered.back() == entity(FIRST_TARGET); });
+        waitUntil("attach sensor back to first body", [&]
+        {
+            return !GetPhysics().GetBodyTransform(second) && entered.size() == 3 && entered.back() == entity(FIRST_TARGET);
+        });
         engine.OnEngineThread([&] { GetEntityManager().DeleteBehaviour(entity(SENSOR), BOX); });
         waitUntil("delete active sensor", [&] { return !find(entity(SENSOR)) && exited.size() == 3 && exited.back() == entity(SENSOR); });
         engine.OnEngineThread([&]

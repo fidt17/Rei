@@ -43,7 +43,7 @@ namespace rei::physics
         bool IsValidShape(const CompoundShape& shape)
         {
             std::unordered_set<u64> ids;
-            return !shape.Children.empty() && std::ranges::all_of(shape.Children, [&](const CompoundChild& child)
+            return std::ranges::all_of(shape.Children, [&](const CompoundChild& child)
             {
                 return child.Id != 0 && ids.insert(child.Id).second && IsValidTransform({child.Position, child.Rotation}) &&
                     (!child.Material || IsValidMaterial(*child.Material)) &&

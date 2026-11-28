@@ -8,6 +8,7 @@
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexShape.h>
+#include <Jolt/Physics/Collision/Shape/EmptyShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
@@ -110,6 +111,8 @@ namespace rei::physics::internal
 
     JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCompoundShape(const CompoundShape& shape, const std::shared_ptr<u8>& layer)
     {
+        if (shape.Children.empty()) return JPH::EmptyShapeSettings().Create();
+
         JPH::StaticCompoundShapeSettings settings;
         for (const auto& child : shape.Children)
         {

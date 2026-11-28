@@ -60,12 +60,14 @@ namespace rei::physics
         {
             group.Members.clear();
             group.GeometryDirty = false;
+            group.HasTriggers = false;
         }
         _triggerEntities.clear();
         visitColliders([&](const ecs::Entity entity, const Collider& collider)
         {
-            if (collider.IsTrigger()) _triggerEntities.push_back(entity);
-            else CollectCompoundMember(entity);
+            const bool isTrigger = collider.IsTrigger();
+            if (isTrigger) _triggerEntities.push_back(entity);
+            CollectCompoundMember(entity, isTrigger);
         });
         FinalizeCompoundGroups();
         bool dynamicBodiesChanged = false;
@@ -73,7 +75,7 @@ namespace rei::physics
         {
             const auto entity = entry.first;
             if (_compoundGroups.contains(entity)) return false;
-            if (entry.second.CompoundMembers.empty() && !_compoundMembers.contains(entity) &&
+            if (!std::holds_alternative<CompoundShape>(entry.second.Shape) && !_compoundMembers.contains(entity) &&
                 IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, ActiveTag) &&
                 FindEnabledCollider(entity)) return false;
             const auto& body = entry.second;

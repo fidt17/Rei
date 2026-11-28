@@ -27,7 +27,7 @@ namespace rei::physics
         return ecs::NULL_ENTITY;
     }
 
-    void SyncCollidersSystem::CollectCompoundMember(const ecs::Entity entity)
+    void SyncCollidersSystem::CollectCompoundMember(const ecs::Entity entity, const bool isTrigger)
     {
         if (HAS(entity, PhysicsBody)) return;
         const auto parent = GET(entity, Transform).GetParent();
@@ -36,6 +36,11 @@ namespace rei::physics
         const auto root = FindCompoundRoot(parent, dirty);
         if (root == ecs::NULL_ENTITY) return;
         auto& group = _compoundGroups[root];
+        if (isTrigger)
+        {
+            group.HasTriggers = true;
+            return;
+        }
         group.Members.push_back(entity);
         group.GeometryDirty |= dirty;
     }
@@ -47,9 +52,9 @@ namespace rei::physics
             const auto entity = it->first;
             auto& group = it->second;
             const auto body = _bodies.find(entity);
-            const bool hadCompound = body != _bodies.end() && !body->second.CompoundMembers.empty();
+            const bool hadCompound = body != _bodies.end() && std::holds_alternative<CompoundShape>(body->second.Shape);
             if (!IS_ALIVE(entity) || !HAS(entity, ActiveTag) || !HAS(entity, PhysicsBody) ||
-                !GET(entity, PhysicsBody).IsEnabled() || (group.Members.empty() && !hadCompound))
+                !GET(entity, PhysicsBody).IsEnabled() || (group.Members.empty() && !group.HasTriggers && !hadCompound))
             {
                 it = _compoundGroups.erase(it);
                 continue;
@@ -60,7 +65,7 @@ namespace rei::physics
                 group.Members.push_back(entity);
                 group.GeometryDirty |= HAS(entity, ColliderChangedTag);
             }
-            else if (group.Members.empty() || rootCollider)
+            else if (rootCollider || (group.Members.empty() && !group.HasTriggers))
             {
                 it = _compoundGroups.erase(it);
                 continue;
