@@ -1195,6 +1195,9 @@
     <ClCompile Include="tests\PhysicsCompoundTriggerTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="tests\PhysicsCompoundTriggerSwitchTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="tests\RemainingInputTextTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>

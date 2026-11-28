@@ -46,7 +46,15 @@ namespace rei::physics::internal
         {
             std::erase_if(pairs, [&](const ColliderPair& pair)
             {
-                if (!missing(pair.first) && !missing(pair.second)) return false;
+                const bool firstRemoved = missing(pair.first);
+                if (!firstRemoved && !missing(pair.second)) return false;
+
+                if (kind == ColliderEventKind::Collision)
+                {
+                    // Replacing a static shape does not wake the body that was resting on it.
+                    const auto& other = firstRemoved ? pair.second : pair.first;
+                    _world.GetBodyInterface().ActivateBody(_bodies.at(other.Body).Id);
+                }
                 _colliderEvents.push_back(ToEvent(pair, false, kind));
                 return true;
             });

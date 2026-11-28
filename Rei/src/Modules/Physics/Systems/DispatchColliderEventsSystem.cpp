@@ -16,8 +16,9 @@ namespace rei::physics
         auto& entities = GetEntityManager();
         const auto deliver = [&](const PhysicsSyncContext::ColliderOwner receiver, const ecs::Entity other, const ColliderEvent& event)
         {
+            // A collider can still receive Exit after its native shape is replaced.
             const auto entity = receiver.Entity;
-            if (receiver.Removed || other == ecs::NULL_ENTITY || !IS_ALIVE(entity) ||
+            if (other == ecs::NULL_ENTITY || !IS_ALIVE(entity) ||
                 !HAS(entity, ActiveTag) || !entities.HasBehaviour(entity, receiver.BehaviourId)) return;
 
             auto& collider = static_cast<Collider&>(entities.GetBehaviour(entity, receiver.BehaviourId));

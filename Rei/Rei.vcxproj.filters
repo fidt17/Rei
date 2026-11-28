@@ -75,6 +75,7 @@
     <ClCompile Include="tests\PhysicsShapeCastAllTests.cpp" />
     <ClCompile Include="tests\PhysicsCompoundOverlapTests.cpp" />
     <ClCompile Include="tests\PhysicsCompoundTriggerTests.cpp" />
+    <ClCompile Include="tests\PhysicsCompoundTriggerSwitchTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />
     <ClCompile Include="tests\EngineInputLifecycleTests.cpp" />
