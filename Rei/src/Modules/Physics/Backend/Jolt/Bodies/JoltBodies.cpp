@@ -141,6 +141,7 @@ namespace rei::physics::internal
 
         const auto id = entry->second.Id;
         bool gravityChanged = false;
+        bool axesChanged = false;
         {
             const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), id);
             if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
@@ -150,6 +151,7 @@ namespace rei::physics::internal
             motion.SetGravityFactor(properties.GravityFactor);
             motion.SetLinearDamping(properties.LinearDamping);
             motion.SetAngularDamping(properties.AngularDamping);
+            axesChanged = ApplyAxisLocks(lock.GetBody(), entry->second, properties);
         }
         auto& bodies = _world.GetBodyInterface();
         if (entry->second.ContinuousCollisionDetection != properties.ContinuousCollisionDetection)
@@ -157,7 +159,7 @@ namespace rei::physics::internal
             entry->second.ContinuousCollisionDetection = properties.ContinuousCollisionDetection;
             ApplyMotionQuality(entry->second, *bodies.GetShape(id));
         }
-        if (gravityChanged) bodies.ActivateBody(id);
+        if (gravityChanged || axesChanged) bodies.ActivateBody(id);
         return BodyOperationStatus::Success;
     }
 

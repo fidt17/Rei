@@ -26,14 +26,26 @@ namespace rei::physics
         SERIALIZE f32 _angularDamping = BodyMotionProperties::DEFAULT_DAMPING;
         SERIALIZE bool _continuousCollisionDetection = false;
         SERIALIZE bool _interpolate = false;
+        SERIALIZE bool _lockPositionX = false;
+        SERIALIZE bool _lockPositionY = false;
+        SERIALIZE bool _lockPositionZ = false;
+        SERIALIZE bool _lockRotationX = false;
+        SERIALIZE bool _lockRotationY = false;
+        SERIALIZE bool _lockRotationZ = false;
 
     public:
-        REI_API BodyMotion GetMotion() const { return _kinematic ? BodyMotion::Kinematic : _motion; }
+        REI_API BodyMotion GetMotion() const
+        {
+            if (_kinematic) return BodyMotion::Kinematic;
+            if (GetPositionLocks().All() && GetRotationLocks().All()) return BodyMotion::Static;
+            return _motion;
+        }
         REI_API f32 GetMass() const { return _mass; }
         bool IsInterpolated() const { return _interpolate; }
         BodyMotionProperties GetMotionProperties() const
         {
-            return {_gravityFactor, _linearDamping, _angularDamping, _continuousCollisionDetection};
+            return {_gravityFactor, _linearDamping, _angularDamping, _continuousCollisionDetection,
+                GetPositionLocks(), GetRotationLocks()};
         }
         // World-space linear (m/s) and angular (rad/s) velocity of a registered dynamic body.
         REI_API std::optional<BodyVelocity> GetVelocity() const;
@@ -64,6 +76,8 @@ namespace rei::physics
         }
 
     private:
+        AxisLocks GetPositionLocks() const { return {_lockPositionX, _lockPositionY, _lockPositionZ}; }
+        AxisLocks GetRotationLocks() const { return {_lockRotationX, _lockRotationY, _lockRotationZ}; }
         BodyHandle GetDynamicHandle() const;
     };
 }

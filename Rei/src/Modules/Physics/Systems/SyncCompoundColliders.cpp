@@ -98,11 +98,13 @@ namespace rei::physics
 
         const bool replaceBody = body.Handle == BodyHandle{} || body.Motion != motion;
         const bool membersChanged = body.CompoundMembers != group.Members;
+        const auto* previousShape = std::get_if<CompoundShape>(&body.Shape);
         const auto& transform = GET(entity, Transform);
-        const auto scale = replaceBody || poseChanged || membersChanged ? transform.GetWorldScale() : body.CompoundScale;
+        const auto scale = !previousShape || replaceBody || poseChanged || membersChanged
+            ? transform.GetWorldScale() : body.CompoundScale;
         const bool scaleChanged = glm::any(glm::greaterThan(glm::abs(glm::vec3(scale) - glm::vec3(body.CompoundScale)), glm::vec3(1e-5f)));
-        const bool readShape = replaceBody || membersChanged || group.GeometryDirty || scaleChanged ||
-            CompoundMaterialsChanged(group, std::get<CompoundShape>(body.Shape));
+        const bool readShape = !previousShape || replaceBody || membersChanged || group.GeometryDirty || scaleChanged ||
+            CompoundMaterialsChanged(group, *previousShape);
         auto& context = physics.GetSyncContext();
         const auto pose = readShape || poseChanged
             ? std::optional{BodyTransform{transform.GetWorldPosition(), transform.GetWorldRotation()}} : std::nullopt;

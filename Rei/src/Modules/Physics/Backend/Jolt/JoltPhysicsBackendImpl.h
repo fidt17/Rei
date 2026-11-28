@@ -145,6 +145,7 @@ namespace rei::physics::internal
         void RemoveScheduledLoads(const JPH::BodyID id);
 
         BodyOperationStatus ApplyMass(Body& body, const f32 mass);
+        static bool ApplyAxisLocks(JPH::Body& native, const Body& body, const BodyMotionProperties& properties);
         void ApplyMotionQuality(const Body& body, const JPH::Shape& shape);
 
         BodyOperationStatus ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry);

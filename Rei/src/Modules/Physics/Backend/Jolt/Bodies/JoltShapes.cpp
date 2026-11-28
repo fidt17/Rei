@@ -17,6 +17,16 @@
 
 namespace rei::physics::internal
 {
+    namespace
+    {
+        void SetMassProperties(JPH::Body& body, const JPH::EAllowedDOFs axes, const std::optional<f32> mass)
+        {
+            auto properties = body.GetShape()->GetMassProperties();
+            if (mass) properties.ScaleToMass(*mass);
+            body.GetMotionProperties()->SetMassProperties(axes, properties);
+        }
+    }
+
     BodyOperationStatus JoltPhysicsBackend::SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents,
         const std::optional<math::Vector3>& center)
     {
@@ -48,9 +58,29 @@ namespace rei::physics::internal
         const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), body.Id);
         if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
 
-        lock.GetBody().GetMotionProperties()->ScaleToMass(mass);
+        auto& native = lock.GetBody();
+        SetMassProperties(native, native.GetMotionProperties()->GetAllowedDOFs(), mass);
         body.Mass = mass;
         return BodyOperationStatus::Success;
+    }
+
+    bool JoltPhysicsBackend::ApplyAxisLocks(JPH::Body& native, const Body& body, const BodyMotionProperties& properties)
+    {
+        using JPH::EAllowedDOFs;
+        auto axes = EAllowedDOFs::All;
+        if (properties.LockPosition.X) axes &= ~EAllowedDOFs::TranslationX;
+        if (properties.LockPosition.Y) axes &= ~EAllowedDOFs::TranslationY;
+        if (properties.LockPosition.Z) axes &= ~EAllowedDOFs::TranslationZ;
+        if (properties.LockRotation.X) axes &= ~EAllowedDOFs::RotationX;
+        if (properties.LockRotation.Y) axes &= ~EAllowedDOFs::RotationY;
+        if (properties.LockRotation.Z) axes &= ~EAllowedDOFs::RotationZ;
+
+        auto& motion = *native.GetMotionProperties();
+        if (motion.GetAllowedDOFs() == axes) return false;
+        SetMassProperties(native, axes, body.Mass);
+        motion.SetLinearVelocity(motion.GetLinearVelocity());
+        motion.SetAngularVelocity(motion.GetAngularVelocity());
+        return true;
     }
 
     BodyOperationStatus JoltPhysicsBackend::ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry)

@@ -131,7 +131,13 @@ AddEngineBehaviour("rei::physics", "PhysicsBody", 7313, "physics/PhysicsBody.h",
     ["_kinematic"] = Scalar(SerializedTypeEnum.Boolean, "bool"), ["_gravityFactor"] = Scalar(SerializedTypeEnum.Float, "f32"),
     ["_linearDamping"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_angularDamping"] = Scalar(SerializedTypeEnum.Float, "f32"),
     ["_continuousCollisionDetection"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
-    ["_interpolate"] = Scalar(SerializedTypeEnum.Boolean, "bool")
+    ["_interpolate"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
+    ["_lockPositionX"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
+    ["_lockPositionY"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
+    ["_lockPositionZ"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
+    ["_lockRotationX"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
+    ["_lockRotationY"] = Scalar(SerializedTypeEnum.Boolean, "bool"),
+    ["_lockRotationZ"] = Scalar(SerializedTypeEnum.Boolean, "bool")
 }, ["Transform"]);
 AddEngineBehaviour("rei::physics", "SphereCollider", 7314, "physics/SphereCollider.h", new()
 {
