@@ -18,6 +18,7 @@ namespace rei::tests
     {
         std::vector<std::string> Calls;
         std::function<void(i32, const std::string&, ecs::Entity)> Action;
+        std::function<void(i32, ecs::Entity, f32)> FixedAction;
     };
 
     inline std::shared_ptr<TraceState> CurrentTrace;
@@ -39,6 +40,10 @@ namespace rei::tests
         void Init() override { Trace(GetBehaviourId(), "Init", GetEntity()); }
         void Start() override { Trace(GetBehaviourId(), "Start", GetEntity()); }
         void Update() override { Trace(GetBehaviourId(), "Update", GetEntity()); }
+        void FixedUpdate(const f32 stepSeconds) override
+        {
+            if (CurrentTrace && CurrentTrace->FixedAction) CurrentTrace->FixedAction(GetBehaviourId(), GetEntity(), stepSeconds);
+        }
         void Dispose() override { Trace(GetBehaviourId(), "Dispose", GetEntity()); }
         void BeforeREI_GET() override { Trace(GetBehaviourId(), "BeforeGet", GetEntity()); }
         void AfterREI_SET() override { Trace(GetBehaviourId(), "AfterSet", GetEntity()); }

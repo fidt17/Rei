@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -74,7 +75,7 @@ namespace rei::physics
         REI_API bool RemoveBody(BodyHandle body);
         bool RemoveBody(BodyHandle body, bool triggerBecomesSolid);
         REI_API bool Step(f32 deltaSeconds);
-        bool StepFixed(f32 stepSeconds, u32 steps);
+        bool StepFixed(f32 stepSeconds, u32 steps, const std::function<void(f32)>& beforeStep = {});
         REI_API std::vector<ColliderEvent> DrainColliderEvents();
 
         // Returns the nearest hit within maxDistance in world units. Direction need not be normalized.

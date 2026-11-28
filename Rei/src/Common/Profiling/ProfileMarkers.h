@@ -6,6 +6,7 @@ namespace rei::profiling::markers
     inline constexpr auto WINDOW = MakeScope("Rei.Window.Input");
     inline constexpr auto UPDATE = MakeScope("Rei.Update");
     inline constexpr auto BEHAVIOURS = MakeScope("Rei.Behaviours.Update");
+    inline constexpr auto FIXED_BEHAVIOURS = MakeScope("Rei.Behaviours.FixedUpdate");
     inline constexpr auto APP = MakeScope("Rei.App.Update");
     inline constexpr auto DIAGNOSTICS = MakeScope("Rei.Diagnostics.Sample");
     inline constexpr auto PICK_3D = MakeScope("Rei.Picking.3D");
@@ -67,7 +68,7 @@ namespace rei::profiling::markers
     inline constexpr auto PICK_SELECTION_CANDIDATES = MakeCounter("Rei.Picking.SelectionCandidates");
     inline constexpr auto TASK_COUNT = MakeCounter("Rei.Tasks.Count");
 
-    inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
+    inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, FIXED_BEHAVIOURS, APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
         RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, LIGHTING_APPLY, OBJECT_DATA, MESH_SUBMIT, HELPERS, OUTPUT, OUTLINE_COMPOSITE,
         UI, UI_COLLECT, UI_IMAGE, UI_TEXT, UI_TEXT_LAYOUT, UI_TEXT_MEASURE, UI_TEXT_GEOMETRY, UI_TEXT_SUBMIT,
         MATERIAL, OVERLAY, CAPTURE, SWAP, SCENE_LOAD, PHYSICS_SYNC_COLLIDERS, PHYSICS_STEP,

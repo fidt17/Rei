@@ -67,6 +67,7 @@
     <ClCompile Include="tests\JoltSmokeTests.cpp" />
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp" />
     <ClCompile Include="tests\PhysicsServiceTests.cpp" />
+    <ClCompile Include="tests\FixedUpdateTests.cpp" />
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsBoxQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsKinematicTests.cpp" />

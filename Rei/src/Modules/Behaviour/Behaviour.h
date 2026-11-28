@@ -30,6 +30,7 @@ namespace rei
         virtual void Dispose() { }
         virtual void BeforeREI_GET() { }
         virtual void AfterREI_SET() { }
+        virtual void FixedUpdate(f32 /*stepSeconds*/) { }
 
         REI_API i32 GetBehaviourId() const;
         

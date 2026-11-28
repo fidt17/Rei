@@ -58,7 +58,7 @@ namespace rei::physics
         return StepFixed(deltaSeconds, 1);
     }
 
-    bool PhysicsService::StepFixed(const f32 stepSeconds, const u32 steps)
+    bool PhysicsService::StepFixed(const f32 stepSeconds, const u32 steps, const std::function<void(f32)>& beforeStep)
     {
         const auto span = stepSeconds * static_cast<f32>(steps);
         if (!std::isfinite(span) || span <= 0.0f) return false;
@@ -66,6 +66,7 @@ namespace rei::physics
         bool succeeded = true;
         for (u32 step = 0; step < steps; ++step)
         {
+            if (beforeStep) beforeStep(stepSeconds);
             REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
             if (step == 0) _backend->PrepareKinematicMotion(span);
             succeeded &= _backend->Step(stepSeconds);
