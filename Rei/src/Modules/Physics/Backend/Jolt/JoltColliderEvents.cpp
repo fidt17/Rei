@@ -1,8 +1,6 @@
 #include "pch.h"
 #include "JoltPhysicsBackendImpl.h"
 
-#include "JoltConversions.h"
-
 #include <algorithm>
 #include <utility>
 
@@ -25,11 +23,20 @@ namespace rei::physics::internal
         }
     }
 
-    void JoltPhysicsBackend::RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind)
+    void JoltPhysicsBackend::WakeContactPartner(const ColliderPair& pair, const BodyHandle body)
+    {
+        const auto other = pair.first.Body == body.BodyId ? pair.second.Body : pair.first.Body;
+        auto& bodies = _world.GetBodyInterface();
+        const auto id = _bodies.at(other).Id;
+        if (bodies.GetMotionType(id) == JPH::EMotionType::Dynamic && !bodies.IsActive(id)) bodies.ActivateBody(id);
+    }
+
+    void JoltPhysicsBackend::RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind, const bool wakePartner)
     {
         std::erase_if(pairs, [&](const ColliderPair& pair)
         {
             if (pair.first.Body != body.BodyId && pair.second.Body != body.BodyId) return false;
+            if (wakePartner) WakeContactPartner(pair, body);
             _colliderEvents.push_back(ToEvent(pair, false, kind));
             return true;
         });
@@ -46,15 +53,8 @@ namespace rei::physics::internal
         {
             std::erase_if(pairs, [&](const ColliderPair& pair)
             {
-                const bool firstRemoved = missing(pair.first);
-                if (!firstRemoved && !missing(pair.second)) return false;
-
-                if (kind == ColliderEventKind::Collision)
-                {
-                    // Replacing a static shape does not wake the body that was resting on it.
-                    const auto& other = firstRemoved ? pair.second : pair.first;
-                    _world.GetBodyInterface().ActivateBody(_bodies.at(other.Body).Id);
-                }
+                if (!missing(pair.first) && !missing(pair.second)) return false;
+                if (kind == ColliderEventKind::Collision) WakeContactPartner(pair, body);
                 _colliderEvents.push_back(ToEvent(pair, false, kind));
                 return true;
             });
@@ -88,15 +88,15 @@ namespace rei::physics::internal
             JPH::IgnoreSingleBodyFilter(id));
     }
 
-    void JoltPhysicsBackend::RetainSleepingCollisions(std::set<ColliderPair>& current) const
+    void JoltPhysicsBackend::RetainSleepingCollisions(std::set<ColliderPair>& current)
     {
-        const auto& bodies = _world.GetBodyInterface();
+        auto& bodies = _world.GetBodyInterface();
+        std::vector<JPH::BodyID> wake;
         for (const auto& [first, second] : _collisionPairs)
         {
             if (current.contains({first, second}) || _triggers.contains(first.Body) || _triggers.contains(second.Body)) continue;
             const auto a = _bodies.at(first.Body).Id;
             const auto b = _bodies.at(second.Body).Id;
-            if (!_layerPairs.ShouldCollide(bodies.GetObjectLayer(a), bodies.GetObjectLayer(b))) continue;
             if (bodies.IsActive(a) || bodies.IsActive(b)) continue;
 
             // Sleeping bodies stop reporting contacts. Check geometry only if a pose or shape was edited.
@@ -106,90 +106,25 @@ namespace rei::physics::internal
                 CollectOverlaps(a, hits, _world.GetPhysicsSettings().mSpeculativeContactDistance);
                 const auto firstShape = bodies.GetShape(a);
                 const auto secondShape = bodies.GetShape(b);
+                const auto firstLayer = bodies.GetObjectLayer(a);
+                const auto secondLayer = bodies.GetObjectLayer(b);
                 if (!std::ranges::any_of(hits.mHits, [&](const auto& hit)
                 {
                     return hit.mBodyID2 == b &&
                         firstShape->GetSubShapeUserData(hit.mSubShapeID1) == first.Shape &&
-                        secondShape->GetSubShapeUserData(hit.mSubShapeID2) == second.Shape;
-                })) continue;
+                        secondShape->GetSubShapeUserData(hit.mSubShapeID2) == second.Shape &&
+                        _layerPairs.ShouldCollide(JoltColliderMaterial::ResolveLayer(*firstShape, hit.mSubShapeID1, firstLayer),
+                            JoltColliderMaterial::ResolveLayer(*secondShape, hit.mSubShapeID2, secondLayer));
+                }))
+                {
+                    if (bodies.GetMotionType(a) == JPH::EMotionType::Dynamic) wake.push_back(a);
+                    if (bodies.GetMotionType(b) == JPH::EMotionType::Dynamic) wake.push_back(b);
+                    continue;
+                }
             }
             current.emplace(first, second);
         }
-    }
-
-    BodyOperationStatus JoltPhysicsBackend::SetTriggerAttachment(const BodyHandle trigger, const BodyHandle parent, const BodyTransform& localPose)
-    {
-        const auto entry = _triggers.find(trigger.BodyId);
-        if (entry == _triggers.end()) return BodyOperationStatus::InvalidHandle;
-        if (parent != BodyHandle{} && (!_bodies.contains(parent.BodyId) || _triggers.contains(parent.BodyId)))
-            return BodyOperationStatus::InvalidHandle;
-
-        auto& sensor = entry->second;
-        sensor.Parent = parent;
-        sensor.LocalPose = localPose;
-        UpdateTriggerTransform(sensor);
-        return BodyOperationStatus::Success;
-    }
-
-    void JoltPhysicsBackend::UpdateTriggerTransform(const Trigger& trigger)
-    {
-        if (trigger.Parent == BodyHandle{}) return;
-        const auto parent = _bodies.find(trigger.Parent.BodyId);
-        if (parent == _bodies.end()) return;
-
-        auto& bodies = _world.GetBodyInterface();
-        JPH::RVec3 position;
-        JPH::Quat rotation;
-        bodies.GetPositionAndRotation(parent->second.Id, position, rotation);
-        bodies.SetPositionAndRotationWhenChanged(trigger.Id,
-            position + JPH::RVec3(rotation * ToJoltVector(trigger.LocalPose.Position)),
-            rotation * ToJoltRotation(trigger.LocalPose.Rotation), JPH::EActivation::DontActivate);
-    }
-
-    void JoltPhysicsBackend::CollectTriggerEvents()
-    {
-        auto& bodies = _world.GetBodyInterface();
-        for (const auto& [handle, trigger] : _triggers) UpdateTriggerTransform(trigger);
-
-        const auto getOwner = [&](const u64 handle)
-        {
-            const auto trigger = _triggers.find(handle);
-            if (trigger == _triggers.end() || !_bodies.contains(trigger->second.Parent.BodyId)) return handle;
-            return trigger->second.Parent.BodyId;
-        };
-        std::set<ColliderPair> current;
-        for (const auto& [handle, trigger] : _triggers)
-        {
-            const auto owner = getOwner(handle);
-            const bool stationary = bodies.GetMotionType(_bodies.at(owner).Id) == JPH::EMotionType::Static;
-            JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
-            // A shape overlap also sees sleeping bodies, unlike contact callbacks.
-            CollectOverlaps(trigger.Id, hits);
-            const auto sourceShape = bodies.GetShape(trigger.Id);
-            for (const auto& hit : hits.mHits)
-            {
-                ContactShape second{};
-                JPH::EMotionType otherMotion;
-                {
-                    const JPH::BodyLockRead lock(_world.GetBodyLockInterface(), hit.mBodyID2);
-                    if (!lock.SucceededAndIsInBroadPhase()) continue;
-                    const auto& native = lock.GetBody();
-                    second = {native.GetUserData(), native.GetShape()->GetSubShapeUserData(hit.mSubShapeID2)};
-                    otherMotion = native.GetMotionType();
-                }
-                if (!_bodies.contains(second.Body)) continue;
-                const auto otherOwner = getOwner(second.Body);
-                if (owner == otherOwner) continue;
-                if (stationary)
-                {
-                    if (otherOwner != second.Body) otherMotion = bodies.GetMotionType(_bodies.at(otherOwner).Id);
-                    if (otherMotion == JPH::EMotionType::Static) continue;
-                }
-
-                const ContactShape first{handle, sourceShape->GetSubShapeUserData(hit.mSubShapeID1)};
-                current.emplace((std::min)(first, second), (std::max)(first, second));
-            }
-        }
-        UpdatePairs(_triggerPairs, current, ColliderEventKind::Trigger);
+        for (const auto id : wake)
+            if (!bodies.IsActive(id)) bodies.ActivateBody(id);
     }
 }

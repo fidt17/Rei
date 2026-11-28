@@ -11,11 +11,13 @@ namespace rei::physics::internal
 {
     JoltPhysicsBackend::JoltPhysicsBackend(const PhysicsSettings& settings) :
         _objectLayerCount(settings.ObjectLayerCount),
-        _broadPhaseLayers(_objectLayerCount, BROAD_PHASE_LAYER_COUNT),
-        _layerPairs(_objectLayerCount)
+        _broadPhaseLayers(_objectLayerCount + 1, BROAD_PHASE_LAYER_COUNT),
+        _layerPairs(_objectLayerCount + 1),
+        _simShapeFilter(_layerPairs)
     {
-        for (u32 first = 0; first < _objectLayerCount; ++first)
-            for (u32 second = first; second < _objectLayerCount; ++second)
+        // The extra object layer lets compound bodies reach per-shape filtering.
+        for (u32 first = 0; first <= _objectLayerCount; ++first)
+            for (u32 second = first; second <= _objectLayerCount; ++second)
                 _layerPairs.EnableCollision(static_cast<JPH::ObjectLayer>(first), static_cast<JPH::ObjectLayer>(second));
 
         // The table maps every object layer to broad-phase layer 0 by default.
@@ -23,6 +25,7 @@ namespace rei::physics::internal
             _broadPhaseLayers, _broadPhaseFilter, _layerPairs);
         _world.SetGravity(ToJoltVector(settings.Gravity));
         _world.SetContactListener(&_collisionListener);
+        _world.SetSimShapeFilter(&_simShapeFilter);
     }
 
     bool JoltPhysicsBackend::Step(const f32 deltaSeconds)

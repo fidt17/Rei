@@ -71,6 +71,12 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
                 collider.TriggerEnteredEvent.append([record](auto other) { record(other, Event::TriggerEnter); });
                 collider.TriggerExitedEvent.append([record](auto other) { record(other, Event::TriggerExit); });
             };
+            if (settleBeforeSwitch)
+            {
+                // The probe can fall into the sensor and go back to sleep on a lower support.
+                const auto support = GetPhysics().AddBox({.Position = {1.25f, -0.06f, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static);
+                REQUIRE(support != BodyHandle{});
+            }
             subscribe(LEFT, LEFT_PROBE, leftEvents);
             subscribe(RIGHT, RIGHT_PROBE, rightEvents);
             subscribe(RIGHT_PROBE, RIGHT, targetEvents);
@@ -95,10 +101,7 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
             return hit->Body;
         };
 
-        BodyHandle carrier;
-        waitFor(1);
-        f32 heightBeforeSwitch = 0;
-        if (settleBeforeSwitch)
+        const auto waitForRest = [&]
         {
             f64 settledAfter = 0;
             engine.OnEngineThread([&] { settledAfter = GetTime().GetElapsedSeconds() + 1.5; });
@@ -110,6 +113,8 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
                 engine.OnEngineThread([&] { settled = GetTime().GetElapsedSeconds() >= settledAfter; });
             } while (!settled && std::chrono::steady_clock::now() < deadline);
             REQUIRE(settled);
+
+            f32 height = 0;
             engine.OnEngineThread([&]
             {
                 const auto probe = GetEntityManager().GetBySceneId(RIGHT_PROBE);
@@ -119,9 +124,14 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
                 REQUIRE(pose);
                 REQUIRE(velocity);
                 CHECK(velocity->Linear.y == 0.0f);
-                heightBeforeSwitch = pose->Position.y;
+                height = pose->Position.y;
             });
-        }
+            return height;
+        };
+
+        BodyHandle carrier;
+        waitFor(1);
+        const auto heightBeforeSwitch = settleBeforeSwitch ? waitForRest() : 0.0f;
         engine.OnEngineThread([&]
         {
             carrier = getBody();
@@ -129,17 +139,11 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
             GET(GetEntityManager().GetBySceneId(RIGHT), BoxCollider).SetTrigger(true);
         });
         waitFor(3);
+        const auto heightInTrigger = settleBeforeSwitch ? waitForRest() : 0.0f;
+        if (settleBeforeSwitch) CHECK(heightInTrigger < heightBeforeSwitch);
         engine.OnEngineThread([&]
         {
             CHECK(getBody() == carrier);
-            if (settleBeforeSwitch)
-            {
-                const auto probe = GetEntityManager().GetBySceneId(RIGHT_PROBE);
-                const auto body = GetPhysics().GetSyncContext().GetDynamicHandle(probe);
-                const auto pose = GetPhysics().GetBodyTransform(body);
-                REQUIRE(pose);
-                CHECK(pose->Position.y < heightBeforeSwitch);
-            }
             ECS_WORLD(GetInternalWorld());
             GET(GetEntityManager().GetBySceneId(RIGHT), BoxCollider).SetTrigger(false);
         });
@@ -161,7 +165,7 @@ TEST_CASE("Switching a compound child trigger closes the old contact on both col
     CheckCompoundTriggerSwitch(false);
 }
 
-TEST_CASE("Switching a compound child trigger releases a sleeping probe", "[native][physics-compound][engine-integration][isolated]")
+TEST_CASE("Switching a compound child trigger wakes the sleeping probe in both modes", "[native][physics-compound][engine-integration][isolated]")
 {
     CheckCompoundTriggerSwitch(true);
 }

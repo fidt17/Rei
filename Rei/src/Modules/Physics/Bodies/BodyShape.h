@@ -1,11 +1,13 @@
 #pragma once
 
+#include <optional>
 #include <variant>
 #include <vector>
 
 #include "glm/gtc/quaternion.hpp"
 
 #include "Common/Math/Vector3.h"
+#include "PhysicsMaterialProperties.h"
 
 namespace rei::physics
 {
@@ -53,10 +55,13 @@ namespace rei::physics
         glm::quat Rotation;
 
         u64 Id;
+        std::optional<u8> Layer;
+        std::optional<PhysicsMaterialProperties> Material;
 
         bool operator==(const CompoundChild& other) const
         {
-            return Shape == other.Shape && glm::vec3(Position) == glm::vec3(other.Position) && Rotation == other.Rotation && Id == other.Id;
+            return Shape == other.Shape && glm::vec3(Position) == glm::vec3(other.Position) && Rotation == other.Rotation &&
+                Id == other.Id && Layer == other.Layer && Material == other.Material;
         }
     };
 

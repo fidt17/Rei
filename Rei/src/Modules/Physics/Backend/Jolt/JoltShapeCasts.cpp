@@ -16,10 +16,12 @@ namespace rei::physics::internal
     namespace
     {
         void SweepShape(const JPH::NarrowPhaseQuery& query, const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
-            const f32 maxDistance, const std::optional<u32> layerMask, const JPH::EBackFaceMode convexBackFaces,
+            const f32 maxDistance, const std::optional<u32> layerMask, const JPH::ObjectLayer compoundLayer,
+            const JPH::EBackFaceMode convexBackFaces,
             JPH::CastShapeCollector& collector)
         {
-            const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+            const QueryLayerFilter filter(layerMask, compoundLayer, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+            const JoltQueryShapeFilter shapes(filter);
             const auto origin = ToJoltPosition(ray.Origin);
             const auto transform = JPH::RMat44::sRotationTranslation(ToJoltRotation(rotation), origin);
             const JPH::RShapeCast cast(&shape, JPH::Vec3::sReplicate(1.0f), transform, ToJoltVector(ray.Direction) * maxDistance);
@@ -27,7 +29,7 @@ namespace rei::physics::internal
             settings.mUseShrunkenShapeAndConvexRadius = true;
             settings.mReturnDeepestPoint = true;
             settings.mBackFaceModeConvex = convexBackFaces;
-            query.CastShape(cast, settings, origin, collector, {}, filter);
+            query.CastShape(cast, settings, origin, collector, {}, filter, {}, shapes);
         }
 
         std::optional<BodyCastHit> ResolveShapeHit(const JPH::BodyLockInterface& locks, const JPH::RVec3& origin,
@@ -92,7 +94,7 @@ namespace rei::physics::internal
     {
         JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
         SweepShape(_world.GetNarrowPhaseQuery(), ray, shape, rotation, maxDistance, layerMask,
-            JPH::EBackFaceMode::IgnoreBackFaces, collector);
+            static_cast<JPH::ObjectLayer>(_objectLayerCount), JPH::EBackFaceMode::IgnoreBackFaces, collector);
         if (!collector.HadHit()) return std::nullopt;
 
         return ResolveShapeHit(_world.GetBodyLockInterface(), ToJoltPosition(ray.Origin), maxDistance, collector.mHit);
@@ -104,7 +106,7 @@ namespace rei::physics::internal
         JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector;
         // Include convex overlaps at the origin even when the sweep moves out of the target.
         SweepShape(_world.GetNarrowPhaseQuery(), ray, shape, rotation, maxDistance, layerMask,
-            JPH::EBackFaceMode::CollideWithBackFaces, collector);
+            static_cast<JPH::ObjectLayer>(_objectLayerCount), JPH::EBackFaceMode::CollideWithBackFaces, collector);
         collector.Sort();
 
         std::vector<BodyCastHit> result;

@@ -40,8 +40,6 @@ namespace rei::physics
         struct CompoundGroup
         {
             std::vector<ecs::Entity> Members;
-            PhysicsMaterialProperties Material;
-            u8 Layer = 0;
             bool GeometryDirty = false;
         };
 
@@ -57,7 +55,7 @@ namespace rei::physics
         bool ReadHierarchy(ecs::Entity entity, BodyMotion motion, ecs::Entity& root, size_t& depth, bool& changed) const;
         const Collider* FindEnabledCollider(ecs::Entity entity) const;
         void CollectCompoundMember(ecs::Entity entity);
-        void FinalizeCompoundGroups(PhysicsService& physics);
+        void FinalizeCompoundGroups();
         ecs::Entity FindCompoundRoot(ecs::Entity entity, bool& geometryDirty) const;
         void SynchronizeCompound(PhysicsService& physics, ecs::Entity entity, const CompoundGroup& group, Body& body);
 

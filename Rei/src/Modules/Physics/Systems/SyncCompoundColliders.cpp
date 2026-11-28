@@ -40,7 +40,7 @@ namespace rei::physics
         group.GeometryDirty |= dirty;
     }
 
-    void SyncCollidersSystem::FinalizeCompoundGroups(PhysicsService& physics)
+    void SyncCollidersSystem::FinalizeCompoundGroups()
     {
         for (auto it = _compoundGroups.begin(); it != _compoundGroups.end();)
         {
@@ -66,18 +66,6 @@ namespace rei::physics
                 continue;
             }
 
-            const auto& first = *FindEnabledCollider(group.Members.front());
-            group.Layer = physics.ResolveCollisionLayer(first.GetLayer());
-            group.Material = ReadMaterialProperties(first);
-            if (!std::ranges::all_of(group.Members, [&](const ecs::Entity child)
-            {
-                const auto& collider = *FindEnabledCollider(child);
-                return physics.ResolveCollisionLayer(collider.GetLayer()) == group.Layer && ReadMaterialProperties(collider) == group.Material;
-            }))
-            {
-                it = _compoundGroups.erase(it);
-                continue;
-            }
             _compoundMembers.insert(group.Members.begin(), group.Members.end());
             ++it;
         }
@@ -103,7 +91,20 @@ namespace rei::physics
         const auto& transform = GET(entity, Transform);
         const auto scale = replaceBody || poseChanged || membersChanged ? transform.GetWorldScale() : body.CompoundScale;
         const bool scaleChanged = glm::any(glm::greaterThan(glm::abs(glm::vec3(scale) - glm::vec3(body.CompoundScale)), glm::vec3(1e-5f)));
-        const bool readShape = replaceBody || membersChanged || group.GeometryDirty || scaleChanged;
+        bool readShape = replaceBody || membersChanged || group.GeometryDirty || scaleChanged;
+        if (!readShape)
+        {
+            const auto& previous = std::get<CompoundShape>(body.Shape).Children;
+            for (size_t i = 0; i < group.Members.size(); ++i)
+            {
+                const auto& collider = *FindEnabledCollider(group.Members[i]);
+                if (previous[i].Material != ReadMaterialProperties(collider))
+                {
+                    readShape = true;
+                    break;
+                }
+            }
+        }
 
         auto& context = physics.GetSyncContext();
         std::optional<BodyShape> shape;
@@ -133,7 +134,9 @@ namespace rei::physics
                     collider.GetBodyShape(childTransform.GetWorldScale()),
                     (childTransform.GetWorldPosition() - bodyPosition).Rotate(inverseRotation),
                     glm::normalize(inverseRotation * childTransform.GetWorldRotation()),
-                    id
+                    id,
+                    physics.ResolveCollisionLayer(collider.GetLayer()),
+                    ReadMaterialProperties(collider)
                 });
             }
             shape = std::move(compound);
@@ -152,8 +155,6 @@ namespace rei::physics
                 context.RegisterCompound(body.Handle, entity, std::move(owners));
             }
             if (body.IsTrigger && physics.SetBodyTrigger(body.Handle, false)) body.IsTrigger = false;
-            if (body.Layer != group.Layer && physics.SetBodyLayer(body.Handle, group.Layer)) body.Layer = group.Layer;
-            if (body.Material != group.Material && physics.SetBodyMaterial(body.Handle, group.Material)) body.Material = group.Material;
             if (mass && body.Mass != mass && physics.SetBodyMass(body.Handle, *mass)) body.Mass = mass;
             if (poseChanged)
             {
@@ -166,13 +167,11 @@ namespace rei::physics
         {
             RemoveBody(physics, body);
             const BodyTransform pose{transform.GetWorldPosition(), transform.GetWorldRotation()};
-            body.Handle = physics.AddBody(pose, *shape, motion, group.Material, group.Layer, mass);
+            body.Handle = physics.AddBody(pose, *shape, motion, {}, 0, mass);
             if (body.Handle != BodyHandle{}) context.RegisterCompound(body.Handle, entity, std::move(owners));
             body.Shape = std::move(*shape);
             body.Motion = motion;
             body.IsTrigger = false;
-            body.Layer = group.Layer;
-            body.Material = group.Material;
             body.Mass = mass;
         }
         if (membersChanged) body.CompoundMembers = group.Members;

@@ -67,7 +67,7 @@ namespace rei::physics
             if (collider.IsTrigger()) _triggerEntities.push_back(entity);
             else CollectCompoundMember(entity);
         });
-        FinalizeCompoundGroups(physics);
+        FinalizeCompoundGroups();
         bool dynamicBodiesChanged = false;
         const auto removed = std::erase_if(_bodies, [&](const auto& entry)
         {
@@ -78,7 +78,7 @@ namespace rei::physics
                 FindEnabledCollider(entity)) return false;
             const auto& body = entry.second;
             dynamicBodiesChanged |= body.GetDynamicHandle() != BodyHandle{};
-            if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle);
+            if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle, body.IsTrigger && _compoundMembers.contains(entity));
             return true;
         });
         const auto sync = [&](const ecs::Entity entity, const auto& update)

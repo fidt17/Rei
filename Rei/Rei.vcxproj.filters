@@ -76,6 +76,8 @@
     <ClCompile Include="tests\PhysicsCompoundOverlapTests.cpp" />
     <ClCompile Include="tests\PhysicsCompoundTriggerTests.cpp" />
     <ClCompile Include="tests\PhysicsCompoundTriggerSwitchTests.cpp" />
+    <ClCompile Include="tests\PhysicsCompoundPropertiesTests.cpp" />
+    <ClCompile Include="tests\PhysicsCompoundLifecycleTests.cpp" />
     <ClCompile Include="tests\RemainingInputTextTests.cpp" />
     <ClCompile Include="tests\RemainingGlPipelineTests.cpp" />
     <ClCompile Include="tests\EngineInputLifecycleTests.cpp" />
@@ -925,6 +927,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltPhysicsBackend.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltBodies.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltColliderEvents.cpp" />
+    <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltTriggerEvents.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltQueries.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltShapeCasts.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltMotion.cpp" />
@@ -954,6 +957,8 @@
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltCollisionListener.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltConversions.h" />
     <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltQueryLayerFilter.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltColliderMaterial.h" />
+    <ClInclude Include="src\Modules\Physics\Backend\Jolt\JoltSimShapeFilter.h" />
     <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotion.h" />

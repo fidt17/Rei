@@ -51,21 +51,24 @@ namespace rei::physics::internal
 
     std::optional<BodyCastHit> JoltPhysicsBackend::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+        const QueryLayerFilter filter(layerMask, static_cast<JPH::ObjectLayer>(_objectLayerCount), CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+        const JoltQueryShapeFilter shapes(filter);
         const auto joltRay = ToJoltRay(ray, maxDistance);
-        JPH::RayCastResult hit;
-        if (!_world.GetNarrowPhaseQuery().CastRay(joltRay, hit, {}, filter)) return std::nullopt;
+        JPH::ClosestHitCollisionCollector<JPH::CastRayCollector> collector;
+        _world.GetNarrowPhaseQuery().CastRay(joltRay, JPH::RayCastSettings{}, collector, {}, filter, {}, shapes);
+        if (!collector.HadHit()) return std::nullopt;
 
-        return ResolveRayHit(_world.GetBodyLockInterface(), joltRay, maxDistance, hit);
+        return ResolveRayHit(_world.GetBodyLockInterface(), joltRay, maxDistance, collector.mHit);
     }
 
     std::vector<BodyCastHit> JoltPhysicsBackend::RaycastAll(const math::Ray& ray, const f32 maxDistance,
         const std::optional<u32> layerMask) const
     {
-        const QueryLayerFilter filter(layerMask, CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+        const QueryLayerFilter filter(layerMask, static_cast<JPH::ObjectLayer>(_objectLayerCount), CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER);
+        const JoltQueryShapeFilter shapes(filter);
         const auto joltRay = ToJoltRay(ray, maxDistance);
         JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
-        _world.GetNarrowPhaseQuery().CastRay(joltRay, JPH::RayCastSettings{}, collector, {}, filter);
+        _world.GetNarrowPhaseQuery().CastRay(joltRay, JPH::RayCastSettings{}, collector, {}, filter, {}, shapes);
         collector.Sort();
 
         std::vector<BodyCastHit> result;
@@ -99,11 +102,12 @@ namespace rei::physics::internal
     std::vector<BodyOverlapHit> JoltPhysicsBackend::OverlapShape(const math::Vector3& center, const JPH::Shape& shape,
         const glm::quat& rotation, const std::optional<u32> layerMask) const
     {
-        const QueryLayerFilter filter(layerMask);
+        const QueryLayerFilter filter(layerMask, static_cast<JPH::ObjectLayer>(_objectLayerCount));
+        const JoltQueryShapeFilter shapes(filter);
         const auto position = ToJoltPosition(center);
         const auto transform = JPH::RMat44::sRotationTranslation(ToJoltRotation(rotation), position);
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
-        _world.GetNarrowPhaseQuery().CollideShape(&shape, JPH::Vec3::sReplicate(1.0f), transform, {}, position, collector, {}, filter);
+        _world.GetNarrowPhaseQuery().CollideShape(&shape, JPH::Vec3::sReplicate(1.0f), transform, {}, position, collector, {}, filter, {}, shapes);
 
         std::unordered_set<BodyOverlapHit, BodyOverlapHitHash> visited;
         std::vector<BodyOverlapHit> overlaps;

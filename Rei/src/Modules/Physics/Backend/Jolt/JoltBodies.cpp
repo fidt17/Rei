@@ -17,7 +17,8 @@ namespace rei::physics::internal
         const auto [entry, inserted] = _bodies.try_emplace(body.BodyId);
         if (!inserted) return BodyOperationStatus::InvalidHandle;
 
-        const auto shape = CreateShape(geometry);
+        const auto compoundLayer = std::holds_alternative<CompoundShape>(geometry) ? std::make_shared<u8>(layer) : nullptr;
+        const auto shape = CreateShape(geometry, compoundLayer);
         if (shape.HasError())
         {
             _bodies.erase(entry);
@@ -28,7 +29,7 @@ namespace rei::physics::internal
         const auto nativeMotion = dynamic ? JPH::EMotionType::Dynamic
             : motion == BodyMotion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Static;
         JPH::BodyCreationSettings settings(shape.Get().GetPtr(), ToJoltPosition(transform.Position),
-            ToJoltRotation(transform.Rotation), nativeMotion, layer);
+            ToJoltRotation(transform.Rotation), nativeMotion, compoundLayer ? static_cast<JPH::ObjectLayer>(_objectLayerCount) : layer);
         settings.mUserData = body.BodyId;
         settings.mIsSensor = isTrigger;
         // Keep separate contacts when two child shapes touch the same body.
@@ -47,7 +48,7 @@ namespace rei::physics::internal
             _bodies.erase(entry);
             return BodyOperationStatus::CapacityExceeded;
         }
-        entry->second = {id, dynamic ? mass : std::nullopt};
+        entry->second = {id, dynamic ? mass : std::nullopt, compoundLayer};
         if (isTrigger) _triggers.try_emplace(body.BodyId, Trigger{id, {}, {}});
         return BodyOperationStatus::Success;
     }
@@ -70,6 +71,9 @@ namespace rei::physics::internal
 
         auto& bodies = _world.GetBodyInterface();
         const auto id = entry->second.Id;
+        if (_triggers.contains(body.BodyId) == isTrigger) return BodyOperationStatus::Success;
+        if (isTrigger) RemovePairs(_collisionPairs, body, ColliderEventKind::Collision, true);
+        else RemovePairs(_triggerPairs, body, ColliderEventKind::Trigger, true);
         bodies.SetIsSensor(id, isTrigger);
         bodies.InvalidateContactCache(id);
         if (isTrigger) _triggers.try_emplace(body.BodyId, Trigger{id, {}, {}});
@@ -85,7 +89,9 @@ namespace rei::physics::internal
 
         auto& bodies = _world.GetBodyInterface();
         const auto id = entry->second.Id;
-        bodies.SetObjectLayer(id, layer);
+        if (entry->second.CompoundLayer) *entry->second.CompoundLayer = layer;
+        else bodies.SetObjectLayer(id, layer);
+        _movedBodies.insert(body.BodyId);
         bodies.InvalidateContactCache(id);
         return BodyOperationStatus::Success;
     }
@@ -124,7 +130,7 @@ namespace rei::physics::internal
         return BodyOperationStatus::Success;
     }
 
-    BodyOperationStatus JoltPhysicsBackend::RemoveBody(const BodyHandle body)
+    BodyOperationStatus JoltPhysicsBackend::RemoveBody(const BodyHandle body, const bool triggerBecomesSolid)
     {
         const auto entry = _bodies.find(body.BodyId);
         if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
@@ -134,8 +140,8 @@ namespace rei::physics::internal
         _triggers.erase(body.BodyId);
         _movedBodies.erase(body.BodyId);
         _kinematicTargets.erase(body.BodyId);
-        RemovePairs(_triggerPairs, body, ColliderEventKind::Trigger);
-        RemovePairs(_collisionPairs, body, ColliderEventKind::Collision);
+        RemovePairs(_triggerPairs, body, ColliderEventKind::Trigger, triggerBecomesSolid);
+        RemovePairs(_collisionPairs, body, ColliderEventKind::Collision, true);
         bodies.RemoveBody(entry->second.Id);
         bodies.DestroyBody(entry->second.Id);
         _bodies.erase(entry);

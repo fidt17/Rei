@@ -72,6 +72,7 @@ namespace rei::physics
         REI_API bool SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center);
         REI_API bool SetBodyShape(BodyHandle body, const BodyShape& shape);
         REI_API bool RemoveBody(BodyHandle body);
+        bool RemoveBody(BodyHandle body, bool triggerBecomesSolid);
         REI_API bool Step(f32 deltaSeconds);
         bool StepFixed(f32 stepSeconds, u32 steps);
         REI_API std::vector<ColliderEvent> DrainColliderEvents();

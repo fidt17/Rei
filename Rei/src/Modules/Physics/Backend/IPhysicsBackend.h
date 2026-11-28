@@ -52,7 +52,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus ResetBodyMotion(BodyHandle body) = 0;
         virtual BodyOperationStatus SetBoxShape(BodyHandle body, const math::Vector3& halfExtents, const std::optional<math::Vector3>& center) = 0;
         virtual BodyOperationStatus SetBodyShape(BodyHandle body, const BodyShape& shape) = 0;
-        virtual BodyOperationStatus RemoveBody(BodyHandle body) = 0;
+        virtual BodyOperationStatus RemoveBody(BodyHandle body, bool triggerBecomesSolid = false) = 0;
         virtual bool Step(f32 deltaSeconds) = 0;
         virtual void PrepareKinematicMotion(f32 stepSpan) = 0;
         virtual std::vector<ColliderEvent> DrainColliderEvents() = 0;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <compare>
+#include <cmath>
 #include <set>
 #include <utility>
 
@@ -11,6 +12,8 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
+
+#include "JoltColliderMaterial.h"
 
 namespace rei::physics::internal
 {
@@ -31,20 +34,31 @@ namespace rei::physics::internal
         void OnContactAdded(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold,
             JPH::ContactSettings& settings) override
         {
-            if (!settings.mIsSensor) Record(first, second, manifold);
+            if (!settings.mIsSensor) Record(first, second, manifold, settings);
         }
 
         void OnContactPersisted(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold,
             JPH::ContactSettings& settings) override
         {
-            if (!settings.mIsSensor) Record(first, second, manifold);
+            if (!settings.mIsSensor) Record(first, second, manifold, settings);
         }
 
         std::set<ColliderPair> TakePairs() { return std::exchange(_pairs, {}); }
 
     private:
-        void Record(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold)
+        void Record(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings)
         {
+            const auto material = [](const JPH::Body& body, const JPH::SubShapeID& id)
+            {
+                const auto* shape = JoltColliderMaterial::Find(*body.GetShape(), id);
+                if (shape && shape->GetProperties()) return *shape->GetProperties();
+                return PhysicsMaterialProperties{body.GetFriction(), body.GetRestitution()};
+            };
+            const auto firstMaterial = material(first, manifold.mSubShapeID1);
+            const auto secondMaterial = material(second, manifold.mSubShapeID2);
+            settings.mCombinedFriction = std::sqrt(firstMaterial.Friction * secondMaterial.Friction);
+            settings.mCombinedRestitution = (std::max)(firstMaterial.Bounciness, secondMaterial.Bounciness);
+
             const auto a = first.GetUserData();
             const auto b = second.GetUserData();
             if (a == 0 || b == 0) return;

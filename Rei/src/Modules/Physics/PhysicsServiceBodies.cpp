@@ -34,12 +34,19 @@ namespace rei::physics
                 std::isfinite(shape.Radius + shape.CylinderHalfHeight) && IsFinite(shape.Center);
         }
 
+        bool IsValidMaterial(const PhysicsMaterialProperties& material)
+        {
+            return std::isfinite(material.Friction) && material.Friction >= 0.0f &&
+                material.Bounciness >= 0.0f && material.Bounciness <= 1.0f;
+        }
+
         bool IsValidShape(const CompoundShape& shape)
         {
             std::unordered_set<u64> ids;
             return !shape.Children.empty() && std::ranges::all_of(shape.Children, [&](const CompoundChild& child)
             {
                 return child.Id != 0 && ids.insert(child.Id).second && IsValidTransform({child.Position, child.Rotation}) &&
+                    (!child.Material || IsValidMaterial(*child.Material)) &&
                     std::visit([](const auto& primitive) { return IsValidShape(primitive); }, child.Shape);
             });
         }
@@ -49,10 +56,13 @@ namespace rei::physics
             return std::visit([](const auto& geometry) { return IsValidShape(geometry); }, shape);
         }
 
-        bool IsValidMaterial(const PhysicsMaterialProperties& material)
+        bool AreValidShapeLayers(const BodyShape& shape, const u32 layerCount)
         {
-            return std::isfinite(material.Friction) && material.Friction >= 0.0f &&
-                material.Bounciness >= 0.0f && material.Bounciness <= 1.0f;
+            const auto* compound = std::get_if<CompoundShape>(&shape);
+            return !compound || std::ranges::all_of(compound->Children, [layerCount](const CompoundChild& child)
+            {
+                return !child.Layer || *child.Layer < layerCount;
+            });
         }
 
         bool IsValidMass(const f32 mass)
@@ -93,7 +103,7 @@ namespace rei::physics
     BodyHandle PhysicsService::AddBody(const BodyTransform& transform, const BodyShape& shape, const BodyMotion motion,
         const PhysicsMaterialProperties& material, const u8 layer, std::optional<f32> mass, const bool isTrigger)
     {
-        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidShape(shape)) return {};
+        if (_nextBodyId == 0 || !IsValidTransform(transform) || !IsValidShape(shape) || !AreValidShapeLayers(shape, _settings.ObjectLayerCount)) return {};
         if (motion != BodyMotion::Static && motion != BodyMotion::Dynamic && motion != BodyMotion::Kinematic) return {};
         if (!IsValidMaterial(material)) return {};
         if (motion != BodyMotion::Dynamic) mass.reset();
@@ -165,13 +175,18 @@ namespace rei::physics
 
     bool PhysicsService::SetBodyShape(const BodyHandle body, const BodyShape& shape)
     {
-        if (!IsValidShape(shape)) return false;
+        if (!IsValidShape(shape) || !AreValidShapeLayers(shape, _settings.ObjectLayerCount)) return false;
         return _backend->SetBodyShape(body, shape) == internal::BodyOperationStatus::Success;
     }
 
     bool PhysicsService::RemoveBody(const BodyHandle body)
     {
-        if (_backend->RemoveBody(body) != internal::BodyOperationStatus::Success) return false;
+        return RemoveBody(body, false);
+    }
+
+    bool PhysicsService::RemoveBody(const BodyHandle body, const bool triggerBecomesSolid)
+    {
+        if (_backend->RemoveBody(body, triggerBecomesSolid) != internal::BodyOperationStatus::Success) return false;
         _syncContext.RetireCollider(body);
         return true;
     }

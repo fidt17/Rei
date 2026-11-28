@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "JoltCollisionListener.h"
+#include "JoltSimShapeFilter.h"
 #include "Modules/Physics/Backend/IPhysicsBackend.h"
 #include "Modules/Physics/PhysicsSettings.h"
 
@@ -23,6 +24,7 @@ namespace rei::physics::internal
         {
             JPH::BodyID Id;
             std::optional<f32> Mass;
+            std::shared_ptr<u8> CompoundLayer;
         };
 
         struct Trigger
@@ -94,7 +96,7 @@ namespace rei::physics::internal
 
         BodyOperationStatus ResetBodyMotion(const BodyHandle body) override;
 
-        BodyOperationStatus RemoveBody(const BodyHandle body) override;
+        BodyOperationStatus RemoveBody(BodyHandle body, bool triggerBecomesSolid) override;
 
         bool Step(const f32 deltaSeconds) override;
         void PrepareKinematicMotion(f32 stepSpan) override;
@@ -121,7 +123,8 @@ namespace rei::physics::internal
             f32 maxDistance, std::optional<u32> layerMask) const override;
 
     private:
-        void RemovePairs(std::set<ColliderPair>& pairs, const BodyHandle body, const ColliderEventKind kind);
+        void WakeContactPartner(const ColliderPair& pair, BodyHandle body);
+        void RemovePairs(std::set<ColliderPair>& pairs, BodyHandle body, ColliderEventKind kind, bool wakePartner);
 
         void RemoveMissingShapePairs(BodyHandle body, const CompoundShape* shape);
 
@@ -129,7 +132,7 @@ namespace rei::physics::internal
 
         void CollectOverlaps(const JPH::BodyID id, JPH::CollideShapeCollector& hits, const f32 separation = 0.0f) const;
 
-        void RetainSleepingCollisions(std::set<ColliderPair>& current) const;
+        void RetainSleepingCollisions(std::set<ColliderPair>& current);
 
         void UpdateTriggerTransform(const Trigger& trigger);
         void CollectTriggerEvents();
@@ -143,13 +146,13 @@ namespace rei::physics::internal
 
         BodyOperationStatus ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry);
 
-        static JPH::ShapeSettings::ShapeResult CreateShape(const BodyShape& geometry);
+        static JPH::ShapeSettings::ShapeResult CreateShape(const BodyShape& geometry, const std::shared_ptr<u8>& compoundLayer);
 
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const BoxShape& shape);
 
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const SphereShape& shape);
         static JPH::ShapeSettings::ShapeResult CreateCenteredShape(const CapsuleShape& shape);
-        static JPH::ShapeSettings::ShapeResult CreateCompoundShape(const CompoundShape& shape);
+        static JPH::ShapeSettings::ShapeResult CreateCompoundShape(const CompoundShape& shape, const std::shared_ptr<u8>& layer);
 
         std::optional<BodyCastHit> CastShape(const math::Ray& ray, const JPH::Shape& shape, const glm::quat& rotation,
             f32 maxDistance, std::optional<u32> layerMask) const;
@@ -165,6 +168,7 @@ namespace rei::physics::internal
         JPH::TempAllocatorImplWithMallocFallback _tempStorage{TEMP_STORAGE_BYTES};
         JPH::JobSystemSingleThreaded _jobs{JPH::cMaxPhysicsJobs};
         JoltCollisionListener _collisionListener;
+        JoltSimShapeFilter _simShapeFilter;
         JPH::PhysicsSystem _world;
         std::unordered_map<u64, Body> _bodies;
         std::unordered_map<u64, std::optional<BodyTransform>> _kinematicTargets;

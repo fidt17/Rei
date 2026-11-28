@@ -2,10 +2,12 @@
 #include "JoltPhysicsBackendImpl.h"
 
 #include "JoltConversions.h"
+#include "JoltColliderMaterial.h"
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/ConvexShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
@@ -52,12 +54,19 @@ namespace rei::physics::internal
 
     BodyOperationStatus JoltPhysicsBackend::ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry)
     {
-        const auto shape = CreateShape(geometry);
-        if (shape.HasError()) return BodyOperationStatus::BackendFailure;
         auto& bodies = _world.GetBodyInterface();
-        const bool wasCompound = !bodies.GetUseManifoldReduction(native.Id);
+        const bool wasCompound = native.CompoundLayer != nullptr;
         const auto* compound = std::get_if<CompoundShape>(&geometry);
-        if (wasCompound != (compound != nullptr)) bodies.SetUseManifoldReduction(native.Id, compound == nullptr);
+        auto layer = native.CompoundLayer;
+        if (compound && !layer) layer = std::make_shared<u8>(static_cast<u8>(bodies.GetObjectLayer(native.Id)));
+        const auto shape = CreateShape(geometry, layer);
+        if (shape.HasError()) return BodyOperationStatus::BackendFailure;
+        if (wasCompound != (compound != nullptr))
+        {
+            bodies.SetUseManifoldReduction(native.Id, compound == nullptr);
+            bodies.SetObjectLayer(native.Id, compound ? static_cast<JPH::ObjectLayer>(_objectLayerCount) : *layer);
+        }
+        native.CompoundLayer = compound ? layer : nullptr;
         bodies.SetShape(native.Id, shape.Get().GetPtr(), true, JPH::EActivation::Activate);
         if (wasCompound) RemoveMissingShapePairs(body, compound);
         _movedBodies.insert(body.BodyId);
@@ -65,13 +74,13 @@ namespace rei::physics::internal
         return BodyOperationStatus::Success;
     }
 
-    JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateShape(const BodyShape& geometry)
+    JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateShape(const BodyShape& geometry, const std::shared_ptr<u8>& compoundLayer)
     {
-        return std::visit([](const auto& shape)
+        return std::visit([&](const auto& shape)
         {
             if constexpr (std::is_same_v<std::decay_t<decltype(shape)>, CompoundShape>)
             {
-                return CreateCompoundShape(shape);
+                return CreateCompoundShape(shape, compoundLayer);
             }
             else
             {
@@ -99,7 +108,7 @@ namespace rei::physics::internal
         return JPH::CapsuleShapeSettings(shape.CylinderHalfHeight, shape.Radius).Create();
     }
 
-    JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCompoundShape(const CompoundShape& shape)
+    JPH::ShapeSettings::ShapeResult JoltPhysicsBackend::CreateCompoundShape(const CompoundShape& shape, const std::shared_ptr<u8>& layer)
     {
         JPH::StaticCompoundShapeSettings settings;
         for (const auto& child : shape.Children)
@@ -112,6 +121,7 @@ namespace rei::physics::internal
                     const auto rotation = ToJoltRotation(child.Rotation);
                     const auto position = ToJoltVector(child.Position) + rotation * ToJoltVector(primitive.Center);
                     centered.Get()->SetUserData(child.Id);
+                    static_cast<JPH::ConvexShape*>(centered.Get().GetPtr())->SetMaterial(new JoltColliderMaterial(layer, child.Layer, child.Material));
                     settings.AddShape(position, rotation, centered.Get().GetPtr());
                 }
                 return centered;
