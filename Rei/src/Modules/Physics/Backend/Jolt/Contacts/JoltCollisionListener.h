@@ -13,7 +13,7 @@
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 
-#include "JoltColliderMaterial.h"
+#include "../JoltColliderMaterial.h"
 
 namespace rei::physics::internal
 {

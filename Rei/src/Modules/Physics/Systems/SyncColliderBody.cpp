@@ -27,7 +27,8 @@ namespace rei::physics
         return material;
     }
 
-    void SyncCollidersSystem::Synchronize(PhysicsService& physics, const ecs::Entity entity, const Collider& collider, Body& body, bool changed)
+    void SyncCollidersSystem::SynchronizeStandalone(PhysicsService& physics, const ecs::Entity entity,
+        const Collider& collider, Body& body, bool changed)
     {
         if (!collider.IsEnabled())
         {
@@ -62,18 +63,11 @@ namespace rei::physics
             body.IsTrigger = isTrigger;
         }
         const auto& transform = GET(entity, Transform);
-        auto triggerRoot = ecs::NULL_ENTITY;
-        BodyHandle triggerParent;
-        if (isTrigger && !HAS(entity, PhysicsBody) && IS_ALIVE(transform.GetParent()))
-        {
-            triggerRoot = FindCompoundRoot(transform.GetParent(), changed);
-            const auto parent = _bodies.find(triggerRoot);
-            if (parent != _bodies.end() && !parent->second.IsTrigger) triggerParent = parent->second.Handle;
-        }
+        const auto attachment = isTrigger ? FindTriggerAttachment(entity, transform.GetParent(), changed) : TriggerAttachment{};
 
-        changed = changed || replaceBody || HAS(entity, ColliderChangedTag) || body.TriggerParent != triggerParent;
+        changed = changed || replaceBody || HAS(entity, ColliderChangedTag) || body.TriggerParent != attachment.Parent;
         auto root = ecs::NULL_ENTITY;
-        const auto hierarchyMotion = triggerParent != BodyHandle{} ? BodyMotion::Dynamic : motion;
+        const auto hierarchyMotion = attachment.Parent != BodyHandle{} ? BodyMotion::Dynamic : motion;
         if (!ReadHierarchy(entity, hierarchyMotion, root, body.Depth, changed))
         {
             RemoveBody(physics, body);
@@ -96,33 +90,12 @@ namespace rei::physics
         const auto shape = std::visit([](const auto& primitive) -> BodyShape { return primitive; },
             collider.GetBodyShape(transform.GetWorldScale()));
         const BodyTransform pose{.Position = transform.GetWorldPosition(), .Rotation = transform.GetWorldRotation()};
-        const auto updateAttachment = [&]
-        {
-            if (triggerParent == BodyHandle{})
-            {
-                if (body.IsTrigger && body.TriggerParent != BodyHandle{}) physics.SetTriggerAttachment(body.Handle, {});
-                body.TriggerParent = {};
-                return true;
-            }
-
-            const auto& parent = GET(triggerRoot, Transform);
-            const auto inverseRotation = glm::conjugate(parent.GetWorldRotation());
-            const BodyTransform localPose{
-                (pose.Position - parent.GetWorldPosition()).Rotate(inverseRotation),
-                glm::normalize(inverseRotation * pose.Rotation)
-            };
-            if (!physics.SetTriggerAttachment(body.Handle, triggerParent, localPose)) return false;
-            body.TriggerParent = triggerParent;
-            return true;
-        };
         body.Root = root;
         if (!replaceBody && body.Handle != BodyHandle{} &&
             (body.Shape == shape || physics.SetBodyShape(body.Handle, shape)))
         {
-            const bool driveKinematic = motion == BodyMotion::Kinematic && GetEngine().IsPlaymode();
-            const bool attached = triggerParent != BodyHandle{};
-            const bool updated = updateAttachment() && (attached || (driveKinematic
-                ? physics.SetKinematicTarget(body.Handle, pose) : physics.SetBodyTransform(body.Handle, pose)));
+            const bool updated = SynchronizeAttachment(physics, body, attachment, pose) &&
+                (attachment.Parent != BodyHandle{} || ApplyBodyPose(physics, body, pose));
             if (updated)
             {
                 body.Shape = shape;
@@ -137,7 +110,7 @@ namespace rei::physics
         if (body.Handle != BodyHandle{})
         {
             physics.GetSyncContext().RegisterCollider(body.Handle, entity, body.ColliderId);
-            updateAttachment();
+            SynchronizeAttachment(physics, body, attachment, pose);
         }
         body.Layer = layer;
         body.Motion = motion;
@@ -145,6 +118,44 @@ namespace rei::physics
         body.Mass = mass;
         body.Shape = shape;
         body.Material = material;
+    }
+
+    SyncCollidersSystem::TriggerAttachment SyncCollidersSystem::FindTriggerAttachment(const ecs::Entity entity,
+        const ecs::Entity parent, bool& changed) const
+    {
+        if (HAS(entity, PhysicsBody) || IS_DEAD(parent)) return {};
+
+        const auto root = FindCompoundRoot(parent, changed);
+        const auto entry = _bodies.find(root);
+        if (entry == _bodies.end() || entry->second.IsTrigger) return {};
+        return {root, entry->second.Handle};
+    }
+
+    bool SyncCollidersSystem::SynchronizeAttachment(PhysicsService& physics, Body& body,
+        const TriggerAttachment& attachment, const BodyTransform& pose) const
+    {
+        if (attachment.Parent == BodyHandle{})
+        {
+            if (body.IsTrigger && body.TriggerParent != BodyHandle{}) physics.SetTriggerAttachment(body.Handle, {});
+            body.TriggerParent = {};
+            return true;
+        }
+
+        const auto& parent = GET(attachment.Root, Transform);
+        const auto inverseRotation = glm::conjugate(parent.GetWorldRotation());
+        const BodyTransform localPose{
+            (pose.Position - parent.GetWorldPosition()).Rotate(inverseRotation),
+            glm::normalize(inverseRotation * pose.Rotation)
+        };
+        if (!physics.SetTriggerAttachment(body.Handle, attachment.Parent, localPose)) return false;
+        body.TriggerParent = attachment.Parent;
+        return true;
+    }
+
+    bool SyncCollidersSystem::ApplyBodyPose(PhysicsService& physics, const Body& body, const BodyTransform& pose)
+    {
+        if (body.Motion == BodyMotion::Kinematic && GetEngine().IsPlaymode()) return physics.SetKinematicTarget(body.Handle, pose);
+        return physics.SetBodyTransform(body.Handle, pose);
     }
 
     bool SyncCollidersSystem::ReadHierarchy(const ecs::Entity entity, const BodyMotion motion, ecs::Entity& root, size_t& depth, bool& changed) const

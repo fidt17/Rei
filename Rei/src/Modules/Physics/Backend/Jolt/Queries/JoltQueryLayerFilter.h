@@ -2,7 +2,6 @@
 
 #include <optional>
 
-#include "JoltColliderMaterial.h"
 #include "Modules/Physics/Layers/CollisionLayerConfiguration.h"
 
 #ifdef REI_USE_JOLT_CONFIG_HEADER
@@ -10,7 +9,6 @@
 #endif
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
-#include <Jolt/Physics/Collision/ShapeFilter.h>
 
 namespace rei::physics::internal
 {
@@ -31,26 +29,5 @@ namespace rei::physics::internal
         std::optional<u32> _mask;
         JPH::ObjectLayer _compoundLayer;
         std::optional<u8> _excludedLayer;
-    };
-
-    class JoltQueryShapeFilter final : public JPH::ShapeFilter
-    {
-    public:
-        explicit JoltQueryShapeFilter(const QueryLayerFilter& layers) : _layers(layers) {}
-
-        bool ShouldCollide(const JPH::Shape* target, const JPH::SubShapeID&) const override
-        {
-            const auto* material = JoltColliderMaterial::FindLeaf(*target);
-            return !material || _layers.ShouldCollide(material->GetLayer());
-        }
-
-        bool ShouldCollide(const JPH::Shape*, const JPH::SubShapeID&, const JPH::Shape* target,
-            const JPH::SubShapeID& targetId) const override
-        {
-            return ShouldCollide(target, targetId);
-        }
-
-    private:
-        const QueryLayerFilter& _layers;
     };
 }

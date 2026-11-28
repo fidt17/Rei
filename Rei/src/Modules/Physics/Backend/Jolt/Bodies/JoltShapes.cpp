@@ -1,8 +1,8 @@
 #include "pch.h"
-#include "JoltPhysicsBackendImpl.h"
+#include "../JoltPhysicsBackendImpl.h"
 
-#include "JoltConversions.h"
-#include "JoltColliderMaterial.h"
+#include "../JoltConversions.h"
+#include "../JoltColliderMaterial.h"
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>

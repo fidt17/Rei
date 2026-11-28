@@ -20,11 +20,13 @@ TEST_CASE("Render interpolation uses the last two fixed steps and resets on tele
     REQUIRE(physics.SetBodyVelocity(body, {.Linear = {60, 0, 0}, .Angular = {0, 6, 0}}));
     auto& context = physics.GetSyncContext();
     context.RegisterCollider(body, entity, 0);
-    auto& interpolation = context.GetPoseInterpolation();
-    interpolation.Track(entity, body, *physics.GetBodyTransform(body));
+    CHECK_FALSE(physics.HasRenderPoses());
+    physics.SetBodyInterpolation(entity, body, true);
+    CHECK(physics.HasRenderPoses());
 
     steps.Advance(physics, 2.5 / 60.0);
-    const auto published = interpolation.GetPose(entity);
+    physics.SetBodyInterpolation(entity, body, true);
+    const auto published = physics.GetRenderPose(entity);
     REQUIRE(published);
     REQUIRE(physics.GetBodyTransform(body));
     CHECK(physics.GetBodyTransform(body)->Position.x == Catch::Approx(2.0f));
@@ -34,18 +36,19 @@ TEST_CASE("Render interpolation uses the last two fixed steps and resets on tele
     CHECK(forward.z == Catch::Approx(std::cos(0.15f)).margin(0.002f));
 
     steps.Advance(physics, 0.25 / 60.0);
-    REQUIRE(interpolation.GetPose(entity));
-    CHECK(interpolation.GetPose(entity)->Position.x == Catch::Approx(1.75f));
+    REQUIRE(physics.GetRenderPose(entity));
+    CHECK(physics.GetRenderPose(entity)->Position.x == Catch::Approx(1.75f));
     const auto hit = physics.Raycast({{2.0f, 0, -2}, {0, 0, 1}}, 4);
     REQUIRE(hit);
     CHECK(hit->Entity == entity);
     CHECK_FALSE(physics.Raycast({{1.5f, 0, -2}, {0, 0, 1}}, 4));
 
     REQUIRE(physics.SetBodyTransform(body, {.Position = {10, 0, 0}}));
-    REQUIRE(interpolation.GetPose(entity));
-    CHECK(interpolation.GetPose(entity)->Position.x == Catch::Approx(10.0f));
+    REQUIRE(physics.GetRenderPose(entity));
+    CHECK(physics.GetRenderPose(entity)->Position.x == Catch::Approx(10.0f));
     REQUIRE(physics.RemoveBody(body));
-    CHECK_FALSE(interpolation.GetPose(entity));
+    CHECK_FALSE(physics.GetRenderPose(entity));
+    CHECK_FALSE(physics.HasRenderPoses());
 }
 
 TEST_CASE("Play interpolates child render matrices and leaves other bodies at the simulated pose", "[native][physics-step][physics-interpolation][engine-integration][isolated]")

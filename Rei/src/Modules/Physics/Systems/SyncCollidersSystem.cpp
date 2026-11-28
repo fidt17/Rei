@@ -39,25 +39,35 @@ namespace rei::physics
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_COLLIDERS.Id);
         auto& physics = GetPhysics();
         const bool isPlay = GetEngine().IsPlaymode();
-        auto& interpolation = physics.GetSyncContext().GetPoseInterpolation();
-        const auto visitColliders = [&](const auto& visitor)
+        CollectColliderGroups();
+        const auto retired = RetireMissingBodies(physics);
+        const bool dynamicBodiesChanged = SynchronizeBodies(physics, retired.Any, isPlay);
+        if (retired.Dynamic || dynamicBodiesChanged) RefreshDynamicBodies(physics);
+        if (!isPlay) physics.GetSyncContext().ClearRetiredColliders();
+    }
+
+    template <typename Visitor>
+    void SyncCollidersSystem::VisitEnabledColliders(const Visitor& visitor) const
+    {
+        for (const auto entity : _boxes->Entities())
         {
-            for (const auto entity : _boxes->Entities())
-            {
-                const auto& collider = GET(entity, BoxCollider);
-                if (collider.IsEnabled()) visitor(entity, collider);
-            }
-            for (const auto entity : _spheres->Entities())
-            {
-                const auto& collider = GET(entity, SphereCollider);
-                if (FindEnabledCollider(entity) == &collider) visitor(entity, collider);
-            }
-            for (const auto entity : _capsules->Entities())
-            {
-                const auto& collider = GET(entity, CapsuleCollider);
-                if (FindEnabledCollider(entity) == &collider) visitor(entity, collider);
-            }
-        };
+            const auto& collider = GET(entity, BoxCollider);
+            if (collider.IsEnabled()) visitor(entity, collider);
+        }
+        for (const auto entity : _spheres->Entities())
+        {
+            const auto& collider = GET(entity, SphereCollider);
+            if (FindEnabledCollider(entity) == &collider) visitor(entity, collider);
+        }
+        for (const auto entity : _capsules->Entities())
+        {
+            const auto& collider = GET(entity, CapsuleCollider);
+            if (FindEnabledCollider(entity) == &collider) visitor(entity, collider);
+        }
+    }
+
+    void SyncCollidersSystem::CollectColliderGroups()
+    {
         _compoundMembers.clear();
         for (auto& [entity, group] : _compoundGroups)
         {
@@ -66,15 +76,19 @@ namespace rei::physics
             group.HasTriggers = false;
         }
         _triggerEntities.clear();
-        visitColliders([&](const ecs::Entity entity, const Collider& collider)
+        VisitEnabledColliders([&](const ecs::Entity entity, const Collider& collider)
         {
             const bool isTrigger = collider.IsTrigger();
             if (isTrigger) _triggerEntities.push_back(entity);
             CollectCompoundMember(entity, isTrigger);
         });
         FinalizeCompoundGroups();
-        bool dynamicBodiesChanged = false;
-        const auto removed = std::erase_if(_bodies, [&](const auto& entry)
+    }
+
+    SyncCollidersSystem::RetiredBodies SyncCollidersSystem::RetireMissingBodies(PhysicsService& physics)
+    {
+        RetiredBodies retired;
+        retired.Any = std::erase_if(_bodies, [&](const auto& entry)
         {
             const auto entity = entry.first;
             if (_compoundGroups.contains(entity)) return false;
@@ -82,46 +96,59 @@ namespace rei::physics
                 IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, ActiveTag) &&
                 FindEnabledCollider(entity)) return false;
             const auto& body = entry.second;
-            dynamicBodiesChanged |= body.GetDynamicHandle() != BodyHandle{};
+            retired.Dynamic |= body.GetDynamicHandle() != BodyHandle{};
             if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle, body.IsTrigger && _compoundMembers.contains(entity));
             return true;
-        });
-        const auto sync = [&](const ecs::Entity entity, const auto& update)
-        {
-            const auto [entry, added] = _bodies.try_emplace(entity);
-            auto& body = entry->second;
-            const auto previousHandle = body.GetDynamicHandle();
-            const auto previousDepth = body.Depth;
-            update(body, added || (removed != 0 && body.Handle == BodyHandle{}));
-            if (isPlay && body.Handle != BodyHandle{} && body.Motion != BodyMotion::Static &&
-                HAS(entity, PhysicsBody) && GET(entity, PhysicsBody).IsInterpolated())
-            {
-                if (!interpolation.Tracks(entity, body.Handle))
-                    if (const auto pose = physics.GetBodyTransform(body.Handle)) interpolation.Track(entity, body.Handle, *pose);
-            }
-            else if (!interpolation.Empty()) interpolation.Untrack(entity);
-            const auto handle = body.GetDynamicHandle();
-            dynamicBodiesChanged |= previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
-        };
+        }) != 0;
+        return retired;
+    }
+
+    template <typename Update>
+    bool SyncCollidersSystem::SynchronizeBody(PhysicsService& physics, const ecs::Entity entity, const bool removed,
+        const bool isPlay, const Update& update)
+    {
+        const auto [entry, added] = _bodies.try_emplace(entity);
+        auto& body = entry->second;
+        const auto previousHandle = body.GetDynamicHandle();
+        const auto previousDepth = body.Depth;
+        update(body, added || (removed && body.Handle == BodyHandle{}));
+        SynchronizeInterpolation(physics, entity, body, isPlay);
+        const auto handle = body.GetDynamicHandle();
+        return previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
+    }
+
+    void SyncCollidersSystem::SynchronizeInterpolation(PhysicsService& physics, const ecs::Entity entity,
+        const Body& body, const bool isPlay) const
+    {
+        const bool enabled = isPlay && body.Handle != BodyHandle{} && body.Motion != BodyMotion::Static &&
+            HAS(entity, PhysicsBody) && GET(entity, PhysicsBody).IsInterpolated();
+        physics.SetBodyInterpolation(entity, body.Handle, enabled);
+    }
+
+    bool SyncCollidersSystem::SynchronizeBodies(PhysicsService& physics, const bool removed, const bool isPlay)
+    {
+        bool dynamicBodiesChanged = false;
+        for (const auto& [entity, group] : _compoundGroups)
+            dynamicBodiesChanged |= SynchronizeBody(physics, entity, removed, isPlay,
+                [&](Body& body, bool) { SynchronizeCompound(physics, entity, group, body); });
+
         const auto syncCollider = [&](const ecs::Entity entity, const Collider& collider)
         {
             if (_compoundMembers.contains(entity) || _compoundGroups.contains(entity)) return;
-            sync(entity, [&](Body& body, const bool added) { Synchronize(physics, entity, collider, body, added); });
+            dynamicBodiesChanged |= SynchronizeBody(physics, entity, removed, isPlay,
+                [&](Body& body, const bool changed) { SynchronizeStandalone(physics, entity, collider, body, changed); });
         };
-        for (const auto& [entity, group] : _compoundGroups)
-            sync(entity, [&](Body& body, bool) { SynchronizeCompound(physics, entity, group, body); });
-        visitColliders([&](const ecs::Entity entity, const Collider& collider)
+        VisitEnabledColliders([&](const ecs::Entity entity, const Collider& collider)
         {
             if (!collider.IsTrigger()) syncCollider(entity, collider);
         });
         for (const auto entity : _triggerEntities) syncCollider(entity, *FindEnabledCollider(entity));
-        if (dynamicBodiesChanged) RefreshDynamicBodies();
-        if (!isPlay) physics.GetSyncContext().ClearRetiredColliders();
+        return dynamicBodiesChanged;
     }
 
-    void SyncCollidersSystem::RefreshDynamicBodies()
+    void SyncCollidersSystem::RefreshDynamicBodies(PhysicsService& physics)
     {
-        auto& context = GetPhysics().GetSyncContext();
+        auto& context = physics.GetSyncContext();
         context.ClearDynamicBodies();
         for (const auto& [entity, body] : _bodies)
         {

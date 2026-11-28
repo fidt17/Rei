@@ -71,6 +71,6 @@ namespace rei::physics
         const auto entity = GetEntity();
         if (!IS_ALIVE(entity) || !HAS(entity, ActiveTag)) return {};
 
-        return GetPhysics().GetSyncContext().GetDynamicHandle(entity);
+        return GetPhysics().GetDynamicBodyHandle(entity);
     }
 }

@@ -4,7 +4,6 @@
 #include <algorithm>
 
 #include "Common/Transform/TransformChangedTag.h"
-#include "Engine/Engine.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
 #include "Modules/Physics/PhysicsService.h"
@@ -14,6 +13,12 @@
 
 namespace rei::physics
 {
+    struct SyncCollidersSystem::CompoundGeometry
+    {
+        BodyShape Shape;
+        PhysicsSyncContext::CompoundOwners Owners;
+    };
+
     ecs::Entity SyncCollidersSystem::FindCompoundRoot(const ecs::Entity entity, bool& geometryDirty) const
     {
         auto remaining = _ecs->GetAllEntities().size();
@@ -96,91 +101,87 @@ namespace rei::physics
         const auto& transform = GET(entity, Transform);
         const auto scale = replaceBody || poseChanged || membersChanged ? transform.GetWorldScale() : body.CompoundScale;
         const bool scaleChanged = glm::any(glm::greaterThan(glm::abs(glm::vec3(scale) - glm::vec3(body.CompoundScale)), glm::vec3(1e-5f)));
-        bool readShape = replaceBody || membersChanged || group.GeometryDirty || scaleChanged;
-        if (!readShape)
-        {
-            const auto& previous = std::get<CompoundShape>(body.Shape).Children;
-            for (size_t i = 0; i < group.Members.size(); ++i)
-            {
-                const auto& collider = *FindEnabledCollider(group.Members[i]);
-                if (previous[i].Material != ReadMaterialProperties(collider))
-                {
-                    readShape = true;
-                    break;
-                }
-            }
-        }
-
+        const bool readShape = replaceBody || membersChanged || group.GeometryDirty || scaleChanged ||
+            CompoundMaterialsChanged(group, std::get<CompoundShape>(body.Shape));
         auto& context = physics.GetSyncContext();
-        std::optional<BodyShape> shape;
-        PhysicsSyncContext::CompoundOwners owners;
+        const auto pose = readShape || poseChanged
+            ? std::optional{BodyTransform{transform.GetWorldPosition(), transform.GetWorldRotation()}} : std::nullopt;
+        std::optional<CompoundGeometry> geometry;
         if (readShape)
-        {
-            const auto inverseRotation = glm::conjugate(transform.GetWorldRotation());
-            const auto bodyPosition = transform.GetWorldPosition();
-            CompoundShape compound;
-            compound.Children.reserve(group.Members.size());
-            owners.reserve(group.Members.size());
-            std::unordered_map<ecs::Entity, std::pair<u64, i32>> previousIds;
-            if (const auto* previous = context.GetCompoundOwners(body.Handle))
-            {
-                for (const auto& [id, owner] : *previous)
-                    if (!owner.Removed) previousIds.emplace(owner.Entity, std::pair{id, owner.BehaviourId});
-            }
-            for (const auto child : group.Members)
-            {
-                const auto& collider = *FindEnabledCollider(child);
-                const auto& childTransform = GET(child, Transform);
-                const auto behaviour = collider.GetBehaviourId();
-                const auto old = previousIds.find(child);
-                const auto id = old != previousIds.end() && old->second.second == behaviour ? old->second.first : context.AllocateCompoundShapeId();
-                owners.emplace(id, PhysicsSyncContext::ColliderOwner{child, behaviour});
-                compound.Children.push_back({
-                    collider.GetBodyShape(childTransform.GetWorldScale()),
-                    (childTransform.GetWorldPosition() - bodyPosition).Rotate(inverseRotation),
-                    glm::normalize(inverseRotation * childTransform.GetWorldRotation()),
-                    id,
-                    physics.ResolveCollisionLayer(collider.GetLayer()),
-                    ReadMaterialProperties(collider)
-                });
-            }
-            shape = std::move(compound);
-        }
+            BuildCompoundGeometry(physics, group, body.Handle, *pose, geometry.emplace());
 
-        if (!replaceBody)
-        {
-            if (shape && *shape != body.Shape)
-            {
-                if (!physics.SetBodyShape(body.Handle, *shape))
-                {
-                    RemoveBody(physics, body);
-                    return;
-                }
-                body.Shape = std::move(*shape);
-                context.RegisterCompound(body.Handle, entity, std::move(owners));
-            }
-            if (body.IsTrigger && physics.SetBodyTrigger(body.Handle, false)) body.IsTrigger = false;
-            if (mass && body.Mass != mass && physics.SetBodyMass(body.Handle, *mass)) body.Mass = mass;
-            if (poseChanged)
-            {
-                const BodyTransform pose{transform.GetWorldPosition(), transform.GetWorldRotation()};
-                if (motion == BodyMotion::Kinematic && GetEngine().IsPlaymode()) physics.SetKinematicTarget(body.Handle, pose);
-                else physics.SetBodyTransform(body.Handle, pose);
-            }
-        }
-        else
+        if (replaceBody)
         {
             RemoveBody(physics, body);
-            const BodyTransform pose{transform.GetWorldPosition(), transform.GetWorldRotation()};
-            body.Handle = physics.AddBody(pose, *shape, motion, {}, 0, mass);
-            if (body.Handle != BodyHandle{}) context.RegisterCompound(body.Handle, entity, std::move(owners));
-            body.Shape = std::move(*shape);
+            body.Handle = physics.AddBody(*pose, geometry->Shape, motion, {}, 0, mass);
+            if (body.Handle != BodyHandle{}) context.RegisterCompound(body.Handle, entity, std::move(geometry->Owners));
+            body.Shape = std::move(geometry->Shape);
             body.Motion = motion;
             body.IsTrigger = false;
             body.Mass = mass;
         }
+        else
+        {
+            if (geometry && geometry->Shape != body.Shape)
+            {
+                if (!physics.SetBodyShape(body.Handle, geometry->Shape))
+                {
+                    RemoveBody(physics, body);
+                    return;
+                }
+                body.Shape = std::move(geometry->Shape);
+                context.RegisterCompound(body.Handle, entity, std::move(geometry->Owners));
+            }
+            if (body.IsTrigger && physics.SetBodyTrigger(body.Handle, false)) body.IsTrigger = false;
+            if (mass && body.Mass != mass && physics.SetBodyMass(body.Handle, *mass)) body.Mass = mass;
+            if (poseChanged) ApplyBodyPose(physics, body, *pose);
+        }
         SynchronizeMotionProperties(physics, body, settings.GetMotionProperties());
         if (membersChanged) body.CompoundMembers = group.Members;
         if (readShape) body.CompoundScale = scale;
+    }
+
+    bool SyncCollidersSystem::CompoundMaterialsChanged(const CompoundGroup& group, const CompoundShape& previous) const
+    {
+        for (size_t i = 0; i < group.Members.size(); ++i)
+        {
+            const auto& collider = *FindEnabledCollider(group.Members[i]);
+            if (previous.Children[i].Material != ReadMaterialProperties(collider)) return true;
+        }
+        return false;
+    }
+
+    void SyncCollidersSystem::BuildCompoundGeometry(PhysicsService& physics, const CompoundGroup& group,
+        const BodyHandle handle, const BodyTransform& pose, CompoundGeometry& geometry) const
+    {
+        auto& context = physics.GetSyncContext();
+        const auto inverseRotation = glm::conjugate(pose.Rotation);
+        auto& compound = geometry.Shape.emplace<CompoundShape>();
+        auto& owners = geometry.Owners;
+        compound.Children.reserve(group.Members.size());
+        owners.reserve(group.Members.size());
+        std::unordered_map<ecs::Entity, std::pair<u64, i32>> previousIds;
+        if (const auto* previous = context.GetCompoundOwners(handle))
+        {
+            for (const auto& [id, owner] : *previous)
+                if (!owner.Removed) previousIds.emplace(owner.Entity, std::pair{id, owner.BehaviourId});
+        }
+        for (const auto child : group.Members)
+        {
+            const auto& collider = *FindEnabledCollider(child);
+            const auto& transform = GET(child, Transform);
+            const auto behaviour = collider.GetBehaviourId();
+            const auto old = previousIds.find(child);
+            const auto id = old != previousIds.end() && old->second.second == behaviour ? old->second.first : context.AllocateCompoundShapeId();
+            owners.emplace(id, PhysicsSyncContext::ColliderOwner{child, behaviour});
+            compound.Children.push_back({
+                collider.GetBodyShape(transform.GetWorldScale()),
+                (transform.GetWorldPosition() - pose.Position).Rotate(inverseRotation),
+                glm::normalize(inverseRotation * transform.GetWorldRotation()),
+                id,
+                physics.ResolveCollisionLayer(collider.GetLayer()),
+                ReadMaterialProperties(collider)
+            });
+        }
     }
 }

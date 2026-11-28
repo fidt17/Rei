@@ -1,8 +1,9 @@
 #include "pch.h"
-#include "JoltPhysicsBackendImpl.h"
+#include "../JoltPhysicsBackendImpl.h"
 
-#include "JoltConversions.h"
+#include "../JoltConversions.h"
 #include "JoltQueryLayerFilter.h"
+#include "JoltQueryShapeFilter.h"
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>

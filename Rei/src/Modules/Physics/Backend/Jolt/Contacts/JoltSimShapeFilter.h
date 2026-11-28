@@ -1,6 +1,6 @@
 #pragma once
 
-#include "JoltColliderMaterial.h"
+#include "../JoltColliderMaterial.h"
 
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>

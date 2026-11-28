@@ -11,17 +11,14 @@ namespace rei::render
     std::optional<glm::mat4> GetRenderOffset(const Transform& transform)
     {
         const auto* physics = Services::GetInstance()->TryGetPhysics();
-        if (!physics) return std::nullopt;
-
-        const auto& interpolation = physics->GetSyncContext().GetPoseInterpolation();
-        if (interpolation.Empty()) return std::nullopt;
+        if (!physics || !physics->HasRenderPoses()) return std::nullopt;
 
         ECS_WORLD(GetInternalWorld());
         for (auto current = &transform; current; )
         {
             const auto entity = current->GetEntity();
             if (!IS_ALIVE(entity)) break;
-            if (const auto pose = interpolation.GetPose(entity))
+            if (const auto pose = physics->GetRenderPose(entity))
             {
                 const auto rotation = pose->Rotation * glm::conjugate(current->GetWorldRotation());
                 return glm::translate(glm::mat4(1), glm::vec3(pose->Position)) * glm::mat4_cast(rotation) *

@@ -9,6 +9,7 @@
 
 #include "Bodies/BodyHandle.h"
 #include "Bodies/BodyPoseInterpolation.h"
+#include "Scene/ColliderBindings.h"
 #include "Ecs/Entity.h"
 
 namespace rei::physics
@@ -16,14 +17,8 @@ namespace rei::physics
     class PhysicsSyncContext
     {
     public:
-        struct ColliderOwner
-        {
-            ecs::Entity Entity = ecs::NULL_ENTITY;
-            i32 BehaviourId = -1;
-            bool Removed = false;
-        };
-
-        using CompoundOwners = std::unordered_map<u64, ColliderOwner>;
+        using ColliderOwner = ColliderBindings::ColliderOwner;
+        using CompoundOwners = ColliderBindings::CompoundOwners;
 
         BodyPoseInterpolation& GetPoseInterpolation() { return _poseInterpolation; }
         const BodyPoseInterpolation& GetPoseInterpolation() const { return _poseInterpolation; }
@@ -60,86 +55,47 @@ namespace rei::physics
 
         std::span<const DynamicBody> GetDynamicBodiesInHierarchyOrder() const { return _dynamicBodies; }
 
-        void RegisterCollider(const BodyHandle handle, const ecs::Entity entity, const i32 behaviourId)
+        void RegisterCollider(BodyHandle handle, ecs::Entity entity, i32 behaviourId)
         {
-            _colliderOwners.emplace(handle.BodyId, ColliderOwner{entity, behaviourId});
+            _colliderBindings.RegisterCollider(handle, entity, behaviourId);
         }
 
-        u64 AllocateCompoundShapeId() { return _nextShapeId++; }
+        u64 AllocateCompoundShapeId() { return _colliderBindings.AllocateCompoundShapeId(); }
 
-        const CompoundOwners* GetCompoundOwners(const BodyHandle handle) const
+        const CompoundOwners* GetCompoundOwners(BodyHandle handle) const { return _colliderBindings.GetCompoundOwners(handle); }
+
+        void RegisterCompound(BodyHandle handle, ecs::Entity entity, CompoundOwners owners)
         {
-            const auto entry = _compoundChildren.find(handle.BodyId);
-            return entry == _compoundChildren.end() ? nullptr : &entry->second;
+            _colliderBindings.RegisterCompound(handle, entity, std::move(owners));
         }
 
-        void RegisterCompound(const BodyHandle handle, const ecs::Entity body, CompoundOwners owners)
+        ecs::Entity GetHitEntity(BodyHandle handle, u64 shapeId) const { return _colliderBindings.GetHitEntity(handle, shapeId); }
+
+        ColliderOwner GetColliderOwner(BodyHandle handle, u64 shapeId = 0) const
         {
-            _colliderOwners.insert_or_assign(handle.BodyId, ColliderOwner{body, -1});
-            auto& previous = _compoundChildren[handle.BodyId];
-            for (const auto& [id, owner] : previous)
-            {
-                if (owners.contains(id)) continue;
-                owners.emplace(id, ColliderOwner{owner.Entity, owner.BehaviourId, true});
-                if (!owner.Removed) _retiredShapes.emplace_back(handle, id);
-            }
-            previous = std::move(owners);
+            return _colliderBindings.GetColliderOwner(handle, shapeId);
         }
 
-        ecs::Entity GetHitEntity(const BodyHandle handle, const u64 shapeId) const
+        void ResetInterpolatedPose(BodyHandle handle, const BodyTransform& pose)
         {
-            const auto owner = GetColliderOwner(handle, shapeId);
-            return owner.Removed ? ecs::NULL_ENTITY : owner.Entity;
+            if (_poseInterpolation.Empty()) return;
+            const auto entity = _colliderBindings.GetColliderOwner(handle).Entity;
+            if (_poseInterpolation.Tracks(entity, handle)) _poseInterpolation.Track(entity, handle, pose);
         }
 
-        ColliderOwner GetColliderOwner(const BodyHandle handle, const u64 shapeId = 0) const
+        void RetireCollider(BodyHandle handle)
         {
-            const auto entry = _colliderOwners.find(handle.BodyId);
-            if (entry == _colliderOwners.end()) return {};
-            if (shapeId == 0) return entry->second;
-
-            const auto* owners = GetCompoundOwners(handle);
-            if (!owners) return {};
-            const auto child = owners->find(shapeId);
-            if (child == owners->end()) return {};
-            auto owner = child->second;
-            owner.Removed |= entry->second.Removed;
-            return owner;
+            const auto entity = _colliderBindings.RetireCollider(handle);
+            if (!_poseInterpolation.Empty() && entity && _poseInterpolation.Tracks(*entity, handle))
+                _poseInterpolation.Untrack(*entity);
         }
 
-        void RetireCollider(const BodyHandle handle)
-        {
-            const auto entry = _colliderOwners.find(handle.BodyId);
-            if (entry == _colliderOwners.end()) return;
-            if (_poseInterpolation.Tracks(entry->second.Entity, handle)) _poseInterpolation.Untrack(entry->second.Entity);
-            entry->second.Removed = true;
-            _retiredColliders.push_back(handle);
-        }
-
-        void ClearRetiredColliders()
-        {
-            for (const auto handle : _retiredColliders)
-            {
-                _colliderOwners.erase(handle.BodyId);
-                _compoundChildren.erase(handle.BodyId);
-            }
-            _retiredColliders.clear();
-            for (const auto& [handle, id] : _retiredShapes)
-            {
-                const auto entry = _compoundChildren.find(handle.BodyId);
-                if (entry != _compoundChildren.end()) entry->second.erase(id);
-            }
-            _retiredShapes.clear();
-        }
+        void ClearRetiredColliders() { _colliderBindings.ClearRetiredColliders(); }
 
     private:
         BodyPoseInterpolation _poseInterpolation;
         std::vector<DynamicBody> _dynamicBodies;
         std::unordered_map<ecs::Entity, BodyHandle> _handleByEntity;
-        std::unordered_map<u64, ColliderOwner> _colliderOwners;
-        std::unordered_map<u64, CompoundOwners> _compoundChildren;
-        std::vector<std::pair<BodyHandle, u64>> _retiredShapes;
-        u64 _nextShapeId = 1;
-        std::vector<BodyHandle> _retiredColliders;
+        ColliderBindings _colliderBindings;
     };
 }

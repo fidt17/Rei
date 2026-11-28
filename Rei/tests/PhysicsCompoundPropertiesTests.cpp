@@ -6,6 +6,38 @@
 using namespace rei;
 using namespace rei::physics;
 
+TEST_CASE("Invalid compound edits preserve the previously registered collider", "[native][physics-service][physics-compound]")
+{
+    PhysicsService physics({.ObjectLayerCount = 32});
+    const CompoundChild child{
+        BoxShape{{0.4f, 0.4f, 0.4f}}, {2, 0, 0}, {1, 0, 0, 0}, 1, 31
+    };
+    const auto body = physics.AddBody({}, CompoundShape{{child}}, BodyMotion::Static);
+    REQUIRE(body != BodyHandle{});
+
+    auto wrongLayer = child;
+    wrongLayer.Layer = 32;
+    wrongLayer.Position = {6, 0, 0};
+    CHECK(physics.AddBody({}, CompoundShape{{wrongLayer}}, BodyMotion::Static) == BodyHandle{});
+    REQUIRE_FALSE(physics.SetBodyShape(body, CompoundShape{{wrongLayer}}));
+
+    auto missingId = child;
+    missingId.Id = 0;
+    missingId.Position = {6, 0, 0};
+    REQUIRE_FALSE(physics.SetBodyShape(body, CompoundShape{{missingId}}));
+
+    auto wrongMaterial = child;
+    wrongMaterial.Material = PhysicsMaterialProperties{.Friction = -1};
+    CHECK_FALSE(physics.SetBodyShape(body, CompoundShape{{wrongMaterial}}));
+
+    const math::Ray ray{{}, {1, 0, 0}};
+    const auto hit = physics.Raycast(ray, 4);
+    REQUIRE(hit);
+    CHECK(hit->Body == body);
+    REQUIRE(physics.SetBodyShape(body, CompoundShape{}));
+    CHECK_FALSE(physics.Raycast(ray, 4));
+}
+
 TEST_CASE("Compound children retain independent layers in physical queries", "[native][physics-service][physics-compound]")
 {
     PhysicsService physics;

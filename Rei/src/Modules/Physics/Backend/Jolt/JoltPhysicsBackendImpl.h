@@ -5,8 +5,8 @@
 #include <unordered_set>
 #include <vector>
 
-#include "JoltCollisionListener.h"
-#include "JoltSimShapeFilter.h"
+#include "Contacts/JoltCollisionListener.h"
+#include "Contacts/JoltSimShapeFilter.h"
 #include "Modules/Physics/Backend/IPhysicsBackend.h"
 #include "Modules/Physics/PhysicsSettings.h"
 

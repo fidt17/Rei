@@ -53,6 +53,18 @@ namespace rei::physics
         return _backend->DrainColliderEvents();
     }
 
+    void PhysicsService::SetBodyInterpolation(const ecs::Entity entity, const BodyHandle body, const bool enabled)
+    {
+        auto& interpolation = _syncContext.GetPoseInterpolation();
+        if (!enabled)
+        {
+            if (!interpolation.Empty()) interpolation.Untrack(entity);
+            return;
+        }
+        if (interpolation.Tracks(entity, body)) return;
+        if (const auto pose = GetBodyTransform(body)) interpolation.Track(entity, body, *pose);
+    }
+
     bool PhysicsService::Step(const f32 deltaSeconds)
     {
         return StepFixed(deltaSeconds, 1);

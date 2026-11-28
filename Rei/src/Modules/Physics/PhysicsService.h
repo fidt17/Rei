@@ -38,6 +38,11 @@ namespace rei::physics
 
         PhysicsSyncContext& GetSyncContext() { return _syncContext; }
         const PhysicsSyncContext& GetSyncContext() const { return _syncContext; }
+        BodyHandle GetDynamicBodyHandle(ecs::Entity entity) const { return _syncContext.GetDynamicHandle(entity); }
+        bool HasRenderPoses() const { return !_syncContext.GetPoseInterpolation().Empty(); }
+        std::optional<BodyTransform> GetRenderPose(ecs::Entity entity) const { return _syncContext.GetPoseInterpolation().GetPose(entity); }
+        void SetInterpolationAlpha(f32 alpha) { _syncContext.GetPoseInterpolation().SetAlpha(alpha); }
+        void SetBodyInterpolation(ecs::Entity entity, BodyHandle body, bool enabled);
 
         // Returns an empty handle if the settings are invalid or the body could not be created.
         REI_API BodyHandle AddStaticBox(const StaticBoxSettings& settings);
@@ -142,7 +147,6 @@ namespace rei::physics
         std::vector<OverlapHit> OverlapBoxWithMask(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::optional<u32> layerMask) const;
         std::vector<OverlapHit> ResolveOverlapEntities(const std::vector<internal::BodyOverlapHit>& overlaps) const;
-        static std::optional<math::Ray> GetUnitCastRay(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask);
         std::vector<CastHit> ResolveCastEntities(const std::vector<internal::BodyCastHit>& hits) const;
         std::vector<CastHit> SphereCastAllWithMask(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const;
         std::vector<CastHit> CapsuleCastAllWithMask(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation,

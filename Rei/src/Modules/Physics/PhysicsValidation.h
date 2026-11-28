@@ -4,6 +4,8 @@
 #include <optional>
 
 #include "Common/Math/Vector3.h"
+#include "Bodies/BodyTransform.h"
+#include "Bodies/PhysicsMaterialProperties.h"
 #include "glm/gtc/quaternion.hpp"
 
 namespace rei::physics
@@ -34,5 +36,16 @@ namespace rei::physics
         if (!IsValidQueryRadius(radius) || !std::isfinite(height) || height * 0.5f < radius || !IsUnitRotation(rotation))
             return std::nullopt;
         return height * 0.5f - radius;
+    }
+
+    inline bool IsValidBodyTransform(const BodyTransform& transform)
+    {
+        return IsFinite(transform.Position) && IsUnitRotation(transform.Rotation);
+    }
+
+    inline bool IsValidPhysicsMaterial(const PhysicsMaterialProperties& material)
+    {
+        return std::isfinite(material.Friction) && material.Friction >= 0.0f &&
+            material.Bounciness >= 0.0f && material.Bounciness <= 1.0f;
     }
 }

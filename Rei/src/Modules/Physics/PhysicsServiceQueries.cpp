@@ -1,10 +1,7 @@
 #include "pch.h"
 #include "PhysicsService.h"
-#include "PhysicsValidation.h"
-
-#include <cmath>
-
 #include "Backend/IPhysicsBackend.h"
+#include "Queries/CastValidation.h"
 
 namespace rei::physics
 {
@@ -54,27 +51,11 @@ namespace rei::physics
         return BoxCastWithMask(ray, halfExtents, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
     }
 
-    std::optional<math::Ray> PhysicsService::GetUnitCastRay(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask)
-    {
-        if (layerMask == 0 || !std::isfinite(maxDistance) || maxDistance <= 0.0f) return std::nullopt;
-        if (!IsFinite(ray.Origin) || !IsFinite(ray.Direction)) return std::nullopt;
-
-        const auto& direction = ray.Direction;
-        const f64 length = std::hypot(static_cast<f64>(direction.x), direction.y, direction.z);
-        if (length == 0.0) return std::nullopt;
-
-        return math::Ray{ray.Origin, {
-            static_cast<f32>(direction.x / length),
-            static_cast<f32>(direction.y / length),
-            static_cast<f32>(direction.z / length)
-        }};
-    }
-
     std::optional<CastHit> PhysicsService::CastWithMask(const math::Ray& ray, const f32 maxDistance,
         const std::optional<u32> layerMask, const std::optional<f32> sphereRadius) const
     {
-        if (sphereRadius && !IsValidQueryRadius(*sphereRadius)) return std::nullopt;
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        const auto unitRay = sphereRadius ? ValidateSphereCast(ray, *sphereRadius, maxDistance, layerMask)
+            : GetUnitCastRay(ray, maxDistance, layerMask);
         if (!unitRay) return std::nullopt;
 
         return ResolveCastEntity(sphereRadius
@@ -85,21 +66,18 @@ namespace rei::physics
     std::optional<CastHit> PhysicsService::CapsuleCastWithMask(const math::Ray& ray, const f32 radius, const f32 height,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        const auto cylinderHalfHeight = GetCapsuleCylinderHalfHeight(radius, height, rotation);
-        if (!cylinderHalfHeight) return std::nullopt;
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
-        if (!unitRay) return std::nullopt;
+        const auto geometry = ValidateCapsuleCast(ray, radius, height, rotation, maxDistance, layerMask);
+        if (!geometry) return std::nullopt;
 
-        return ResolveCastEntity(*cylinderHalfHeight > 0.0f
-            ? _backend->CapsuleCast(*unitRay, radius, *cylinderHalfHeight, rotation, maxDistance, layerMask)
-            : _backend->SphereCast(*unitRay, radius, maxDistance, layerMask));
+        return ResolveCastEntity(geometry->CylinderHalfHeight > 0.0f
+            ? _backend->CapsuleCast(geometry->Ray, radius, geometry->CylinderHalfHeight, rotation, maxDistance, layerMask)
+            : _backend->SphereCast(geometry->Ray, radius, maxDistance, layerMask));
     }
 
     std::optional<CastHit> PhysicsService::BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        if (!IsValidHalfExtents(halfExtents) || !IsUnitRotation(rotation)) return std::nullopt;
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        const auto unitRay = ValidateBoxCast(ray, halfExtents, rotation, maxDistance, layerMask);
         if (!unitRay) return std::nullopt;
 
         return ResolveCastEntity(_backend->BoxCast(*unitRay, halfExtents, rotation, maxDistance, layerMask));

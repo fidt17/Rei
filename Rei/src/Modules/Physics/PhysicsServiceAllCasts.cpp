@@ -1,8 +1,7 @@
 #include "pch.h"
 #include "PhysicsService.h"
-#include "PhysicsValidation.h"
-
 #include "Backend/IPhysicsBackend.h"
+#include "Queries/CastValidation.h"
 
 namespace rei::physics
 {
@@ -65,8 +64,7 @@ namespace rei::physics
     std::vector<CastHit> PhysicsService::SphereCastAllWithMask(const math::Ray& ray, const f32 radius, const f32 maxDistance,
         const std::optional<u32> layerMask) const
     {
-        if (!IsValidQueryRadius(radius)) return {};
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        const auto unitRay = ValidateSphereCast(ray, radius, maxDistance, layerMask);
         if (!unitRay) return {};
 
         return ResolveCastEntities(_backend->SphereCastAll(*unitRay, radius, maxDistance, layerMask));
@@ -75,21 +73,18 @@ namespace rei::physics
     std::vector<CastHit> PhysicsService::CapsuleCastAllWithMask(const math::Ray& ray, const f32 radius, const f32 height,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        const auto cylinderHalfHeight = GetCapsuleCylinderHalfHeight(radius, height, rotation);
-        if (!cylinderHalfHeight) return {};
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
-        if (!unitRay) return {};
+        const auto geometry = ValidateCapsuleCast(ray, radius, height, rotation, maxDistance, layerMask);
+        if (!geometry) return {};
 
-        return ResolveCastEntities(*cylinderHalfHeight > 0.0f
-            ? _backend->CapsuleCastAll(*unitRay, radius, *cylinderHalfHeight, rotation, maxDistance, layerMask)
-            : _backend->SphereCastAll(*unitRay, radius, maxDistance, layerMask));
+        return ResolveCastEntities(geometry->CylinderHalfHeight > 0.0f
+            ? _backend->CapsuleCastAll(geometry->Ray, radius, geometry->CylinderHalfHeight, rotation, maxDistance, layerMask)
+            : _backend->SphereCastAll(geometry->Ray, radius, maxDistance, layerMask));
     }
 
     std::vector<CastHit> PhysicsService::BoxCastAllWithMask(const math::Ray& ray, const math::Vector3& halfExtents,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        if (!IsValidHalfExtents(halfExtents) || !IsUnitRotation(rotation)) return {};
-        const auto unitRay = GetUnitCastRay(ray, maxDistance, layerMask);
+        const auto unitRay = ValidateBoxCast(ray, halfExtents, rotation, maxDistance, layerMask);
         if (!unitRay) return {};
 
         return ResolveCastEntities(_backend->BoxCastAll(*unitRay, halfExtents, rotation, maxDistance, layerMask));
