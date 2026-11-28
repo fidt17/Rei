@@ -94,7 +94,7 @@ namespace rei::internal::engine
             updateStopwatch->Stop();
         });
 
-        _world->AddSystem([renderer]
+        if (!GetEngine().IsPlaymode()) _world->AddSystem([renderer]
         {
             renderer->Render();
         });
@@ -126,6 +126,7 @@ namespace rei::internal::engine
         if (GetEngine().IsPlaymode())
         {
             _world->AddSystem<physics::ApplyPhysicsTransformsSystem>();
+            _world->AddSystem([renderer] { renderer->Render(); });
             _world->AddSystem<physics::DispatchColliderEventsSystem>();
         }
 

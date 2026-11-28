@@ -141,7 +141,15 @@ namespace rei::physics
     bool PhysicsService::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
     {
         if (!IsValidTransform(transform)) return false;
-        return _backend->SetBodyTransform(body, transform) == internal::BodyOperationStatus::Success;
+        if (_backend->SetBodyTransform(body, transform) != internal::BodyOperationStatus::Success) return false;
+
+        auto& interpolation = _syncContext.GetPoseInterpolation();
+        if (!interpolation.Empty())
+        {
+            const auto owner = _syncContext.GetColliderOwner(body).Entity;
+            if (interpolation.Tracks(owner, body)) interpolation.Track(owner, body, transform);
+        }
+        return true;
     }
 
     bool PhysicsService::SetKinematicTarget(const BodyHandle body, const BodyTransform& transform)

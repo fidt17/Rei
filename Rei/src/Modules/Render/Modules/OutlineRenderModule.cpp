@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "OutlineRenderModule.h"
 #include "Common/Profiling/ProfileMarkers.h"
+#include "Modules/Render/RenderTransform.h"
 
 #include "Common/Transform/RectTransformUtility.h"
 #include "glm/ext/matrix_clip_space.hpp"
@@ -65,7 +66,7 @@ void rei::render::OutlineRenderModule::RenderMeshOutlines() const
         const Shader& shader = meshRenderer.GetRenderMaterial().GetShader();
         {
             REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
-            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), meshRenderer.GetTransform().CalculateWorldModelMatrix());
+            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), GetRenderModelMatrix(meshRenderer.GetTransform()));
         }
         meshRenderer.Render();
     }
@@ -83,7 +84,7 @@ void rei::render::OutlineRenderModule::RenderSpriteOutlines() const
         const Shader& shader = spriteRenderer.GetRenderMaterial().GetShader();
         {
             REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
-            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), spriteRenderer.GetTransform().CalculateWorldModelMatrix());
+            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), GetRenderModelMatrix(spriteRenderer.GetTransform()));
         }
         spriteRenderer.Render();
     }

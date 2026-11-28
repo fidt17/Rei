@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Bodies/BodyHandle.h"
+#include "Bodies/BodyPoseInterpolation.h"
 #include "Ecs/Entity.h"
 
 namespace rei::physics
@@ -23,6 +24,9 @@ namespace rei::physics
         };
 
         using CompoundOwners = std::unordered_map<u64, ColliderOwner>;
+
+        BodyPoseInterpolation& GetPoseInterpolation() { return _poseInterpolation; }
+        const BodyPoseInterpolation& GetPoseInterpolation() const { return _poseInterpolation; }
 
         struct DynamicBody
         {
@@ -107,6 +111,7 @@ namespace rei::physics
         {
             const auto entry = _colliderOwners.find(handle.BodyId);
             if (entry == _colliderOwners.end()) return;
+            if (_poseInterpolation.Tracks(entry->second.Entity, handle)) _poseInterpolation.Untrack(entry->second.Entity);
             entry->second.Removed = true;
             _retiredColliders.push_back(handle);
         }
@@ -128,6 +133,7 @@ namespace rei::physics
         }
 
     private:
+        BodyPoseInterpolation _poseInterpolation;
         std::vector<DynamicBody> _dynamicBodies;
         std::unordered_map<ecs::Entity, BodyHandle> _handleByEntity;
         std::unordered_map<u64, ColliderOwner> _colliderOwners;

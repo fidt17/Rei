@@ -10,6 +10,7 @@
 #include "Modules/Physics/PhysicsService.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/CapsuleCollider.h"
+#include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/physics/SphereCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
 
@@ -37,6 +38,8 @@ namespace rei::physics
 
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_COLLIDERS.Id);
         auto& physics = GetPhysics();
+        const bool isPlay = GetEngine().IsPlaymode();
+        auto& interpolation = physics.GetSyncContext().GetPoseInterpolation();
         const auto visitColliders = [&](const auto& visitor)
         {
             for (const auto entity : _boxes->Entities())
@@ -90,6 +93,13 @@ namespace rei::physics
             const auto previousHandle = body.GetDynamicHandle();
             const auto previousDepth = body.Depth;
             update(body, added || (removed != 0 && body.Handle == BodyHandle{}));
+            if (isPlay && body.Handle != BodyHandle{} && body.Motion != BodyMotion::Static &&
+                HAS(entity, PhysicsBody) && GET(entity, PhysicsBody).IsInterpolated())
+            {
+                if (!interpolation.Tracks(entity, body.Handle))
+                    if (const auto pose = physics.GetBodyTransform(body.Handle)) interpolation.Track(entity, body.Handle, *pose);
+            }
+            else if (!interpolation.Empty()) interpolation.Untrack(entity);
             const auto handle = body.GetDynamicHandle();
             dynamicBodiesChanged |= previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
         };
@@ -106,7 +116,7 @@ namespace rei::physics
         });
         for (const auto entity : _triggerEntities) syncCollider(entity, *FindEnabledCollider(entity));
         if (dynamicBodiesChanged) RefreshDynamicBodies();
-        if (!GetEngine().IsPlaymode()) physics.GetSyncContext().ClearRetiredColliders();
+        if (!isPlay) physics.GetSyncContext().ClearRetiredColliders();
     }
 
     void SyncCollidersSystem::RefreshDynamicBodies()

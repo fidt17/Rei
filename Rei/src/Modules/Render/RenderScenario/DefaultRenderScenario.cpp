@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 #include "Common/Profiling/ProfileMarkers.h"
+#include "Modules/Render/RenderTransform.h"
 #include "DefaultRenderScenario.h"
 
 #include <algorithm>
@@ -310,7 +311,7 @@ void rei::render::DefaultRenderScenario::RenderMeshRenderers(const i32 minSortin
         if (sortingOrder < minSortingOrder || sortingOrder > maxSortingOrder) continue;
 
         const Shader& shader = material.GetShader();
-        const auto modelMatrix = meshRenderer.GetTransform().CalculateWorldModelMatrix();
+        const auto modelMatrix = GetRenderModelMatrix(meshRenderer.GetTransform());
         const auto& model = meshRenderer.GetModel();
         _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
         {
@@ -339,7 +340,7 @@ void rei::render::DefaultRenderScenario::RenderMeshRenderersWithOverrideMaterial
         meshRenderer.SetMaterial(material);
 
         const Shader& shader = meshRenderer.GetRenderMaterial().GetShader();
-        const auto modelMatrix = meshRenderer.GetTransform().CalculateWorldModelMatrix();
+        const auto modelMatrix = GetRenderModelMatrix(meshRenderer.GetTransform());
         const auto& model = meshRenderer.GetModel();
         _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
         {
@@ -370,7 +371,7 @@ void rei::render::DefaultRenderScenario::RenderSpriteRenderers(const i32 minSort
         if (sortingOrder < minSortingOrder || sortingOrder > maxSortingOrder) continue;
 
         const Shader& shader = material.GetShader();
-        const auto modelMatrix = spriteRenderer.GetTransform().CalculateWorldModelMatrix();
+        const auto modelMatrix = GetRenderModelMatrix(spriteRenderer.GetTransform());
         const auto& model = spriteRenderer.GetModel();
         _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
         {
@@ -393,7 +394,7 @@ void rei::render::DefaultRenderScenario::RenderSpriteRenderersWithOverrideMateri
         if (!spriteRenderer.GetModel().IsLoaded()) continue;
 
         const Shader& shader = material->GetShader();
-        const auto modelMatrix = spriteRenderer.GetTransform().CalculateWorldModelMatrix();
+        const auto modelMatrix = GetRenderModelMatrix(spriteRenderer.GetTransform());
         const auto& model = spriteRenderer.GetModel();
         _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
         {

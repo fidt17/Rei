@@ -25,10 +25,12 @@ namespace rei::physics
         SERIALIZE f32 _linearDamping = BodyMotionProperties::DEFAULT_DAMPING;
         SERIALIZE f32 _angularDamping = BodyMotionProperties::DEFAULT_DAMPING;
         SERIALIZE bool _continuousCollisionDetection = false;
+        SERIALIZE bool _interpolate = false;
 
     public:
         REI_API BodyMotion GetMotion() const { return _kinematic ? BodyMotion::Kinematic : _motion; }
         REI_API f32 GetMass() const { return _mass; }
+        bool IsInterpolated() const { return _interpolate; }
         BodyMotionProperties GetMotionProperties() const
         {
             return {_gravityFactor, _linearDamping, _angularDamping, _continuousCollisionDetection};

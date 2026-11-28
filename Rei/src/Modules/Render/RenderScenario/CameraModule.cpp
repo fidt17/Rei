@@ -1,10 +1,12 @@
 ﻿#include "pch.h"
 #include "CameraModule.h"
+#include "Modules/Render/RenderTransform.h"
 
 void rei::render::CameraModule::OnBeforeRender()
 {
     _projectionMatrix = _camera.Get().GetProjectionMatrix();
     _viewMatrix = _camera.Get().GetViewMatrix();
+    if (const auto offset = GetRenderOffset(_camera.Get().GetTransform())) _viewMatrix *= glm::inverse(*offset);
     _camera.Get().GetOutputSize(_outputWidth, _outputHeight);
 }
 

@@ -57,6 +57,7 @@ namespace rei
 
         void SetPhysics(const std::shared_ptr<physics::PhysicsService>& value) { _physics = value; }
         REI_API physics::PhysicsService& GetPhysics() const;
+        const physics::PhysicsService* TryGetPhysics() const { return _engine ? _physics.get() : nullptr; }
 
         void SetInternalWorld(const std::shared_ptr<ecs::World>& world) { _internalWorld = world; }
         REI_API std::shared_ptr<ecs::World> GetInternalWorld() const { return _internalWorld; }

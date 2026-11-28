@@ -67,9 +67,15 @@ namespace rei::physics
         for (u32 step = 0; step < steps; ++step)
         {
             if (beforeStep) beforeStep(stepSeconds);
-            REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
-            if (step == 0) _backend->PrepareKinematicMotion(span);
-            succeeded &= _backend->Step(stepSeconds);
+            bool advanced;
+            {
+                REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
+                if (step == 0) _backend->PrepareKinematicMotion(span);
+                advanced = _backend->Step(stepSeconds);
+            }
+            _syncContext.GetPoseInterpolation().RecordStep(
+                [&](const BodyHandle body) { return _backend->GetBodyTransform(body); }, advanced);
+            succeeded &= advanced;
         }
         return succeeded;
     }

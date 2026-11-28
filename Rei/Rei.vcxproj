@@ -564,6 +564,7 @@
     <ClInclude Include="resources\rei_data_assets\render\RendererSettings.h" />
     <ClInclude Include="resources\rei_data_assets\physics\PhysicsMaterial.h" />
     <ClInclude Include="resources\rei_data_assets\physics\CollisionLayers.h" />
+    <ClInclude Include="src\Modules\Render\RenderTransform.h" />
     <ClInclude Include="src\Modules\Render\ToneMappingMode.h" />
     <ClInclude Include="resources\rei_behaviours\render\camera\Camera.h" />
     <ClInclude Include="resources\rei_behaviours\render\camera\CameraPerspectiveEnum.h" />
@@ -722,6 +723,7 @@
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotion.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotionProperties.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\BodyPoseInterpolation.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyTransform.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyShape.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyVelocity.h" />
@@ -864,6 +866,7 @@
     <ClCompile Include="src\Common\Math\Ray.cpp" />
     <ClCompile Include="src\Common\Math\Vector2.cpp" />
     <ClCompile Include="src\Common\Math\Vector3.cpp" />
+    <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
     <ClCompile Include="src\Modules\Render\Batching\InstancedQuadBatch.cpp" />
     <ClCompile Include="src\Common\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -1182,6 +1185,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsContinuousCollisionTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="tests\PhysicsPoseInterpolationTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp">

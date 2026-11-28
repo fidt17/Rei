@@ -35,6 +35,7 @@ namespace rei::physics
         const auto stepSeconds = 1.0f / static_cast<f32>(settings.StepsPerSecond);
         f64 wholeSteps = 0.0;
         _fractionalSteps = std::modf(_fractionalSteps + frameSeconds * settings.StepsPerSecond, &wholeSteps);
+        physics.GetSyncContext().GetPoseInterpolation().SetAlpha(static_cast<f32>(_fractionalSteps));
         const auto steps = static_cast<u32>((std::min)(wholeSteps, static_cast<f64>(settings.MaxStepsPerFrame)));
         if (steps == 0) return 0.0f;
 
