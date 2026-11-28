@@ -6,6 +6,7 @@
 #include "Common/Math/Vector3.h"
 #include "Modules/Behaviour/Behaviour.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
+#include "Modules/Physics/Bodies/BodyMotionProperties.h"
 #include "Modules/Physics/Bodies/BodyVelocity.h"
 
 namespace rei::physics
@@ -20,10 +21,14 @@ namespace rei::physics
         SERIALIZE BodyMotion _motion = BodyMotion::Dynamic;
         SERIALIZE bool _kinematic = false;
         SERIALIZE f32 _mass = 1.0f;
+        SERIALIZE f32 _gravityFactor = BodyMotionProperties::DEFAULT_GRAVITY_FACTOR;
+        SERIALIZE f32 _linearDamping = BodyMotionProperties::DEFAULT_DAMPING;
+        SERIALIZE f32 _angularDamping = BodyMotionProperties::DEFAULT_DAMPING;
 
     public:
         REI_API BodyMotion GetMotion() const { return _kinematic ? BodyMotion::Kinematic : _motion; }
         REI_API f32 GetMass() const { return _mass; }
+        BodyMotionProperties GetMotionProperties() const { return {_gravityFactor, _linearDamping, _angularDamping}; }
         // World-space linear (m/s) and angular (rad/s) velocity of a registered dynamic body.
         REI_API std::optional<BodyVelocity> GetVelocity() const;
         // Replaces both world-space velocities. Scheduled forces and torques continue to act.
@@ -47,6 +52,9 @@ namespace rei::physics
         {
             if (!std::isnormal(_mass) || _mass <= 0.0f) _mass = 1.0f;
             if (_motion != BodyMotion::Static && _motion != BodyMotion::Dynamic) _motion = BodyMotion::Dynamic;
+            if (!std::isfinite(_gravityFactor)) _gravityFactor = BodyMotionProperties::DEFAULT_GRAVITY_FACTOR;
+            if (!BodyMotionProperties::IsValidDamping(_linearDamping)) _linearDamping = BodyMotionProperties::DEFAULT_DAMPING;
+            if (!BodyMotionProperties::IsValidDamping(_angularDamping)) _angularDamping = BodyMotionProperties::DEFAULT_DAMPING;
         }
 
     private:

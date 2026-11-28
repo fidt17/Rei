@@ -68,6 +68,7 @@
     <ClCompile Include="tests\PhysicsBoundaryTests.cpp" />
     <ClCompile Include="tests\PhysicsServiceTests.cpp" />
     <ClCompile Include="tests\FixedUpdateTests.cpp" />
+    <ClCompile Include="tests\PhysicsBodyMotionPropertiesTests.cpp" />
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsBoxQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsKinematicTests.cpp" />
@@ -963,6 +964,7 @@
     <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotion.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\BodyMotionProperties.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyTransform.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyShape.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyVelocity.h" />

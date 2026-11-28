@@ -9,6 +9,7 @@
 
 #include "Bodies/BodyHandle.h"
 #include "Bodies/BodyMotion.h"
+#include "Bodies/BodyMotionProperties.h"
 #include "Bodies/BodyShape.h"
 #include "Bodies/BodyTransform.h"
 #include "Bodies/BodyVelocity.h"
@@ -62,6 +63,7 @@ namespace rei::physics
         REI_API bool SetKinematicTarget(BodyHandle body, const BodyTransform& transform);
         REI_API bool SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material);
         REI_API bool SetBodyMass(BodyHandle body, f32 mass);
+        REI_API bool SetBodyMotionProperties(BodyHandle body, const BodyMotionProperties& properties);
         REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse);
         REI_API bool ApplyImpulse(BodyHandle body, const math::Vector3& impulse, const math::Vector3& worldPoint);
         REI_API bool ApplyAngularImpulse(BodyHandle body, const math::Vector3& impulse);

@@ -37,13 +37,18 @@ namespace rei::physics
 
         auto motion = BodyMotion::Static;
         std::optional<f32> mass;
+        BodyMotionProperties motionProperties;
         if (HAS(entity, PhysicsBody))
         {
             const auto& settings = GET(entity, PhysicsBody);
             if (settings.IsEnabled())
             {
                 motion = settings.GetMotion();
-                if (motion == BodyMotion::Dynamic) mass = settings.GetMass();
+                if (motion == BodyMotion::Dynamic)
+                {
+                    mass = settings.GetMass();
+                    motionProperties = settings.GetMotionProperties();
+                }
             }
         }
         const bool replaceBody = body.Motion != motion || body.ColliderId != collider.GetBehaviourId();
@@ -85,6 +90,7 @@ namespace rei::physics
         {
             body.Mass = mass;
         }
+        if (!replaceBody) SynchronizeMotionProperties(physics, body, motionProperties);
         if (!changed && body.Root == root) return;
 
         const auto shape = std::visit([](const auto& primitive) -> BodyShape { return primitive; },
@@ -135,6 +141,7 @@ namespace rei::physics
         }
         body.Layer = layer;
         body.Motion = motion;
+        SynchronizeMotionProperties(physics, body, motionProperties);
         body.Mass = mass;
         body.Shape = shape;
         body.Material = material;
@@ -161,5 +168,12 @@ namespace rei::physics
         physics.RemoveBody(body.Handle);
         body.Handle = {};
         body.TriggerParent = {};
+        body.MotionProperties = {};
+    }
+
+    void SyncCollidersSystem::SynchronizeMotionProperties(PhysicsService& physics, Body& body, const BodyMotionProperties& properties)
+    {
+        if (body.Motion != BodyMotion::Dynamic || body.Handle == BodyHandle{} || body.MotionProperties == properties) return;
+        if (physics.SetBodyMotionProperties(body.Handle, properties)) body.MotionProperties = properties;
     }
 }

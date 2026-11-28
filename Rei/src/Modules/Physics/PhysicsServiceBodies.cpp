@@ -162,6 +162,11 @@ namespace rei::physics
         return _backend->SetBodyMass(body, mass) == internal::BodyOperationStatus::Success;
     }
 
+    bool PhysicsService::SetBodyMotionProperties(const BodyHandle body, const BodyMotionProperties& properties)
+    {
+        return properties.IsValid() && _backend->SetBodyMotionProperties(body, properties) == internal::BodyOperationStatus::Success;
+    }
+
     bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
     {
         if (!IsValidHalfExtents(halfExtents)) return false;

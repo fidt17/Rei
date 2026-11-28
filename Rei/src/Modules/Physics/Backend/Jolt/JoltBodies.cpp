@@ -36,6 +36,10 @@ namespace rei::physics::internal
         settings.mUseManifoldReduction = !std::holds_alternative<CompoundShape>(geometry);
         settings.mFriction = material.Friction;
         settings.mRestitution = material.Bounciness;
+        constexpr BodyMotionProperties defaults;
+        settings.mGravityFactor = defaults.GravityFactor;
+        settings.mLinearDamping = defaults.LinearDamping;
+        settings.mAngularDamping = defaults.AngularDamping;
         if (dynamic && mass)
         {
             settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;

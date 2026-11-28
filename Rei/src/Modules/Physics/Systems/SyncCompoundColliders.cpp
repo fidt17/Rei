@@ -179,6 +179,7 @@ namespace rei::physics
             body.IsTrigger = false;
             body.Mass = mass;
         }
+        SynchronizeMotionProperties(physics, body, settings.GetMotionProperties());
         if (membersChanged) body.CompoundMembers = group.Members;
         if (readShape) body.CompoundScale = scale;
     }

@@ -721,6 +721,7 @@
     <ClInclude Include="src\Modules\Physics\Backend\IPhysicsBackend.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyHandle.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyMotion.h" />
+    <ClInclude Include="src\Modules\Physics\Bodies\BodyMotionProperties.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyTransform.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyShape.h" />
     <ClInclude Include="src\Modules\Physics\Bodies\BodyVelocity.h" />
@@ -1175,6 +1176,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\FixedUpdateTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="tests\PhysicsBodyMotionPropertiesTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp">

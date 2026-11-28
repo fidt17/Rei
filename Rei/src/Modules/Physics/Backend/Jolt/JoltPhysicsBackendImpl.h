@@ -83,6 +83,7 @@ namespace rei::physics::internal
         BodyOperationStatus SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material) override;
 
         BodyOperationStatus SetBodyMass(const BodyHandle body, const f32 mass) override;
+        BodyOperationStatus SetBodyMotionProperties(BodyHandle body, const BodyMotionProperties& properties) override;
 
         BodyOperationStatus ApplyImpulse(const BodyHandle body, const math::Vector3& impulse,
             const std::optional<math::Vector3>& worldPoint) override;

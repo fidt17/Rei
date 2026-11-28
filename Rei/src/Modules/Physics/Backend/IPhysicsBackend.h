@@ -6,6 +6,7 @@
 #include "Common/Math/Ray.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
+#include "Modules/Physics/Bodies/BodyMotionProperties.h"
 #include "Modules/Physics/Bodies/BodyShape.h"
 #include "Modules/Physics/Bodies/BodyTransform.h"
 #include "Modules/Physics/Bodies/BodyVelocity.h"
@@ -44,6 +45,7 @@ namespace rei::physics::internal
         virtual BodyOperationStatus SetKinematicTarget(BodyHandle body, const BodyTransform& transform) = 0;
         virtual BodyOperationStatus SetBodyMaterial(BodyHandle body, const PhysicsMaterialProperties& material) = 0;
         virtual BodyOperationStatus SetBodyMass(BodyHandle body, f32 mass) = 0;
+        virtual BodyOperationStatus SetBodyMotionProperties(BodyHandle body, const BodyMotionProperties& properties) = 0;
         virtual BodyOperationStatus ApplyImpulse(BodyHandle body, const math::Vector3& impulse, const std::optional<math::Vector3>& worldPoint) = 0;
         virtual BodyOperationStatus ApplyAngularImpulse(BodyHandle body, const math::Vector3& impulse) = 0;
         virtual BodyOperationStatus ApplyForce(BodyHandle body, const math::Vector3& force, f32 durationSeconds,

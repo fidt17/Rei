@@ -8,6 +8,7 @@
 #include "Ecs/System.h"
 #include "Modules/Physics/Bodies/BodyHandle.h"
 #include "Modules/Physics/Bodies/BodyMotion.h"
+#include "Modules/Physics/Bodies/BodyMotionProperties.h"
 #include "Modules/Physics/Bodies/BodyShape.h"
 #include "Modules/Physics/Bodies/PhysicsMaterialProperties.h"
 
@@ -30,6 +31,7 @@ namespace rei::physics
             BodyHandle TriggerParent;
             u8 Layer = 0;
             std::optional<f32> Mass;
+            BodyMotionProperties MotionProperties;
             PhysicsMaterialProperties Material;
             std::vector<ecs::Entity> CompoundMembers;
             math::Vector3 CompoundScale;
@@ -52,6 +54,7 @@ namespace rei::physics
         void Synchronize(PhysicsService& physics, ecs::Entity entity, const Collider& collider, Body& body, bool changed);
         void RefreshDynamicBodies();
         void RemoveBody(PhysicsService& physics, Body& body);
+        static void SynchronizeMotionProperties(PhysicsService& physics, Body& body, const BodyMotionProperties& properties);
         static PhysicsMaterialProperties ReadMaterialProperties(const Collider& collider);
         bool ReadHierarchy(ecs::Entity entity, BodyMotion motion, ecs::Entity& root, size_t& depth, bool& changed) const;
         const Collider* FindEnabledCollider(ecs::Entity entity) const;
