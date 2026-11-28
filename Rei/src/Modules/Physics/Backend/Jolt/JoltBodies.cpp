@@ -134,6 +134,41 @@ namespace rei::physics::internal
         return BodyOperationStatus::Success;
     }
 
+    BodyOperationStatus JoltPhysicsBackend::SetBodyMotionProperties(const BodyHandle body, const BodyMotionProperties& properties)
+    {
+        const auto entry = _bodies.find(body.BodyId);
+        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
+
+        const auto id = entry->second.Id;
+        bool gravityChanged = false;
+        {
+            const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), id);
+            if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
+
+            auto& motion = *lock.GetBody().GetMotionProperties();
+            gravityChanged = motion.GetGravityFactor() != properties.GravityFactor;
+            motion.SetGravityFactor(properties.GravityFactor);
+            motion.SetLinearDamping(properties.LinearDamping);
+            motion.SetAngularDamping(properties.AngularDamping);
+        }
+        auto& bodies = _world.GetBodyInterface();
+        if (entry->second.ContinuousCollisionDetection != properties.ContinuousCollisionDetection)
+        {
+            entry->second.ContinuousCollisionDetection = properties.ContinuousCollisionDetection;
+            ApplyMotionQuality(entry->second, *bodies.GetShape(id));
+        }
+        if (gravityChanged) bodies.ActivateBody(id);
+        return BodyOperationStatus::Success;
+    }
+
+    void JoltPhysicsBackend::ApplyMotionQuality(const Body& body, const JPH::Shape& shape)
+    {
+        // Linear casts need a solid shape with a positive inner radius.
+        const auto quality = body.ContinuousCollisionDetection && shape.GetInnerRadius() > 0.0f
+            ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
+        _world.GetBodyInterface().SetMotionQuality(body.Id, quality);
+    }
+
     BodyOperationStatus JoltPhysicsBackend::RemoveBody(const BodyHandle body, const bool triggerBecomesSolid)
     {
         const auto entry = _bodies.find(body.BodyId);

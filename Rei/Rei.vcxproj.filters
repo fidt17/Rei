@@ -69,6 +69,7 @@
     <ClCompile Include="tests\PhysicsServiceTests.cpp" />
     <ClCompile Include="tests\FixedUpdateTests.cpp" />
     <ClCompile Include="tests\PhysicsBodyMotionPropertiesTests.cpp" />
+    <ClCompile Include="tests\PhysicsContinuousCollisionTests.cpp" />
     <ClCompile Include="tests\PhysicsCapsuleQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsBoxQueryTests.cpp" />
     <ClCompile Include="tests\PhysicsKinematicTests.cpp" />

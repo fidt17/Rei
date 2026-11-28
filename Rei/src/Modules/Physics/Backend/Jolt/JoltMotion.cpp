@@ -66,27 +66,6 @@ namespace rei::physics::internal
         return BodyOperationStatus::Success;
     }
 
-    BodyOperationStatus JoltPhysicsBackend::SetBodyMotionProperties(const BodyHandle body, const BodyMotionProperties& properties)
-    {
-        const auto entry = _bodies.find(body.BodyId);
-        if (entry == _bodies.end()) return BodyOperationStatus::InvalidHandle;
-
-        const auto id = entry->second.Id;
-        bool gravityChanged = false;
-        {
-            const JPH::BodyLockWrite lock(_world.GetBodyLockInterface(), id);
-            if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return BodyOperationStatus::BackendFailure;
-
-            auto& motion = *lock.GetBody().GetMotionProperties();
-            gravityChanged = motion.GetGravityFactor() != properties.GravityFactor;
-            motion.SetGravityFactor(properties.GravityFactor);
-            motion.SetLinearDamping(properties.LinearDamping);
-            motion.SetAngularDamping(properties.AngularDamping);
-        }
-        if (gravityChanged) _world.GetBodyInterface().ActivateBody(id);
-        return BodyOperationStatus::Success;
-    }
-
     BodyOperationStatus JoltPhysicsBackend::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse,
         const std::optional<math::Vector3>& worldPoint)
     {

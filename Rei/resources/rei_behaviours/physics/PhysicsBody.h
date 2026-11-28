@@ -24,11 +24,15 @@ namespace rei::physics
         SERIALIZE f32 _gravityFactor = BodyMotionProperties::DEFAULT_GRAVITY_FACTOR;
         SERIALIZE f32 _linearDamping = BodyMotionProperties::DEFAULT_DAMPING;
         SERIALIZE f32 _angularDamping = BodyMotionProperties::DEFAULT_DAMPING;
+        SERIALIZE bool _continuousCollisionDetection = false;
 
     public:
         REI_API BodyMotion GetMotion() const { return _kinematic ? BodyMotion::Kinematic : _motion; }
         REI_API f32 GetMass() const { return _mass; }
-        BodyMotionProperties GetMotionProperties() const { return {_gravityFactor, _linearDamping, _angularDamping}; }
+        BodyMotionProperties GetMotionProperties() const
+        {
+            return {_gravityFactor, _linearDamping, _angularDamping, _continuousCollisionDetection};
+        }
         // World-space linear (m/s) and angular (rad/s) velocity of a registered dynamic body.
         REI_API std::optional<BodyVelocity> GetVelocity() const;
         // Replaces both world-space velocities. Scheduled forces and torques continue to act.

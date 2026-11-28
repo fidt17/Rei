@@ -62,6 +62,7 @@ namespace rei::physics::internal
         if (compound && !layer) layer = std::make_shared<u8>(static_cast<u8>(bodies.GetObjectLayer(native.Id)));
         const auto shape = CreateShape(geometry, layer);
         if (shape.HasError()) return BodyOperationStatus::BackendFailure;
+        if (native.ContinuousCollisionDetection) ApplyMotionQuality(native, *shape.Get());
         if (wasCompound != (compound != nullptr))
         {
             bodies.SetUseManifoldReduction(native.Id, compound == nullptr);

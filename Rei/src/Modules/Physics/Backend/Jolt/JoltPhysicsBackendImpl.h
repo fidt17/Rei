@@ -25,6 +25,7 @@ namespace rei::physics::internal
             JPH::BodyID Id;
             std::optional<f32> Mass;
             std::shared_ptr<u8> CompoundLayer;
+            bool ContinuousCollisionDetection = false;
         };
 
         struct Trigger
@@ -144,6 +145,7 @@ namespace rei::physics::internal
         void RemoveScheduledLoads(const JPH::BodyID id);
 
         BodyOperationStatus ApplyMass(Body& body, const f32 mass);
+        void ApplyMotionQuality(const Body& body, const JPH::Shape& shape);
 
         BodyOperationStatus ReplaceShape(const BodyHandle body, Body& native, const BodyShape& geometry);
 

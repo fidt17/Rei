@@ -14,6 +14,7 @@ namespace rei::physics
         f32 GravityFactor = DEFAULT_GRAVITY_FACTOR;
         f32 LinearDamping = DEFAULT_DAMPING;
         f32 AngularDamping = DEFAULT_DAMPING;
+        bool ContinuousCollisionDetection = false;
 
         static bool IsValidDamping(const f32 value) { return std::isfinite(value) && value >= 0.0f; }
         bool IsValid() const
