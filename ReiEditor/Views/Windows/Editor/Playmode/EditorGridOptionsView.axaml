@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -11,80 +11,20 @@
         <playmode:EditorGridOptionsViewModel />
     </Design.DataContext>
 
-    <Button 
-        IsVisible="{Binding EngineActive}"
-        Classes="EditorIconButton"
-        ToolTip.Tip="Grid settings">
-        <Button.Styles>
-            <Style Selector="Button">
-                <Setter Property="AutomationProperties.Name" Value="Grid settings" />
-            </Style>
-        </Button.Styles>
-        <Image
-            Classes="EditorIcon" RenderOptions.BitmapInterpolationMode="HighQuality"
-            Source="/Assets/Icons/Lucide/grid-3x3.png" />
-
-        <Button.Flyout>
-            <Flyout FlyoutPresenterClasses="Default">
-                <Border>
-                    <Grid RowDefinitions="*,*">
-
-                        <!-- Grid Plane -->
-                        <Grid
-                            Grid.Row="0"
-                            ColumnDefinitions="Auto, *">
-                            <TextBlock
-                                Grid.Column="0"
-                                Text="Grid plane"
-                                Classes="h5"
-                                VerticalAlignment="Center"
-                                Margin="0,0,10,0" />
-                            <Grid
-                                Grid.Column="1"
-                                MinWidth="125"
-                                ColumnDefinitions="*,*,*">
-                                <ToggleButton
-                                    Grid.Column="0"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    IsChecked="{Binding XZ}">
-                                    <TextBlock Text="X" />
-                                </ToggleButton>
-                                <ToggleButton
-                                    Grid.Column="1"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    IsChecked="{Binding XY}">
-                                    <TextBlock Text="Y" />
-                                </ToggleButton>
-                                <ToggleButton
-                                    Grid.Column="2"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    IsChecked="{Binding YZ}">
-                                    <TextBlock Text="Z" />
-                                </ToggleButton>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Opacity -->
-                        <Grid
-                            Grid.Row="1"
-                            ColumnDefinitions="Auto, *">
-                            <TextBlock
-                                Grid.Column="0"
-                                Text="Opacity"
-                                Classes="h5"
-                                VerticalAlignment="Center"
-                                Margin="0,0,25,0" />
-                            <Slider
-                                Grid.Column="1"
-                                MinWidth="125"
-                                Minimum="0" Maximum="1" Value="{Binding Opacity}" />
-                        </Grid>
-                    </Grid>
-                </Border>
-            </Flyout>
-        </Button.Flyout>
-    </Button>
+    <StackPanel Spacing="6" IsVisible="{Binding EngineActive}">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Grid plane" Classes="rei-muted" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                <ToggleButton Classes="rei-toolbar-toggle" Content="XZ"
+                              IsChecked="{Binding XZ, Mode=TwoWay}" />
+                <ToggleButton Classes="rei-toolbar-toggle" Content="XY"
+                              IsChecked="{Binding XY, Mode=TwoWay}" />
+                <ToggleButton Classes="rei-toolbar-toggle" Content="YZ"
+                              IsChecked="{Binding YZ, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+        <TextBlock Text="Grid opacity" Classes="rei-muted" />
+        <Slider Classes="rei-slider" Minimum="0" Maximum="1"
+                Value="{Binding Opacity, Mode=TwoWay}" />
+    </StackPanel>
 </UserControl>

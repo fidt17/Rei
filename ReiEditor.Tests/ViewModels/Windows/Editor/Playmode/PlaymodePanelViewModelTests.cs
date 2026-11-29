@@ -1,3 +1,12 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+using Avalonia.VisualTree;
+using ReiEditor.Models.Services.Render;
+using ReiEditor.Views.Windows.Editor.Playmode;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using ReiEditor.Models.Services.Engine.Playmode;
@@ -191,6 +200,7 @@ public sealed class PlaymodePanelViewModelTests
         Assert.False(panel.EditorModeActive);
         Assert.False(panel.PlayModeActive);
         Assert.Equal(0, runner.Active.SubscriberCount);
+        Assert.Equal(0, runner.Starting.SubscriberCount);
         Assert.Equal(0, runner.EditorActive.SubscriberCount);
         Assert.Equal(0, runner.PlaymodeActive.SubscriberCount);
     }
@@ -277,14 +287,126 @@ public sealed class PlaymodePanelViewModelTests
         Assert.Equal(0, runner.PlaymodeActive.SubscriberCount);
     }
 
+    [AvaloniaFact]
+    public void ViewportSettingsStayAvailableAtNarrowWidthAndUpdateExistingOptions()
+    {
+        var runner = new TestEngineRunner();
+        runner.Active.Publish(true);
+        var settings = new RenderSettingsService { RenderMode = RenderMode.Shaded, IsUiRenderingEnabled = false };
+        var api = new RenderOptionsViewModelTests.TestRenderApi();
+        var grid = new EditorGridOptionsViewModelTests.TestGrid();
+        var windowController = new TestEngineWindowController();
+        var controls = new TransformationControlSettingsViewModelTests.TestControls();
+        using var panel = TestCreatePanel(runner, windowController,
+            new RenderModeSelectionViewModel(api, runner, settings), new EditorGridOptionsViewModel(grid, runner),
+            new UIRenderOptionsViewModel(api, runner, settings), new TransformationControlSettingsViewModel(controls));
+
+        var app = Application.Current!;
+        var theme = new FluentTheme();
+        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(theme);
+        app.Styles.Add(legacy);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+
+        var view = new PlayWindow { DataContext = panel };
+        var window = new Window { Width = 620, Height = 460, Content = view };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var badge = view.GetControl<TextBlock>("RenderModeSummary");
+            Assert.True(badge.IsEffectivelyVisible);
+            Assert.Equal("Shaded", badge.Text);
+            var transformTools = Assert.Single(view.GetVisualDescendants().OfType<TransformationSpaceSettingsView>());
+            Assert.False(transformTools.GetControl<ToggleButton>("RectTransformTool").IsEffectivelyVisible);
+            transformTools.GetControl<ToggleButton>("ScaleTool").IsChecked = true;
+            Assert.Equal(ReiEditor.Models.Services.TransformationControls.TransformationMode.Scale, controls.Mode);
+
+            var button = view.GetControl<Button>("ViewSettings");
+            var flyout = Assert.IsType<Flyout>(button.Flyout);
+            flyout.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen);
+            var content = Assert.IsType<StackPanel>(flyout.Content);
+            var mode = Assert.Single(content.GetVisualDescendants().OfType<ComboBox>());
+            var renderUi = Assert.Single(content.GetVisualDescendants().OfType<CheckBox>());
+            var xy = Assert.Single(content.GetVisualDescendants().OfType<ToggleButton>(), item => Equals(item.Content, "XY"));
+            var xz = Assert.Single(content.GetVisualDescendants().OfType<ToggleButton>(), item => Equals(item.Content, "XZ"));
+            var opacity = Assert.Single(content.GetVisualDescendants().OfType<Slider>());
+
+            Assert.Equal("Shaded", mode.SelectedItem);
+            Assert.False(renderUi.IsChecked);
+            Assert.True(xy.IsChecked);
+            Assert.Equal(0.5, opacity.Value);
+            mode.SelectedItem = "Depth";
+            renderUi.IsChecked = true;
+            xz.IsChecked = true;
+            opacity.Value = 0.75;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(RenderMode.Depth, settings.RenderMode);
+            Assert.True(settings.IsUiRenderingEnabled);
+            Assert.Equal((RenderMode.Depth, true), api.Requests[^1]);
+            Assert.Equal("Depth", badge.Text);
+            Assert.True(grid.Settings.RenderXZ);
+            Assert.False(xy.IsChecked);
+            Assert.Equal(0.75f, grid.Settings.Opacity);
+            flyout.Hide();
+
+            window.Width = 380;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.False(badge.IsEffectivelyVisible);
+            Assert.True(button.IsEffectivelyVisible);
+            flyout.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen);
+            Assert.Equal("Depth", mode.SelectedItem);
+            flyout.Hide();
+
+            var surface = view.GetControl<Border>("ViewportSurface");
+            Assert.Equal(Color.Parse("#101010"), Assert.IsAssignableFrom<ISolidColorBrush>(surface.Background).Color);
+            Assert.Equal(default, surface.BorderThickness);
+            Assert.Equal(default, surface.Padding);
+            var loading = view.GetControl<StackPanel>("ViewportLoading");
+            Assert.False(loading.IsEffectivelyVisible);
+            var toolbarBounds = button.Bounds;
+
+            runner.Active.Publish(false);
+            runner.Starting.Publish(true);
+            windowController.Pointer.Publish(new IntPtr(23));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(panel.WindowProvider);
+            Assert.True(loading.IsEffectivelyVisible);
+            Assert.True(button.IsEffectivelyVisible);
+            Assert.False(button.IsEffectivelyEnabled);
+            Assert.Equal(toolbarBounds, button.Bounds);
+
+            runner.Starting.Publish(false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(loading.IsEffectivelyVisible);
+            Assert.True(button.IsEffectivelyVisible);
+            Assert.False(button.IsEffectivelyEnabled);
+        }
+        finally
+        {
+            window.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(legacy);
+            app.Styles.Remove(theme);
+        }
+    }
+
     /// <summary>Creates panel with real commands and harmless tracking child VMs.</summary>
     private static PlaymodePanelViewModel TestCreatePanel(
         TestEngineRunner runner,
         TestEngineWindowController window,
-        TestRenderModeSelectionViewModel? render = null,
-        TestEditorGridOptionsViewModel? grid = null,
-        TestUiRenderOptionsViewModel? ui = null,
-        TestTransformationControlSettingsViewModel? transformations = null)
+        RenderModeSelectionViewModel? render = null,
+        EditorGridOptionsViewModel? grid = null,
+        UIRenderOptionsViewModel? ui = null,
+        TransformationControlSettingsViewModel? transformations = null)
     {
         var starter = new TestPlaymodeStarter(true);
         var start = new StartPlaymodeCommand(starter, new TestPlaymodeStartWorkflow());

@@ -9,7 +9,7 @@ namespace ReiEditor.Tests.ViewModels.Windows.Editor.Playmode;
 [Trait("Area", "Playmode")]
 public sealed class RenderOptionsViewModelTests
 {
-    private sealed class TestRenderApi : TestEngineApi
+    internal sealed class TestRenderApi : TestEngineApi
     {
         public List<(RenderMode Mode, bool Ui)> Requests { get; } = [];
         public override void ChangeRenderMode(RenderMode mode, bool renderUi) => Requests.Add((mode, renderUi));

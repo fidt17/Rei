@@ -1,5 +1,28 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.ToolbarToggle" TargetType="ToggleButton" BasedOn="{StaticResource Rei.Button}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Muted}" />
+            <Setter Property="Width" Value="{DynamicResource Rei.IconButtonSize}" />
+            <Setter Property="Height" Value="{DynamicResource Rei.IconButtonSize}" />
+            <Setter Property="MinHeight" Value="{DynamicResource Rei.IconButtonSize}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="FontSize" Value="12" />
+            <Style Selector="^:checked">
+                <Setter Property="Background" Value="{DynamicResource Rei.Selected}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            </Style>
+            <Style Selector="^:checked:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+            </Style>
+            <Style Selector="^:checked:pressed">
+                <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
     <Style Selector="Button.rei.rei-icon-button">
         <Setter Property="Width" Value="{DynamicResource Rei.IconButtonSize}" />
         <Setter Property="Height" Value="{DynamicResource Rei.IconButtonSize}" />
@@ -8,7 +31,10 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
         <Setter Property="FocusAdorner" Value="{x:Null}" />
     </Style>
-    <Style Selector="Button.rei-icon-button PathIcon">
+    <Style Selector="ToggleButton.rei-toolbar-toggle">
+        <Setter Property="Theme" Value="{StaticResource Rei.ToolbarToggle}" />
+    </Style>
+    <Style Selector="Button.rei-icon-button PathIcon, ToggleButton.rei-toolbar-toggle PathIcon">
         <Setter Property="Width" Value="{DynamicResource Rei.IconSize}" />
         <Setter Property="Height" Value="{DynamicResource Rei.IconSize}" />
     </Style>

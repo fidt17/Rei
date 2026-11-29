@@ -12,7 +12,7 @@ namespace ReiEditor.Tests.ViewModels.Windows.Editor.Playmode;
 [Trait("Area", "Playmode")]
 public sealed class TransformationControlSettingsViewModelTests
 {
-    private sealed class TestControls : ITransformationControlsService
+    internal sealed class TestControls : ITransformationControlsService
     {
         public event Action? StateChanged;
         public bool CanUseLocalSpace => false;

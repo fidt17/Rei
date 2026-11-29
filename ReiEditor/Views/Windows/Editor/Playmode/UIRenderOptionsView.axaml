@@ -11,12 +11,6 @@
         <playmode:UIRenderOptionsViewModel />
     </Design.DataContext>
 
-    <ToggleButton
-        IsVisible="{Binding EngineActive}"
-        Width="36"
-        HorizontalAlignment="Stretch"
-        HorizontalContentAlignment="Center"
-        IsChecked="{Binding RenderUi}">
-        <TextBlock Text="UI" />
-    </ToggleButton>
+    <CheckBox Classes="rei-inspector-checkbox" Content="Render UI" IsVisible="{Binding EngineActive}"
+              IsChecked="{Binding RenderUi, Mode=TwoWay}" />
 </UserControl>

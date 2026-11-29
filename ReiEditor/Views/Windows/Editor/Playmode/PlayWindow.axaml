@@ -1,8 +1,10 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:playmode="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Playmode"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:engineWindow="clr-namespace:ReiEditor.Views.Controls.EngineWindow"
              xmlns:playmode1="clr-namespace:ReiEditor.Views.Windows.Editor.Playmode"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -13,40 +15,52 @@
         <playmode:PlaymodePanelViewModel />
     </Design.DataContext>
 
-    <Border Classes="Window">
+    <Border Name="ViewportSurface" Background="{DynamicResource Rei.InsetSurface}">
         <Grid RowDefinitions="Auto, *">
 
-            <!-- Header -->
-            <Grid Grid.Row="0"
-                  ColumnDefinitions="*, *">
-                <StackPanel
-                    Grid.Column="0"
-                    Spacing="5"
-                    HorizontalAlignment="Left"
-                    Orientation="Horizontal">
+            <Border Background="{DynamicResource Rei.Header}" BorderBrush="{DynamicResource Rei.Border}"
+                    BorderThickness="0,0,0,1" Padding="8,0" Height="{DynamicResource Rei.PanelHeaderHeight}">
+                <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="32" SizeChanged="OnToolbarSizeChanged">
+                    <Border VerticalAlignment="Center" IsEnabled="{Binding EngineActive}">
+                        <playmode1:TransformationSpaceSettingsView DataContext="{Binding TransformationControlSettings}" />
+                    </Border>
 
-                    <playmode1:TransformationSpaceSettingsView
-                        DataContext="{Binding TransformationControlSettings}" />
+                    <TextBlock Grid.Column="1" Name="RenderModeSummary" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" Classes="rei-muted" FontSize="12" Margin="8,0,4,0"
+                               TextTrimming="CharacterEllipsis" Text="{Binding RenderModeSelection.SelectedRenderMode}" />
 
-                </StackPanel>
+                    <Button Grid.Column="2" Name="ViewSettings" Classes="rei quiet rei-icon-button rei-tooltip-target"
+                            VerticalAlignment="Center" IsEnabled="{Binding EngineActive}">
+                        <PathIcon Data="{StaticResource Rei.Icon.ViewSettings}" />
+                        <ToolTip.Tip>
+                            <ui:ReiToolTip Content="View settings" />
+                        </ToolTip.Tip>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="4" FlyoutPresenterClasses="rei-popover">
+                                <StackPanel Width="216" Spacing="8">
+                                    <playmode1:RenderModeSelectionView DataContext="{Binding RenderModeSelection}" />
+                                    <playmode1:UIRenderOptionsView DataContext="{Binding UIRenderOptions}" />
+                                    <Border Height="1" Background="{DynamicResource Rei.Border}" />
+                                    <playmode1:EditorGridOptionsView DataContext="{Binding EditorGridOptions}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+            </Border>
 
-                <StackPanel
-                    Grid.Column="1"
-                    Spacing="5"
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal">
-
-                    <playmode1:EditorGridOptionsView
-                        DataContext="{Binding EditorGridOptions}" />
-
-                    <playmode1:UIRenderOptionsView
-                        DataContext="{Binding UIRenderOptions}" />
-
-                    <playmode1:RenderModeSelectionView
-                        DataContext="{Binding RenderModeSelection}" />
-
-                </StackPanel>
-            </Grid>
+            <StackPanel Grid.Row="1" Name="ViewportLoading" Orientation="Horizontal" Spacing="8"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static converters:BoolConverters.And}">
+                        <Binding Path="EngineStarting" />
+                        <Binding Path="WindowProvider" Converter="{x:Static converters:ObjectConverters.IsNull}" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <ContentControl Classes="rei-busy-ring" Theme="{StaticResource Rei.BusyRing}"
+                                Opacity="0.65" VerticalAlignment="Center" IsVisible="{Binding EngineStarting}" />
+                <TextBlock Text="Loading scene…" Classes="rei-muted" VerticalAlignment="Center" />
+            </StackPanel>
 
             <ContentControl
                 Grid.Row="1"

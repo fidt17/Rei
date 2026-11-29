@@ -6,6 +6,7 @@
 #include "Modules/Render/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/LightingRenderModule.h"
+#include "Modules/Render/Modules/SpotLightDepthMap.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
 #include <limits>
 
@@ -145,7 +146,7 @@ TEST_CASE("SPOT_GL01 shader renders angular falloff hard edge range and additive
         }, {0, 1, 2, 0, 2, 3});
         quad.PostLoad();
         const auto pixel = [&](const f32 cosine, const f32 inner, const f32 outer, const f32 range = 1000, const i32 points = 0,
-            const i32 shadowIndex = -1, const f32 ambient = 0)
+            const i32 shadowIndex = -1, const f32 ambient = 0, const f32 shadowClipOffsetX = 0)
         {
             material->Use();
             shader->SetViewMatrices(glm::ortho(-1.0f, 1.0f, -1.0f, 1.0f, 0.1f, 10.0f), glm::mat4(1), glm::translate(glm::mat4(1), glm::vec3(0, 0, -2)));
@@ -165,7 +166,7 @@ TEST_CASE("SPOT_GL01 shader renders angular falloff hard edge range and additive
             shader->SetFloat("_SpotLights[0].InnerCosine", inner);
             shader->SetFloat("_SpotLights[0].OuterCosine", outer);
             shader->SetInt("_SpotShadowLightIndex", shadowIndex);
-            shader->SetMatrix4f("_SpotShadowFromWorld", glm::translate(glm::mat4(1), glm::vec3(0, 0, 2)));
+            shader->SetMatrix4f("_SpotShadowFromWorld", glm::translate(glm::mat4(1), glm::vec3(shadowClipOffsetX, 0, 2)));
             glClear(GL_COLOR_BUFFER_BIT);
             quad.Render();
             std::array<f32, 4> value{};
@@ -194,11 +195,25 @@ TEST_CASE("SPOT_GL01 shader renders angular falloff hard edge range and additive
         glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 3, 3, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depths.data());
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
         glActiveTexture(GL_TEXTURE0);
         REQUIRE(pixel(1, inner, outer, 1000, 1, -1, 0.125f) == Catch::Approx(0.625f).margin(0.001f));
         REQUIRE(pixel(1, inner, outer, 1000, 1, 0, 0.125f) == Catch::Approx(0.125f + 0.25f + 0.25f * 2 / 3).margin(0.001f));
+        // Project the center pixel to u = 3/8, between the shadowed and lit texel centers.
+        constexpr f32 betweenTexels = -9.0f / 32.0f;
+        const auto nearest = pixel(1, inner, outer, 1000, 0, 0, 0, betweenTexels);
+        REQUIRE(nearest == Catch::Approx(0.25f * 2 / 3).margin(0.001f));
+        glActiveTexture(GL_TEXTURE0 + render::Shader::GetSpotShadowTextureUnit());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glActiveTexture(GL_TEXTURE0);
+        const auto linear = pixel(1, inner, outer, 1000, 0, 0, 0, betweenTexels);
+        REQUIRE(linear > 0.25f / 3);
+        REQUIRE(linear < nearest);
+
         glDeleteTextures(1, &shadowTexture);
         quad.Dispose();
         REQUIRE(glGetError() == GL_NO_ERROR);
@@ -305,6 +320,76 @@ TEST_CASE("SPOT_PIPE01 real renderer reacts to spot direction disable range and 
             registry->Get<Transform>(cameraEntity).SetLocalPosition({0.5f, 0, 0});
         });
         REQUIRE(center(Capture(engine)) > 30);
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygon offset", "[native][gl][engine-integration][spotlight][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "spot shadow slope bias", PrepareRenderResources);
+        engine.Start();
+        engine.OnEngineThread([]
+        {
+            CreateCamera();
+            const auto mesh = CreateMesh(0, render::Color::White());
+            const auto light = CreateEntity("shadow caster");
+            GetEntityManager().AddBehaviour(light, 7311, nlohmann::json(), false);
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<Transform>(mesh).SetLocalPosition({0, 0, 2});
+            registry->Get<render::SpotLight>(light).SetCastShadows(true);
+            Refresh();
+
+            render::SpotLightDepthMap map;
+            const auto readCenterDepths = [&]
+            {
+                i32 previousTexture;
+                glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+                glBindTexture(GL_TEXTURE_2D, map.GetTexture());
+                i32 side;
+                glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &side);
+                REQUIRE(side >= 10);
+                std::vector<f32> depth(side * side);
+                glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+                glBindTexture(GL_TEXTURE_2D, previousTexture);
+                const auto center = (side / 2) * side + side / 2;
+                return std::array{depth[center - 5], depth[center + 4]};
+            };
+
+            glDisable(GL_POLYGON_OFFSET_FILL);
+            glPolygonOffset(0.25f, 4.0f);
+            REQUIRE(map.Render(true));
+            REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_FALSE);
+            i32 minFilter;
+            i32 magFilter;
+            glGetSamplerParameteriv(map.GetComparisonSampler(), GL_TEXTURE_MIN_FILTER, &minFilter);
+            glGetSamplerParameteriv(map.GetComparisonSampler(), GL_TEXTURE_MAG_FILTER, &magFilter);
+            REQUIRE(minFilter == GL_LINEAR);
+            REQUIRE(magFilter == GL_LINEAR);
+            const auto flat = readCenterDepths();
+            registry->Get<Transform>(mesh).SetRotation({0, 55, 0});
+            glEnable(GL_POLYGON_OFFSET_FILL);
+            REQUIRE(map.Render(true));
+            REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_TRUE);
+            const auto sloped = readCenterDepths();
+            f32 factor;
+            f32 units;
+            glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &factor);
+            glGetFloatv(GL_POLYGON_OFFSET_UNITS, &units);
+            glDisable(GL_POLYGON_OFFSET_FILL);
+            glPolygonOffset(0, 0);
+            map.Dispose();
+
+            REQUIRE(factor == 0.25f);
+            REQUIRE(units == 4.0f);
+            REQUIRE(flat[0] < 1.0f);
+            REQUIRE(flat[0] == flat[1]);
+            const auto slope = std::abs(sloped[0] - sloped[1]) / 9.0f;
+            REQUIRE(slope > 0.00001f);
+            const auto centerDepth = (sloped[0] + sloped[1]) * 0.5f;
+            REQUIRE(centerDepth - flat[0] > slope);
+        });
         engine.Stop();
     }, 30000, 1024);
 }

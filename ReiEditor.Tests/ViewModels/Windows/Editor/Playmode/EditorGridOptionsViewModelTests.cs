@@ -9,7 +9,7 @@ namespace ReiEditor.Tests.ViewModels.Windows.Editor.Playmode;
 [Trait("Area", "Playmode")]
 public sealed class EditorGridOptionsViewModelTests
 {
-    private sealed class TestGrid : IViewportGridService
+    internal sealed class TestGrid : IViewportGridService
     {
         public ViewportGridSettings Settings { get; } = new() { RenderXZ = false, RenderXY = true, Opacity = 0.5f };
         public List<(string Name, float Value)> Requests { get; } = [];

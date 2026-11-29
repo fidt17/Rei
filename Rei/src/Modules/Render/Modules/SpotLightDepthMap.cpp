@@ -10,6 +10,7 @@
 namespace
 {
     constexpr i32 MAP_SIZE = 1024;
+    constexpr f32 DEPTH_SLOPE_FACTOR = 1.5f;
 
     constexpr auto DEPTH_VERTEX = R"(#version 330 core
         layout(location = 0) in vec3 position;
@@ -57,8 +58,8 @@ bool rei::render::SpotLightDepthMap::Initialize()
     if (status == GL_FRAMEBUFFER_COMPLETE)
     {
         glGenSamplers(1, &_comparisonSampler);
-        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glSamplerParameteri(_comparisonSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glSamplerParameteri(_comparisonSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glSamplerParameteri(_comparisonSampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
@@ -108,10 +109,17 @@ bool rei::render::SpotLightDepthMap::Render(const bool requireShadowCaster)
     const auto depthTest = glIsEnabled(GL_DEPTH_TEST);
     GLboolean depthWrite;
     glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+    const auto polygonOffsetEnabled = glIsEnabled(GL_POLYGON_OFFSET_FILL);
+    f32 previousOffsetFactor;
+    f32 previousOffsetUnits;
+    glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &previousOffsetFactor);
+    glGetFloatv(GL_POLYGON_OFFSET_UNITS, &previousOffsetUnits);
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(DEPTH_SLOPE_FACTOR, 0.0f);
     glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
     glViewport(0, 0, MAP_SIZE, MAP_SIZE);
     constexpr f32 emptyDepth = 1.0f;
@@ -124,6 +132,8 @@ bool rei::render::SpotLightDepthMap::Render(const bool requireShadowCaster)
         glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
     });
 
+    glPolygonOffset(previousOffsetFactor, previousOffsetUnits);
+    if (!polygonOffsetEnabled) glDisable(GL_POLYGON_OFFSET_FILL);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     if (!depthTest) glDisable(GL_DEPTH_TEST);
