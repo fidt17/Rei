@@ -66,7 +66,10 @@ History is scoped to the open Editor project, not to a scene. Each entry decides
 | `rei_editor_get_entity` | `entityId` | Behaviour property names, types and JSON-compatible values. |
 | `rei_editor_rename_entity` | `entityId`, `newName` | Renames entity. Name must be non-empty, at most 128 characters. |
 | `rei_editor_add_behaviour` | `entityId`, `behaviourName` | Adds registered type. Already attached: unchanged success. |
+| `rei_editor_delete_behaviour` | `entityId`, `behaviourName` | Removes a registered type through the Inspector command. Returns `changed` and updated Editor entity details. An absent component returns unchanged success. Edit mode records Undo/Redo. Play mode changes the running scene until Stop. Does not save. |
 | `rei_editor_set_behaviour_property` | `entityId`, `behaviourName`, `propertyName`, `value` | Changes one serialized property. |
+
+Deletion reports `behaviour_required` when another component requires the target, `command_in_progress` when the command service is busy, or `delete_behaviour_failed` when removal fails. Verify native effects independently from the returned Editor state.
 
 ### Assets
 

@@ -172,7 +172,7 @@ public sealed class EngineApiActionCallbackTests
     public Task InspectorNumberEditInSecondSceneSupportsUndoAndRedo() => VerifyInspectorComponentHistoryAsync(ComponentHistory.EditAfterSceneSwitch);
 
     [NativeCallbackFact]
-    public Task InspectorNumberEditSupportsUndoAndRedoAfterPlayStop() => VerifyInspectorComponentHistoryAsync(ComponentHistory.PlayStop);
+    public Task InspectorComponentEditsInPlayDoNotChangeSavedSceneOrEditHistory() => VerifyInspectorComponentHistoryAsync(ComponentHistory.PlayStop);
 
     [NativeCallbackFact]
     public Task InspectorComponentAndPropertyHistoryFollowRestoredEntity() => VerifyInspectorComponentHistoryAsync(ComponentHistory.DeleteEntityAfterEdit);
@@ -494,7 +494,8 @@ public sealed class EngineApiActionCallbackTests
                     Assert.False(commands.CanRedo);
                 }
 
-                void AddComponent(int behaviourId) => Assert.Single(inspector.BehaviourSelection, item => item.BehaviourId == behaviourId)
+                void AddComponent(int behaviourId, EntityMonitorDrawerViewModel? target = null) =>
+                    Assert.Single((target ?? inspector).BehaviourSelection, item => item.BehaviourId == behaviourId)
                     .SelectCommand.Execute(null);
 
                 void EditNumber(int number)
@@ -543,8 +544,23 @@ public sealed class EngineApiActionCallbackTests
                         StopNativeEngine();
                         StartNativeEngine(EngineRunMode.PlayMode);
                         Assert.True(await loader.LoadSceneAsync(playScene));
-                        AssertComponentNumber(expected);
+                        var playInstance = Assert.IsType<GameEntity>(playScene.GetById(id));
+                        scenes.Scene.Value = playScene;
+                        components.RefreshComponents(playInstance);
+                        sync.UpdateEntityState(playInstance);
+                        using (var playInspector = CreateInspector(playInstance))
+                        {
+                            view.DataContext = playInspector;
+                            AssertComponentNumber(expected, inspectedEntity: playInstance);
+                            EditNumber(61);
+                            AssertComponentNumber(61, inspectedEntity: playInstance);
+                            DeleteComponent();
+                            AssertComponentNumber(null, inspectedEntity: playInstance);
+                            AddComponent(PROBE_ID, playInspector);
+                            AssertComponentNumber(97, inspectedEntity: playInstance);
+                        }
                         Assert.False(commands.CanUndo);
+                        Assert.False(commands.CanRedo);
 
                         var restored = new TaskCompletionSource<Scene>(TaskCreationOptions.RunContinuationsAsynchronously);
                         void SceneRestored(Scene? current)

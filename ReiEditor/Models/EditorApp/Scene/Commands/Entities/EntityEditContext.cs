@@ -12,6 +12,10 @@ internal static class EntityEditContext
         && !(engine.IsActive.Value && engine.ActiveMode == EngineRunMode.PlayMode)
         && ReferenceEquals(scene?.GetById(entity.Id), entity);
 
+    public static bool CanEditPlayInstance(IEngineRunner engine, EditorScene scene, GameEntity entity) =>
+        !engine.IsEngineStarting.Value && engine.IsActive.Value && engine.ActiveMode == EngineRunMode.PlayMode
+        && ReferenceEquals(scene.GetById(entity.Id), entity);
+
     public static GameEntity? FindHistoryEntity(EditorScene scene, GameEntity entity, EditorScene? currentScene)
     {
         if (currentScene == null || !ReferenceEquals(scene.GetById(entity.Id), entity)) return null;

@@ -44,7 +44,11 @@ public sealed class SetComponentPropertyCommand(
     public Task SetAsync(GameEntity entity, BehaviourComponent component, SerializedProperty property, object value)
     {
         if (commands.IsBusy || scenes.CurrentScene.Value is not { } scene) return Task.CompletedTask;
-        return commands.ExecuteAsync(this, new Target(scene, entity, component, property, value));
+        var target = new Target(scene, entity, component, property, value);
+        if (!EntityEditContext.CanEditPlayInstance(engine, scene, entity)) return commands.ExecuteAsync(this, target);
+
+        if (IsCurrentProperty(target)) Apply(target);
+        return Task.CompletedTask;
     }
 
     public void RecordAppliedColor(GameEntity entity, BehaviourComponent component, SerializedProperty property, SerializedColorValue before)
@@ -56,15 +60,17 @@ public sealed class SetComponentPropertyCommand(
         if (IsCurrent(target)) commands.RecordApplied(new HistoryEntry(this, target, before, after));
     }
 
-    Task<object?> IEditorCommand<Target, object?>.ExecuteAsync(Target target)
+    Task<object?> IEditorCommand<Target, object?>.ExecuteAsync(Target target) =>
+        Task.FromResult(IsCurrent(target) ? Apply(target) : null);
+
+    private static object? Apply(Target target)
     {
-        if (!IsCurrent(target)) return Task.FromResult<object?>(null);
         var before = Read(target.Property);
         var after = Normalize(GetValueProperty(target.Property), target.Value);
-        if (before == null || after == null || SameValue(before, after)) return Task.FromResult<object?>(null);
+        if (before == null || after == null || SameValue(before, after)) return null;
 
         Write(target.Property, after);
-        return Task.FromResult(Matches(target.Property, after) ? before : null);
+        return Matches(target.Property, after) ? before : null;
     }
 
     IEditorHistoryEntry? IUndoableEditorCommand<Target, object?>.CreateHistoryEntry(Target target, object? before)
@@ -99,12 +105,13 @@ public sealed class SetComponentPropertyCommand(
         return IsCurrent(restored) ? property : null;
     }
 
-    private bool IsCurrent(Target target)
+    private bool IsCurrent(Target target) => ReferenceEquals(target.Scene, scenes.CurrentScene.Value)
+        && EntityEditContext.CanEdit(engine, target.Scene, target.Entity) && IsCurrentProperty(target);
+
+    private static bool IsCurrentProperty(Target target)
     {
         var root = target.Property.ParentProperty ?? target.Property;
-        return ReferenceEquals(target.Scene, scenes.CurrentScene.Value)
-            && EntityEditContext.CanEdit(engine, target.Scene, target.Entity)
-            && target.Entity.HasBehaviour(target.Component)
+        return target.Entity.HasBehaviour(target.Component)
             && target.Component.Properties.TryGetValue(root.Name, out var property)
             && ReferenceEquals(property, root)
             && (ReferenceEquals(root, target.Property) || IsCurrentChild(root, target.Property));

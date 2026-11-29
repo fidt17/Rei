@@ -49,7 +49,11 @@ public sealed class AddComponentCommand(
     public Task AddAsync(GameEntity entity, int componentId)
     {
         if (commands.IsBusy || scenes.CurrentScene.Value is not { } scene) return Task.CompletedTask;
-        return commands.ExecuteAsync(this, new Target(scene, entity, componentId));
+        if (!EntityEditContext.CanEditPlayInstance(engine, scene, entity))
+            return commands.ExecuteAsync(this, new Target(scene, entity, componentId));
+
+        if (!entity.HasComponent(componentId)) Add(entity, componentId);
+        return Task.CompletedTask;
     }
 
     Task<BehaviourComponent[]?> IEditorCommand<Target, BehaviourComponent[]?>.ExecuteAsync(Target target)

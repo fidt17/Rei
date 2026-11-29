@@ -115,6 +115,16 @@ public sealed class ReiEditorMcpTools
         return Execute(() => _gateway.AddBehaviourAsync(entityId, behaviourName, cancellationToken));
     }
 
+    [McpServerTool(Name = "rei_editor_delete_behaviour", Title = "Delete Rei behaviour", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Removes a registered behaviour from a scene entity through Inspector's component command. An absent behaviour is unchanged. Does not save the project.")]
+    public Task<ReiBehaviourMutationResult> DeleteBehaviour(
+        [Description("Scene entity ID.")] int entityId,
+        [Description("Registered behaviour type name.")] string behaviourName,
+        CancellationToken cancellationToken)
+    {
+        return Execute(() => _gateway.DeleteBehaviourAsync(entityId, behaviourName, cancellationToken));
+    }
+
     [McpServerTool(Name = "rei_editor_set_behaviour_property", Title = "Set Rei behaviour property", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Sets one serialized behaviour property using a JSON-compatible value. Custom values accept partial objects; AssetRef values use {\"Id\":\"asset-guid\"}. Save project to persist change.")]
     public Task<ReiBehaviourPropertyMutationResult> SetBehaviourProperty(

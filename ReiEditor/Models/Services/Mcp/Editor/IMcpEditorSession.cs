@@ -19,6 +19,7 @@ internal interface IMcpEditorSession
     ReiEntityParentResult SetEntityParent(int entityId, int parentId, int order);
     Task<ReiEntityMutationResult> RenameEntityAsync(int entityId, string newName);
     ReiBehaviourMutationResult AddBehaviour(int entityId, string behaviourName);
+    Task<ReiBehaviourMutationResult> DeleteBehaviourAsync(int entityId, string behaviourName);
     ReiBehaviourPropertyMutationResult SetBehaviourProperty(int entityId, string behaviourName, string propertyName, object? value);
     Task<ReiMaterialPropertyMutationResult> SetMaterialPropertyAsync(string materialAssetId, string propertyName, object? value);
     ReiDataAssetTypeList ListDataAssetTypes();

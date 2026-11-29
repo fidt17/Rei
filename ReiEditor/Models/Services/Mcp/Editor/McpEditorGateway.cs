@@ -79,6 +79,9 @@ internal sealed class McpEditorGateway : IReiEditorGateway
         return _dispatcher.InvokeAsync(() => GetRequiredSession().AddBehaviour(entityId, behaviourName), cancellationToken);
     }
 
+    public Task<ReiBehaviourMutationResult> DeleteBehaviourAsync(int entityId, string behaviourName, CancellationToken cancellationToken) =>
+        _dispatcher.InvokeTaskAsync(() => GetRequiredSession().DeleteBehaviourAsync(entityId, behaviourName), cancellationToken);
+
     public Task<ReiBehaviourPropertyMutationResult> SetBehaviourPropertyAsync(
         int entityId,
         string behaviourName,

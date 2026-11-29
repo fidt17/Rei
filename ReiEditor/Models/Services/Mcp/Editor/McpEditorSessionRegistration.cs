@@ -43,6 +43,7 @@ internal sealed class McpEditorSessionRegistration : IMcpEditorSession, IDisposa
     private readonly ISceneManagementService _sceneManagementService;
     private readonly IBehaviourRegistry _behaviourRegistry;
     private readonly IEntityRenameCommand _entityRenameCommand;
+    private readonly DeleteComponentCommand _deleteComponent;
     private readonly IEditorCommandService _commands;
     private readonly IMcpEditorAutomationService _automationService;
     private readonly IDisposable _sessionLease;
@@ -90,12 +91,14 @@ internal sealed class McpEditorSessionRegistration : IMcpEditorSession, IDisposa
         IMcpEntitySelectionService entitySelection,
         IEditorThreadDispatcher dispatcher,
         IEditorCommandService commands,
-        IEngineViewportInputService viewportInput)
+        IEngineViewportInputService viewportInput,
+        DeleteComponentCommand deleteComponent)
     {
         _activeProjectService = activeProjectService;
         _sceneManagementService = sceneManagementService;
         _behaviourRegistry = behaviourRegistry;
         _entityRenameCommand = entityRenameCommand;
+        _deleteComponent = deleteComponent;
         _commands = commands;
         _viewportInput = viewportInput;
         _entityManagementService = entityManagementService;
@@ -253,6 +256,24 @@ internal sealed class McpEditorSessionRegistration : IMcpEditorSession, IDisposa
         }
 
         return new ReiBehaviourMutationResult(true, GetEntity(entityId), "Behaviour added. Save project to persist change.");
+    }
+
+    public async Task<ReiBehaviourMutationResult> DeleteBehaviourAsync(int entityId, string behaviourName)
+    {
+        var behaviourInfo = GetRequiredBehaviourInfo(behaviourName);
+        var entity = GetRequiredEntity(entityId);
+        var behaviour = entity.GetBehaviour(behaviourInfo.BehaviourId);
+        if (behaviour == null)
+            return new ReiBehaviourMutationResult(false, GetEntity(entityId), "Entity does not have the requested behaviour.");
+
+        if (_commands.IsBusy) throw new ReiMcpOperationException("command_in_progress", "An Editor command is already running.");
+        if (_behaviourComponentsService.TryGetRequiringComponent(entity, behaviour.Id, out var requiringComponent))
+            throw new ReiMcpOperationException("behaviour_required", $"{requiringComponent} requires {behaviourInfo.ObjectName}.");
+
+        if (!await _deleteComponent.DeleteAsync(entity, behaviour))
+            throw new ReiMcpOperationException("delete_behaviour_failed", $"Editor could not remove {behaviourInfo.ObjectName} from entity {entityId}.");
+
+        return new ReiBehaviourMutationResult(true, GetEntity(entityId), "Behaviour removed from the current scene.");
     }
 
     public ReiBehaviourPropertyMutationResult SetBehaviourProperty(

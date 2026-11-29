@@ -49,10 +49,13 @@ public sealed class DeleteComponentCommand(
 
     public sealed record Target(EditorScene Scene, GameEntity Entity, BehaviourComponent Component);
 
-    public Task DeleteAsync(GameEntity entity, BehaviourComponent component)
+    public Task<bool> DeleteAsync(GameEntity entity, BehaviourComponent component)
     {
-        if (commands.IsBusy || scenes.CurrentScene.Value is not { } scene) return Task.CompletedTask;
-        return commands.ExecuteAsync(this, new Target(scene, entity, component));
+        if (commands.IsBusy || scenes.CurrentScene.Value is not { } scene) return Task.FromResult(false);
+        var target = new Target(scene, entity, component);
+        if (!EntityEditContext.CanEditPlayInstance(engine, scene, entity)) return commands.ExecuteAsync(this, target);
+
+        return Task.FromResult(CanRemoveComponent(target) && Delete(target));
     }
 
     Task<bool> IEditorCommand<Target, bool>.ExecuteAsync(Target target) => Task.FromResult(CanDelete(target) && Delete(target));
@@ -86,7 +89,9 @@ public sealed class DeleteComponentCommand(
         return target.Entity.HasBehaviour(target.Component);
     }
 
-    private bool CanDelete(Target target) => IsCurrent(target) && target.Entity.HasBehaviour(target.Component)
+    private bool CanDelete(Target target) => IsCurrent(target) && CanRemoveComponent(target);
+
+    private bool CanRemoveComponent(Target target) => target.Entity.HasBehaviour(target.Component)
         && !components.TryGetRequiringComponent(target.Entity, target.Component.Id, out _);
 
     private Target? FindRedoTarget(Target target)

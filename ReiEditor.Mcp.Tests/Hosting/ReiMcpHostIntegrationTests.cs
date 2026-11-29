@@ -24,6 +24,7 @@ public sealed class ReiMcpHostIntegrationTests
         public ReiBuildOptions? BuildOptions { get; private set; }
         public int? AddedBehaviourEntityId { get; private set; }
         public string? AddedBehaviourName { get; private set; }
+        public (int EntityId, string BehaviourName)? DeletedBehaviour { get; private set; }
         public string? SetPropertyBehaviourName { get; private set; }
         public string? SetPropertyName { get; private set; }
         public object? SetPropertyValue { get; private set; }
@@ -112,6 +113,13 @@ public sealed class ReiMcpHostIntegrationTests
                 true,
                 CreateEntityDetails(behaviourName),
                 "Behaviour added."));
+        }
+
+        public Task<ReiBehaviourMutationResult> DeleteBehaviourAsync(int entityId, string behaviourName, CancellationToken cancellationToken)
+        {
+            DeletedBehaviour = (entityId, behaviourName);
+            var entity = CreateEntityDetails(behaviourName) with { Behaviours = [] };
+            return Task.FromResult(new ReiBehaviourMutationResult(true, entity, "Behaviour removed."));
         }
 
         public Task<ReiBehaviourPropertyMutationResult> SetBehaviourPropertyAsync(
@@ -346,7 +354,7 @@ public sealed class ReiMcpHostIntegrationTests
         await using var client = await CreateClient(host.Endpoint!);
         var tools = await client.ListToolsAsync();
 
-        Assert.Equal(34, tools.Count);
+        Assert.Equal(35, tools.Count);
         var opened = await client.CallToolAsync("rei_editor_open_scene", new Dictionary<string, object?> { ["scene"] = "Scenes/Other.scene" });
         Assert.False(opened.IsError ?? false);
         Assert.Equal("Scenes/Other.scene", gateway.OpenedScene);
@@ -356,6 +364,11 @@ public sealed class ReiMcpHostIntegrationTests
         Assert.Contains(tools, x => x.Name == "rei_editor_get_entity");
         Assert.Contains(tools, x => x.Name == "rei_editor_rename_entity");
         Assert.Contains(tools, x => x.Name == "rei_editor_add_behaviour");
+        var deleteBehaviourTool = Assert.Single(tools, x => x.Name == "rei_editor_delete_behaviour");
+        Assert.False(deleteBehaviourTool.ProtocolTool.Annotations?.ReadOnlyHint);
+        Assert.True(deleteBehaviourTool.ProtocolTool.Annotations?.DestructiveHint);
+        Assert.True(deleteBehaviourTool.ProtocolTool.Annotations?.IdempotentHint);
+        Assert.False(deleteBehaviourTool.ProtocolTool.Annotations?.OpenWorldHint);
         Assert.Contains(tools, x => x.Name == "rei_editor_set_behaviour_property");
         Assert.Contains(tools, x => x.Name == "rei_editor_set_material_property");
         Assert.Contains(tools, x => x.Name == "rei_editor_list_data_asset_types");
@@ -436,6 +449,15 @@ public sealed class ReiMcpHostIntegrationTests
         Assert.NotEqual(true, addBehaviourResult.IsError);
         Assert.Equal(42, gateway.AddedBehaviourEntityId);
         Assert.Equal("SymbolGridBehaviour", gateway.AddedBehaviourName);
+
+        var deleteBehaviourResult = await client.CallToolAsync(
+            "rei_editor_delete_behaviour",
+            new Dictionary<string, object?> { ["entityId"] = 42, ["behaviourName"] = "SymbolGridBehaviour" },
+            cancellationToken: CancellationToken.None);
+        Assert.NotEqual(true, deleteBehaviourResult.IsError);
+        Assert.Equal((42, "SymbolGridBehaviour"), gateway.DeletedBehaviour);
+        Assert.Contains("\"changed\":true", GetText(deleteBehaviourResult));
+        Assert.Contains("\"behaviours\":[]", GetText(deleteBehaviourResult));
 
         var setPropertyResult = await client.CallToolAsync(
             "rei_editor_set_behaviour_property",

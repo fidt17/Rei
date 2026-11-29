@@ -15,6 +15,7 @@ public interface IReiEditorGateway
     Task<ReiEntityParentResult> SetEntityParentAsync(int entityId, int parentId, int order, CancellationToken cancellationToken);
     Task<ReiEntityMutationResult> RenameEntityAsync(int entityId, string newName, CancellationToken cancellationToken);
     Task<ReiBehaviourMutationResult> AddBehaviourAsync(int entityId, string behaviourName, CancellationToken cancellationToken);
+    Task<ReiBehaviourMutationResult> DeleteBehaviourAsync(int entityId, string behaviourName, CancellationToken cancellationToken);
     Task<ReiBehaviourPropertyMutationResult> SetBehaviourPropertyAsync(
         int entityId,
         string behaviourName,
