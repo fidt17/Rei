@@ -58,13 +58,6 @@ public class PlaymodePanelViewModel : BaseViewModel
 
     #endregion
 
-    private bool _engineStarting;
-    public bool EngineStarting
-    {
-        get => _engineStarting;
-        private set => SetField(ref _engineStarting, value);
-    }
-
     #region RenderModeSelection
 
     private RenderModeSelectionViewModel _renderModeSelection = new();
@@ -147,7 +140,6 @@ public class PlaymodePanelViewModel : BaseViewModel
         _engineRunner.IsPlaymodeActive.Subscribe(HandlePlaymodeActiveValueChangedEvent);
         _engineRunner.IsEditorActive.Subscribe(HandleIsEditorActiveValueChangedEvent);
         _engineRunner.IsActive.Subscribe(HandleIsEngineActiveValueChangedEvent);
-        _engineRunner.IsEngineStarting.Subscribe(HandleEngineStartingChanged);
         _engineWindow.WindowPointer.Subscribe(HandleWindowPointerChangedEvent);
     }
 
@@ -158,7 +150,6 @@ public class PlaymodePanelViewModel : BaseViewModel
         _engineRunner.IsPlaymodeActive.Unsubscribe(HandlePlaymodeActiveValueChangedEvent);
         _engineRunner.IsEditorActive.Unsubscribe(HandleIsEditorActiveValueChangedEvent);
         _engineRunner.IsActive.Unsubscribe(HandleIsEngineActiveValueChangedEvent);
-        _engineRunner.IsEngineStarting.Unsubscribe(HandleEngineStartingChanged);
         _engineWindow.WindowPointer.Unsubscribe(HandleWindowPointerChangedEvent);
 
         RenderModeSelection.Dispose();
@@ -196,8 +187,6 @@ public class PlaymodePanelViewModel : BaseViewModel
     {
         EditorModeActive = isActive;
     }
-
-    private void HandleEngineStartingChanged(bool isStarting) => EngineStarting = isStarting;
 
     private void HandleIsEngineActiveValueChangedEvent(bool isActive)
     {

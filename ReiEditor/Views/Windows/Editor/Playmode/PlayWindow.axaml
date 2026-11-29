@@ -4,7 +4,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:playmode="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Playmode"
-             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:engineWindow="clr-namespace:ReiEditor.Views.Controls.EngineWindow"
              xmlns:playmode1="clr-namespace:ReiEditor.Views.Windows.Editor.Playmode"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -48,19 +47,6 @@
                     </Button>
                 </Grid>
             </Border>
-
-            <StackPanel Grid.Row="1" Name="ViewportLoading" Orientation="Horizontal" Spacing="8"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                <StackPanel.IsVisible>
-                    <MultiBinding Converter="{x:Static converters:BoolConverters.And}">
-                        <Binding Path="EngineStarting" />
-                        <Binding Path="WindowProvider" Converter="{x:Static converters:ObjectConverters.IsNull}" />
-                    </MultiBinding>
-                </StackPanel.IsVisible>
-                <ContentControl Classes="rei-busy-ring" Theme="{StaticResource Rei.BusyRing}"
-                                Opacity="0.65" VerticalAlignment="Center" IsVisible="{Binding EngineStarting}" />
-                <TextBlock Text="Loading scene…" Classes="rei-muted" VerticalAlignment="Center" />
-            </StackPanel>
 
             <ContentControl
                 Grid.Row="1"

@@ -200,7 +200,6 @@ public sealed class PlaymodePanelViewModelTests
         Assert.False(panel.EditorModeActive);
         Assert.False(panel.PlayModeActive);
         Assert.Equal(0, runner.Active.SubscriberCount);
-        Assert.Equal(0, runner.Starting.SubscriberCount);
         Assert.Equal(0, runner.EditorActive.SubscriberCount);
         Assert.Equal(0, runner.PlaymodeActive.SubscriberCount);
     }
@@ -369,8 +368,6 @@ public sealed class PlaymodePanelViewModelTests
             Assert.Equal(Color.Parse("#101010"), Assert.IsAssignableFrom<ISolidColorBrush>(surface.Background).Color);
             Assert.Equal(default, surface.BorderThickness);
             Assert.Equal(default, surface.Padding);
-            var loading = view.GetControl<StackPanel>("ViewportLoading");
-            Assert.False(loading.IsEffectivelyVisible);
             var toolbarBounds = button.Bounds;
 
             runner.Active.Publish(false);
@@ -378,14 +375,12 @@ public sealed class PlaymodePanelViewModelTests
             windowController.Pointer.Publish(new IntPtr(23));
             Dispatcher.UIThread.RunJobs();
             Assert.Null(panel.WindowProvider);
-            Assert.True(loading.IsEffectivelyVisible);
             Assert.True(button.IsEffectivelyVisible);
             Assert.False(button.IsEffectivelyEnabled);
             Assert.Equal(toolbarBounds, button.Bounds);
 
             runner.Starting.Publish(false);
             Dispatcher.UIThread.RunJobs();
-            Assert.False(loading.IsEffectivelyVisible);
             Assert.True(button.IsEffectivelyVisible);
             Assert.False(button.IsEffectivelyEnabled);
         }
