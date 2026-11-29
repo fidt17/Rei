@@ -77,6 +77,7 @@ public class RenderModeSelectionViewModel : BaseViewModel
         _modeNames.Add("Wireframe (Points)", RenderMode.WireframePoints);
         _modeNames.Add("Depth", RenderMode.Depth);
         _modeNames.Add("Spot Light Depth", RenderMode.SpotLightDepth);
+        _modeNames.Add("Spot Light Shadow Mask", RenderMode.SpotLightShadowMask);
         _modeNames.Add("Grayscale", RenderMode.Grayscale);
         _modeNames.Add("Inversion", RenderMode.Inversion);
         _modeNames.Add("BVH", RenderMode.BVH);

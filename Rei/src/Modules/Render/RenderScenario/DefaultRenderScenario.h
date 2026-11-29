@@ -17,7 +17,9 @@
 #include "Modules/Render/Modules/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
+#include "Modules/Render/Modules/SpotLightDepthMap.h"
 #include "Modules/Render/Modules/SpotLightDepthPreview.h"
+#include "Modules/Render/Modules/SpotLightShadowMask.h"
 
 namespace rei::render
 {
@@ -43,6 +45,7 @@ namespace rei::render
         void RenderInWireframeMode() const;
         void RenderInNormalMode();
         void RenderInDepthMode() const;
+        void RenderSpotLightPreview(RenderMode mode);
         void CaptureFrame(i32 readBuffer);
         
         void SetBackgroundColor(const Color& color) const;
@@ -74,7 +77,9 @@ namespace rei::render
 
         mutable profiling::GpuTimer _gpuScene{profiling::markers::GPU_SCENE_NS.Id, profiling::markers::GPU_SCENE_SAMPLES.Id};
         mutable profiling::GpuTimer _gpuGeometry{profiling::markers::GPU_GEOMETRY_NS.Id, profiling::markers::GPU_GEOMETRY_SAMPLES.Id};
+        SpotLightDepthMap _spotLightDepthMap;
         SpotLightDepthPreview _spotLightDepthPreview;
+        SpotLightShadowMask _spotLightShadowMask;
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
         std::mutex _frameCaptureMutex;
         FrameCaptureCallback _frameCaptureCallback;

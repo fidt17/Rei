@@ -11,5 +11,6 @@ enum RenderMode
     Inversion = 5,
 
     BVH = 6,
-    SpotLightDepth = 7
+    SpotLightDepth = 7,
+    SpotLightShadowMask = 8
 };
