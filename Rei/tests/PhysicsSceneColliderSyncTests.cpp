@@ -3,7 +3,9 @@
 #include "support/PhysicsSceneTestSupport.h"
 #include "Engine/Services.h"
 #include "Modules/Scenes/SceneManager.h"
+#include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
+#include "rei_behaviours/physics/SphereCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 using namespace rei;
@@ -177,6 +179,72 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
 
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&] { CHECK_FALSE(GetPhysics().Raycast(ray, 12.0f).has_value()); });
+        fixture.Stop();
+    }, 35000, 1536);
+}
+
+TEST_CASE("Collider sync preserves shape precedence and retires bodies when all colliders are disabled", "[native][physics-service][physics-sync][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture fixture(rei::internal::engine::PlayMode, "collider-precedence", PrepareBoxScene);
+        fixture.Start();
+
+        const math::Ray boxRay{{}, {1, 0, 0}};
+        const math::Ray sphereRay{{0, 3, 0}, {1, 0, 0}};
+        BodyHandle previousBody{};
+        const auto checkCollider = [&](const math::Ray& hitRay, const math::Ray& missRay)
+        {
+            fixture.WaitForNextFrames(2);
+            fixture.OnEngineThread([&]
+            {
+                auto& physics = GetPhysics();
+                const auto hit = physics.Raycast(hitRay, 12.0f);
+                REQUIRE(hit.has_value());
+                CHECK(hit->Entity == GetEntityManager().GetBySceneId(8));
+                CHECK_FALSE(physics.Raycast(missRay, 12.0f).has_value());
+                if (previousBody != BodyHandle{})
+                {
+                    CHECK(hit->Body != previousBody);
+                    CHECK_FALSE(physics.GetBodyTransform(previousBody).has_value());
+                }
+                previousBody = hit->Body;
+            });
+        };
+
+        fixture.OnEngineThread([]
+        {
+            auto& manager = GetEntityManager();
+            auto& sphere = manager.AddBehaviour<SphereCollider>(manager.GetBySceneId(8));
+            REQUIRE(sphere.SetBounds({0, 3, 0}, 0.5f));
+        });
+        checkCollider(boxRay, sphereRay);
+
+        fixture.OnEngineThread([]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(GetEntityManager().GetBySceneId(8), BoxCollider).Disable();
+        });
+        checkCollider(sphereRay, boxRay);
+
+        fixture.OnEngineThread([]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(GetEntityManager().GetBySceneId(8), SphereCollider).Disable();
+        });
+        fixture.WaitForNextFrames(2);
+        fixture.OnEngineThread([&]
+        {
+            auto& physics = GetPhysics();
+            CHECK_FALSE(physics.GetBodyTransform(previousBody).has_value());
+            CHECK_FALSE(physics.Raycast(sphereRay, 12.0f).has_value());
+
+            ECS_WORLD(GetInternalWorld());
+            const auto entity = GetEntityManager().GetBySceneId(8);
+            GET(entity, SphereCollider).Enable();
+            GET(entity, BoxCollider).Enable();
+        });
+        checkCollider(boxRay, sphereRay);
         fixture.Stop();
     }, 35000, 1536);
 }

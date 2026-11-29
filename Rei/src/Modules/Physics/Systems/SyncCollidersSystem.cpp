@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "SyncCollidersSystem.h"
 
-#include <algorithm>
+#include <utility>
 
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Engine/Engine.h"
@@ -76,11 +76,14 @@ namespace rei::physics
             group.GeometryDirty = false;
             group.HasTriggers = false;
         }
-        _triggerEntities.clear();
+        _solidColliders.clear();
+        _triggerColliders.clear();
         VisitEnabledColliders([&](const ecs::Entity entity, const Collider& collider)
         {
             const bool isTrigger = collider.IsTrigger();
-            if (isTrigger) _triggerEntities.push_back(entity);
+            auto& candidates = isTrigger ? _triggerColliders : _solidColliders;
+            candidates.push_back({entity, &collider});
+            if (const auto entry = _bodies.find(entity); entry != _bodies.end()) entry->second.ColliderCollected = true;
             CollectCompoundMember(entity, isTrigger);
         });
         FinalizeCompoundGroups();
@@ -90,18 +93,22 @@ namespace rei::physics
     {
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_RETIRE_BODIES.Id);
         RetiredBodies retired;
-        retired.Any = std::erase_if(_bodies, [&](const auto& entry)
+        for (auto entry = _bodies.begin(); entry != _bodies.end();)
         {
-            const auto entity = entry.first;
-            if (_compoundGroups.contains(entity)) return false;
-            if (!std::holds_alternative<CompoundShape>(entry.second.Shape) && !_compoundMembers.contains(entity) &&
-                IS_ALIVE(entity) && HAS(entity, Transform) && HAS(entity, ActiveTag) &&
-                FindEnabledCollider(entity)) return false;
-            const auto& body = entry.second;
+            auto& [entity, body] = *entry;
+            const bool colliderCollected = std::exchange(body.ColliderCollected, false);
+            const bool standalone = colliderCollected && !std::holds_alternative<CompoundShape>(body.Shape) &&
+                !_compoundMembers.contains(entity);
+            if (standalone || _compoundGroups.contains(entity))
+            {
+                ++entry;
+                continue;
+            }
+            retired.Any = true;
             retired.Dynamic |= body.GetDynamicHandle() != BodyHandle{};
             if (body.Handle != BodyHandle{}) physics.RemoveBody(body.Handle, body.IsTrigger && _compoundMembers.contains(entity));
-            return true;
-        }) != 0;
+            entry = _bodies.erase(entry);
+        }
         return retired;
     }
 
@@ -122,8 +129,9 @@ namespace rei::physics
     void SyncCollidersSystem::SynchronizeInterpolation(PhysicsService& physics, const ecs::Entity entity,
         const Body& body, const bool isPlay) const
     {
-        const bool enabled = isPlay && body.Handle != BodyHandle{} && body.Motion != BodyMotion::Static &&
-            HAS(entity, PhysicsBody) && GET(entity, PhysicsBody).IsInterpolated();
+        // Retiring a replaced body removes its interpolation entry.
+        if (body.Handle == BodyHandle{} || body.Motion == BodyMotion::Static) return;
+        const bool enabled = isPlay && HAS(entity, PhysicsBody) && GET(entity, PhysicsBody).IsInterpolated();
         physics.SetBodyInterpolation(entity, body.Handle, enabled);
     }
 
@@ -141,11 +149,10 @@ namespace rei::physics
             dynamicBodiesChanged |= SynchronizeBody(physics, entity, removed, isPlay,
                 [&](Body& body, const bool changed) { SynchronizeStandalone(physics, entity, collider, body, changed); });
         };
-        VisitEnabledColliders([&](const ecs::Entity entity, const Collider& collider)
-        {
-            if (!collider.IsTrigger()) syncCollider(entity, collider);
-        });
-        for (const auto entity : _triggerEntities) syncCollider(entity, *FindEnabledCollider(entity));
+        for (const auto& [entity, collider] : _solidColliders) syncCollider(entity, *collider);
+        for (const auto& [entity, collider] : _triggerColliders) syncCollider(entity, *collider);
+        _solidColliders.clear();
+        _triggerColliders.clear();
         return dynamicBodiesChanged;
     }
 

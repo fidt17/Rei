@@ -29,6 +29,7 @@ namespace rei::physics
             size_t Depth = 0;
             BodyMotion Motion = BodyMotion::Static;
             bool IsTrigger = false;
+            bool ColliderCollected = false;
             BodyHandle TriggerParent;
             u8 Layer = 0;
             std::optional<f32> Mass;
@@ -38,6 +39,12 @@ namespace rei::physics
             math::Vector3 CompoundScale;
 
             BodyHandle GetDynamicHandle() const { return Motion == BodyMotion::Dynamic ? Handle : BodyHandle{}; }
+        };
+
+        struct ColliderCandidate
+        {
+            ecs::Entity Entity;
+            const Collider* Component;
         };
 
         struct CompoundGroup
@@ -97,6 +104,7 @@ namespace rei::physics
         std::unordered_map<ecs::Entity, Body> _bodies;
         std::unordered_map<ecs::Entity, CompoundGroup> _compoundGroups;
         std::unordered_set<ecs::Entity> _compoundMembers;
-        std::vector<ecs::Entity> _triggerEntities;
+        std::vector<ColliderCandidate> _solidColliders;
+        std::vector<ColliderCandidate> _triggerColliders;
     };
 }
