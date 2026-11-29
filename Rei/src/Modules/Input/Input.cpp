@@ -8,13 +8,32 @@ namespace rei
     void Input::SetSource(GLFWwindow* window)
     {
         CancelSimulation();
+        if (_window && _window != window)
+        {
+            SetMouseCaptured(false);
+            glfwSetKeyCallback(_window, nullptr);
+            glfwSetMouseButtonCallback(_window, nullptr);
+            glfwSetCursorPosCallback(_window, nullptr);
+            glfwSetScrollCallback(_window, nullptr);
+            glfwSetWindowFocusCallback(_window, nullptr);
+        }
+
         _window = window;
         ++_sourceRevision;
-
-        glfwSetKeyCallback(window, KeyCallback);
-        glfwSetMouseButtonCallback(window, MouseButtonCallback);
-        glfwSetCursorPosCallback(window, MousePositionCallback);
-        glfwSetScrollCallback(window, ScrollCallback);
+        _mouseX = _mouseY = 0;
+        _scrollX = _scrollY = 0;
+        _mouseDelta = {};
+        _mouseCaptured = false;
+        if (window)
+        {
+            glfwSetKeyCallback(window, KeyCallback);
+            glfwSetMouseButtonCallback(window, MouseButtonCallback);
+            glfwSetCursorPosCallback(window, MousePositionCallback);
+            glfwSetScrollCallback(window, ScrollCallback);
+            glfwSetWindowFocusCallback(window, FocusCallback);
+            _mouseCaptured = glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+            if (_mouseCaptured) glfwGetCursorPos(window, &_capturePosition.x, &_capturePosition.y);
+        }
 
         _currentKeyStates.fill(false);
         _previousKeyStates.fill(false);
@@ -22,11 +41,17 @@ namespace rei
         _previousMouseStates.fill(false);
     }
 
+    void Input::ClearSource(GLFWwindow* window)
+    {
+        if (window && _window == window) SetSource(nullptr);
+    }
+
     void Input::Update()
     {
         _previousKeyStates = _currentKeyStates;
         _previousMouseStates = _currentMouseStates;
 
+        _mouseDelta = {};
         _scrollX = 0.0;
         _scrollY = 0.0;
     }
@@ -115,6 +140,29 @@ namespace rei
         return state;
     }
 
+    bool Input::SetMouseCaptured(const bool captured)
+    {
+        if (!_window || (captured && glfwGetWindowAttrib(_window, GLFW_FOCUSED) != GLFW_TRUE)) return false;
+        if (_mouseCaptured == captured) return true;
+
+        _mouseCaptured = false;
+        glfwSetInputMode(_window, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+        _mouseCaptured = glfwGetInputMode(_window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+        _mouseDelta = {};
+        if (_mouseCaptured) glfwGetCursorPos(_window, &_capturePosition.x, &_capturePosition.y);
+        return _mouseCaptured == captured;
+    }
+
+    bool Input::IsMouseCaptured()
+    {
+        return _mouseCaptured;
+    }
+
+    math::Vector2 Input::GetMouseDelta()
+    {
+        return _mouseDelta;
+    }
+
     f64 Input::GetScrollX()
     {
         return _scrollX;
@@ -127,7 +175,7 @@ namespace rei
 
     void Input::KeyCallback(GLFWwindow* window, const i32 key, i32 scancode, const i32 action, i32 mods)
     {
-        if (key < 0 || key >= GLFW_KEY_LAST) return;
+        if (window != _window || key < 0 || key >= GLFW_KEY_LAST) return;
 
         if (action == GLFW_PRESS)
         {
@@ -155,7 +203,7 @@ namespace rei
 
     void Input::MouseButtonCallback(GLFWwindow* window, const i32 button, const i32 action, i32 mods)
     {
-        if (button < 0 || button >= GLFW_MOUSE_BUTTON_LAST) return;
+        if (window != _window || button < 0 || button >= GLFW_MOUSE_BUTTON_LAST) return;
 
         if (action == GLFW_PRESS)
         {
@@ -181,14 +229,27 @@ namespace rei
         }
     }
 
+    void Input::FocusCallback(GLFWwindow* window, const i32 focused)
+    {
+        if (window == _window && !focused) SetMouseCaptured(false);
+    }
+
     void Input::MousePositionCallback(GLFWwindow* window, const f64 xPos, const f64 yPos)
     {
+        if (window != _window) return;
+        if (_mouseCaptured)
+        {
+            _mouseDelta.x += static_cast<f32>(xPos - _capturePosition.x);
+            _mouseDelta.y += static_cast<f32>(yPos - _capturePosition.y);
+            _capturePosition = {xPos, yPos};
+        }
         _mouseX = static_cast<f32>(xPos);
         _mouseY = static_cast<f32>(yPos);
     }
 
     void Input::ScrollCallback(GLFWwindow* window, const f64 xOffset, const f64 yOffset)
     {
+        if (window != _window) return;
         _scrollX = static_cast<f32>(xOffset);
         _scrollY = static_cast<f32>(yOffset);
     }

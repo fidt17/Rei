@@ -38,6 +38,8 @@ namespace rei::tests
 
         ~InputFixture()
         {
+            Input::ClearSource(First);
+            Input::ClearSource(Second);
             glfwDestroyWindow(Second);
             glfwDestroyWindow(First);
             glfwTerminate();

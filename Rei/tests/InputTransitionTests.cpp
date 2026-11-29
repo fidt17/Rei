@@ -172,3 +172,58 @@ TEST_CASE("Input scroll records latest callback and resets at frame boundary", "
         CHECK(Input::GetScrollY() == 0);
     });
 }
+TEST_CASE("Captured mouse delta accumulates GLFW movement and clears on focus loss and source changes", "[native][input][mouse-capture][isolated]")
+{
+    Isolated([]
+    {
+        CHECK_FALSE(Input::SetMouseCaptured(true));
+        InputFixture fixture;
+        CHECK_FALSE(Input::SetMouseCaptured(true));
+        CHECK_FALSE(Input::IsMouseCaptured());
+        fixture.Cursor(fixture.First, 20, 18);
+        CHECK(Input::GetMouseDelta().x == 0);
+
+        // Emulate a captured startup window without taking desktop focus.
+        glfwSetInputMode(fixture.First, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        fixture.Select(fixture.First);
+        REQUIRE(Input::IsMouseCaptured());
+        CHECK(Input::GetMouseDelta().x == 0);
+        f64 x = 0, y = 0;
+        glfwGetCursorPos(fixture.First, &x, &y);
+        fixture.Cursor(fixture.First, x + 4, y - 2);
+        fixture.Cursor(fixture.First, x + 7, y - 5);
+        CHECK(Input::GetMouseDelta().x == 7);
+        CHECK(Input::GetMouseDelta().y == -5);
+        CHECK(Input::GetMouseDelta().x == 7);
+        Input::Update();
+        CHECK(Input::GetMouseDelta().x == 0);
+        fixture.Cursor(fixture.First, x + 10, y - 4);
+        CHECK(Input::GetMouseDelta().x == 3);
+        CHECK(Input::GetMouseDelta().y == 1);
+
+        const auto focus = glfwSetWindowFocusCallback(fixture.First, nullptr);
+        REQUIRE(focus != nullptr);
+        glfwSetWindowFocusCallback(fixture.First, focus);
+        focus(fixture.First, GLFW_FALSE);
+        CHECK_FALSE(Input::IsMouseCaptured());
+        CHECK(glfwGetInputMode(fixture.First, GLFW_CURSOR) == GLFW_CURSOR_NORMAL);
+        CHECK(Input::GetMouseDelta().x == 0);
+        focus(fixture.First, GLFW_TRUE);
+        CHECK_FALSE(Input::IsMouseCaptured());
+
+        glfwSetInputMode(fixture.First, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        fixture.Select(fixture.First);
+        const auto oldCursor = fixture.Cursor;
+        fixture.Select(fixture.Second);
+        CHECK(glfwGetInputMode(fixture.First, GLFW_CURSOR) == GLFW_CURSOR_NORMAL);
+        CHECK(glfwSetWindowFocusCallback(fixture.First, nullptr) == nullptr);
+        CHECK_FALSE(Input::IsMouseCaptured());
+        fixture.Cursor(fixture.Second, 8, 3);
+        oldCursor(fixture.First, 80, 60);
+        CHECK(Input::GetMouseX() == 8);
+        CHECK(Input::GetMouseY() == 3);
+        CHECK(Input::SetMouseCaptured(false));
+        Input::ClearSource(fixture.Second);
+        CHECK_FALSE(Input::SetMouseCaptured(true));
+    });
+}

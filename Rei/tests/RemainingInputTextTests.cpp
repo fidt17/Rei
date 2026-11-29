@@ -227,7 +227,9 @@ TEST_CASE("Input focus metadata and GLFW release callbacks form current focus-lo
     {
         NativeGlFixture gl;
         InstalledInputCallbacks input(gl.Window());
-        CHECK(glfwSetWindowFocusCallback(gl.Window(), nullptr) == nullptr);
+        const auto focus = glfwSetWindowFocusCallback(gl.Window(), nullptr);
+        REQUIRE(focus != nullptr);
+        glfwSetWindowFocusCallback(gl.Window(), focus);
         const bool focused = glfwGetWindowAttrib(gl.Window(), GLFW_FOCUSED) == GLFW_TRUE;
         REQUIRE_FALSE(focused); // Owned hidden window never steals desktop focus.
         CHECK(Input::GetMouseState().HasFocus == focused);

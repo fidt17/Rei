@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 #include "Window.h"
+#include "Modules/Input/Input.h"
 
 namespace rei::window
 {
@@ -70,6 +71,7 @@ namespace rei::window
     {
         if (_glfwWindow == nullptr) return;
 
+        Input::ClearSource(_glfwWindow);
         WindowClosingEvent(*this);
         glfwDestroyWindow(_glfwWindow);
         _glfwWindow = nullptr;

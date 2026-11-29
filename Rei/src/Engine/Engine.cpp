@@ -165,7 +165,7 @@ namespace rei::internal::engine
 
         _exitCode = exitCode;
 
-        Input::CancelSimulation();
+        Input::SetSource(nullptr);
         _profiler->Shutdown();
         _app->OnShutdown();
         _sceneManager->Shutdown();
