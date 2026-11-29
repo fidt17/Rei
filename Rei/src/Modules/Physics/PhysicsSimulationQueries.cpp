@@ -5,50 +5,38 @@
 
 namespace rei::physics::internal
 {
-    std::optional<SimulationCastHit> PhysicsSimulation::Raycast(const math::Ray& ray, const f32 maxDistance) const
+    std::optional<SimulationCastHit> PhysicsSimulation::Raycast(const math::Ray& ray, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        return CastWithMask(ray, maxDistance, std::nullopt);
+        return CastWithMask(ray, maxDistance, layerMask);
     }
 
     std::optional<SimulationCastHit> PhysicsSimulation::Raycast(const math::Ray& ray, const f32 maxDistance,
         const std::initializer_list<std::string_view> layerNames) const
     {
-        return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames));
+        return CastWithMask(ray, maxDistance, BuildLayerMask(layerNames));
     }
 
-    std::optional<SimulationCastHit> PhysicsSimulation::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance) const
+    std::optional<SimulationCastHit> PhysicsSimulation::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
-        return CastWithMask(ray, maxDistance, std::nullopt, radius);
+        return CastWithMask(ray, maxDistance, layerMask, radius);
     }
 
     std::optional<SimulationCastHit> PhysicsSimulation::SphereCast(const math::Ray& ray, const f32 radius, const f32 maxDistance,
         const std::initializer_list<std::string_view> layerNames) const
     {
-        return CastWithMask(ray, maxDistance, _collisionLayers.BuildMask(layerNames), radius);
-    }
-
-    std::optional<SimulationCastHit> PhysicsSimulation::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 height,
-        const glm::quat& rotation, const f32 maxDistance) const
-    {
-        return CapsuleCastWithMask(ray, radius, height, rotation, maxDistance, std::nullopt);
+        return CastWithMask(ray, maxDistance, BuildLayerMask(layerNames), radius);
     }
 
     std::optional<SimulationCastHit> PhysicsSimulation::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 height,
         const glm::quat& rotation, const f32 maxDistance, const std::initializer_list<std::string_view> layerNames) const
     {
-        return CapsuleCastWithMask(ray, radius, height, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
-    }
-
-    std::optional<SimulationCastHit> PhysicsSimulation::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
-        const glm::quat& rotation, const f32 maxDistance) const
-    {
-        return BoxCastWithMask(ray, halfExtents, rotation, maxDistance, std::nullopt);
+        return CapsuleCast(ray, radius, height, rotation, maxDistance, BuildLayerMask(layerNames));
     }
 
     std::optional<SimulationCastHit> PhysicsSimulation::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
         const glm::quat& rotation, const f32 maxDistance, const std::initializer_list<std::string_view> layerNames) const
     {
-        return BoxCastWithMask(ray, halfExtents, rotation, maxDistance, _collisionLayers.BuildMask(layerNames));
+        return BoxCast(ray, halfExtents, rotation, maxDistance, BuildLayerMask(layerNames));
     }
 
     std::optional<SimulationCastHit> PhysicsSimulation::CastWithMask(const math::Ray& ray, const f32 maxDistance,
@@ -63,7 +51,7 @@ namespace rei::physics::internal
             : _backend->Raycast(*unitRay, maxDistance, layerMask));
     }
 
-    std::optional<SimulationCastHit> PhysicsSimulation::CapsuleCastWithMask(const math::Ray& ray, const f32 radius, const f32 height,
+    std::optional<SimulationCastHit> PhysicsSimulation::CapsuleCast(const math::Ray& ray, const f32 radius, const f32 height,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         const auto geometry = ValidateCapsuleCast(ray, radius, height, rotation, maxDistance, layerMask);
@@ -74,7 +62,7 @@ namespace rei::physics::internal
             : _backend->SphereCast(geometry->Ray, radius, maxDistance, layerMask));
     }
 
-    std::optional<SimulationCastHit> PhysicsSimulation::BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,
+    std::optional<SimulationCastHit> PhysicsSimulation::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
         const glm::quat& rotation, const f32 maxDistance, const std::optional<u32> layerMask) const
     {
         const auto unitRay = ValidateBoxCast(ray, halfExtents, rotation, maxDistance, layerMask);
@@ -96,18 +84,13 @@ namespace rei::physics::internal
         return ResolveCastEntity(*result);
     }
 
-    std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapSphere(const math::Vector3& center, const f32 radius) const
-    {
-        return OverlapSphereWithMask(center, radius, std::nullopt);
-    }
-
     std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapSphere(const math::Vector3& center, const f32 radius,
         const std::initializer_list<std::string_view> layerNames) const
     {
-        return OverlapSphereWithMask(center, radius, _collisionLayers.BuildMask(layerNames));
+        return OverlapSphere(center, radius, BuildLayerMask(layerNames));
     }
 
-    std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapSphereWithMask(const math::Vector3& center, const f32 radius,
+    std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapSphere(const math::Vector3& center, const f32 radius,
         const std::optional<u32> layerMask) const
     {
         if (layerMask == 0 || !IsValidQueryRadius(radius) || !IsFinite(center)) return {};
@@ -116,18 +99,12 @@ namespace rei::physics::internal
     }
 
     std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapCapsule(const math::Vector3& center, const f32 radius, const f32 height,
-        const glm::quat& rotation) const
+        const glm::quat& rotation, const std::initializer_list<std::string_view> layerNames) const
     {
-        return OverlapCapsuleWithMask(center, radius, height, rotation, std::nullopt);
+        return OverlapCapsule(center, radius, height, rotation, BuildLayerMask(layerNames));
     }
 
     std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapCapsule(const math::Vector3& center, const f32 radius, const f32 height,
-        const glm::quat& rotation, const std::initializer_list<std::string_view> layerNames) const
-    {
-        return OverlapCapsuleWithMask(center, radius, height, rotation, _collisionLayers.BuildMask(layerNames));
-    }
-
-    std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapCapsuleWithMask(const math::Vector3& center, const f32 radius, const f32 height,
         const glm::quat& rotation, const std::optional<u32> layerMask) const
     {
         if (layerMask == 0 || !IsFinite(center)) return {};
@@ -140,18 +117,12 @@ namespace rei::physics::internal
     }
 
     std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
-        const glm::quat& rotation) const
+        const glm::quat& rotation, const std::initializer_list<std::string_view> layerNames) const
     {
-        return OverlapBoxWithMask(center, halfExtents, rotation, std::nullopt);
+        return OverlapBox(center, halfExtents, rotation, BuildLayerMask(layerNames));
     }
 
     std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
-        const glm::quat& rotation, const std::initializer_list<std::string_view> layerNames) const
-    {
-        return OverlapBoxWithMask(center, halfExtents, rotation, _collisionLayers.BuildMask(layerNames));
-    }
-
-    std::vector<SimulationOverlapHit> PhysicsSimulation::OverlapBoxWithMask(const math::Vector3& center, const math::Vector3& halfExtents,
         const glm::quat& rotation, const std::optional<u32> layerMask) const
     {
         if (layerMask == 0 || !IsFinite(center) || !IsValidHalfExtents(halfExtents) || !IsUnitRotation(rotation)) return {};

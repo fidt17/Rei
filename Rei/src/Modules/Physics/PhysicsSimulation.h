@@ -89,69 +89,55 @@ namespace rei::physics::internal
         bool StepFixed(f32 stepSeconds, u32 steps, const std::function<void(f32)>& beforeStep = {});
         std::vector<ColliderEvent> DrainColliderEvents();
 
+        u32 BuildLayerMask(std::initializer_list<std::string_view> layerNames) const { return _collisionLayers.BuildMask(layerNames); }
         // These queries retain native body handles for engine callers and tests.
-        std::optional<SimulationCastHit> Raycast(const math::Ray& ray, f32 maxDistance) const;
+        std::optional<SimulationCastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::optional<SimulationCastHit> Raycast(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
-        std::vector<SimulationCastHit> RaycastAll(const math::Ray& ray, f32 maxDistance) const;
+        std::vector<SimulationCastHit> RaycastAll(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationCastHit> RaycastAll(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
-        std::vector<SimulationCastHit> SphereCastAll(const math::Ray& ray, f32 radius, f32 maxDistance) const;
+        std::vector<SimulationCastHit> SphereCastAll(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationCastHit> SphereCastAll(const math::Ray& ray, f32 radius,
             f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
-        std::vector<SimulationCastHit> CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation, f32 maxDistance) const;
+        std::vector<SimulationCastHit> CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationCastHit> CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation,
             f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
-        std::vector<SimulationCastHit> BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation, f32 maxDistance) const;
+        std::vector<SimulationCastHit> BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationCastHit> BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation,
             f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
-        std::optional<SimulationCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance) const;
+        std::optional<SimulationCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::optional<SimulationCastHit> SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance,
             std::initializer_list<std::string_view> layerNames) const;
 
         std::optional<SimulationCastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
-            const glm::quat& rotation, f32 maxDistance) const;
+            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::optional<SimulationCastHit> CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
             const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
         std::optional<SimulationCastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
-            const glm::quat& rotation, f32 maxDistance) const;
+            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask = std::nullopt) const;
         std::optional<SimulationCastHit> BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
             const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const;
 
-        std::vector<SimulationOverlapHit> OverlapSphere(const math::Vector3& center, f32 radius) const;
+        std::vector<SimulationOverlapHit> OverlapSphere(const math::Vector3& center, f32 radius, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationOverlapHit> OverlapSphere(const math::Vector3& center, f32 radius,
             std::initializer_list<std::string_view> layerNames) const;
 
         std::vector<SimulationOverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
-            const glm::quat& rotation) const;
+            const glm::quat& rotation, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationOverlapHit> OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
             const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const;
 
         std::vector<SimulationOverlapHit> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
-            const glm::quat& rotation) const;
+            const glm::quat& rotation, std::optional<u32> layerMask = std::nullopt) const;
         std::vector<SimulationOverlapHit> OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
             const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const;
 
     private:
-        std::vector<SimulationOverlapHit> OverlapSphereWithMask(const math::Vector3& center, f32 radius, std::optional<u32> layerMask) const;
-        std::vector<SimulationOverlapHit> OverlapCapsuleWithMask(const math::Vector3& center, f32 radius, f32 height,
-            const glm::quat& rotation, std::optional<u32> layerMask) const;
-        std::vector<SimulationOverlapHit> OverlapBoxWithMask(const math::Vector3& center, const math::Vector3& halfExtents,
-            const glm::quat& rotation, std::optional<u32> layerMask) const;
         std::vector<SimulationOverlapHit> ResolveOverlapEntities(const std::vector<BodyOverlapHit>& overlaps) const;
         std::vector<SimulationCastHit> ResolveCastEntities(const std::vector<BodyCastHit>& hits) const;
-        std::vector<SimulationCastHit> SphereCastAllWithMask(const math::Ray& ray, f32 radius, f32 maxDistance, std::optional<u32> layerMask) const;
-        std::vector<SimulationCastHit> CapsuleCastAllWithMask(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation,
-            f32 maxDistance, std::optional<u32> layerMask) const;
-        std::vector<SimulationCastHit> BoxCastAllWithMask(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation,
-            f32 maxDistance, std::optional<u32> layerMask) const;
-        std::vector<SimulationCastHit> RaycastAllWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask) const;
         SimulationCastHit ResolveCastEntity(const BodyCastHit& result) const;
         std::optional<SimulationCastHit> ResolveCastEntity(const std::optional<BodyCastHit>& result) const;
-        std::optional<SimulationCastHit> CapsuleCastWithMask(const math::Ray& ray, f32 radius, f32 height,
-            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const;
-        std::optional<SimulationCastHit> BoxCastWithMask(const math::Ray& ray, const math::Vector3& halfExtents,
-            const glm::quat& rotation, f32 maxDistance, std::optional<u32> layerMask) const;
         std::optional<SimulationCastHit> CastWithMask(const math::Ray& ray, f32 maxDistance, std::optional<u32> layerMask,
             std::optional<f32> sphereRadius = {}) const;
 

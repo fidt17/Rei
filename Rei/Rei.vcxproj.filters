@@ -963,6 +963,7 @@
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\Bodies\JoltShapes.cpp" />
     <ClCompile Include="src\Modules\Physics\Backend\Jolt\JoltRegistration.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsService.cpp" />
+    <ClCompile Include="src\Modules\Physics\PhysicsServiceLayerNames.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsSimulation.cpp" />
     <ClCompile Include="src\Modules\Physics\LoadPhysicsSettings.cpp" />
     <ClCompile Include="src\Modules\Physics\PhysicsSimulationQueries.cpp" />
@@ -1007,6 +1008,7 @@
     <ClInclude Include="src\Modules\Physics\PhysicsSimulation.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsValidation.h" />
     <ClInclude Include="src\Modules\Physics\Layers\CollisionLayerConfiguration.h" />
+    <ClInclude Include="src\Modules\Physics\Layers\LayerMask.h" />
     <ClInclude Include="src\Modules\Physics\LoadPhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\PhysicsSettings.h" />
     <ClInclude Include="src\Modules\Physics\Queries\BodyCastHit.h" />

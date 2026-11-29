@@ -98,11 +98,48 @@ TEST_CASE("Raycast skips Ignore Raycast unless an explicit list names it", "[nat
     CHECK_FALSE(physics.Raycast(ray, 10.0f, {"Missing Layer"}).has_value());
     CHECK_FALSE(physics.Raycast(ray, 10.0f, {"Default"}).has_value());
 
+    const ecs::Entity nearEntity{42, 1};
+    physics.GetSyncContext().RegisterCollider(nearBody, nearEntity, 1);
+    const auto& queries = physics.GetPublicService();
+    const auto mask = queries.GetLayerMask({"Missing Layer", "Ignore Raycast", "Ignore Raycast"});
+    const auto empty = queries.GetLayerMask({"Missing Layer"});
+    const auto lastLayerOnly = queries.GetLayerMask({"Target Wall"});
+    const glm::quat rotation{1, 0, 0, 0};
+    const math::Vector3 halfExtents{0.25f, 0.25f, 0.25f};
+    const auto checkCast = [&](const auto& hit)
+    {
+        REQUIRE(hit);
+        CHECK(hit->Entity == nearEntity);
+    };
+    const auto checkHits = [&](const auto& hits)
+    {
+        REQUIRE(hits.size() == 1);
+        CHECK(hits.front().Entity == nearEntity);
+    };
+    checkCast(queries.Raycast(ray, 10, mask));
+    checkCast(queries.SphereCast(ray, 0.25f, 10, mask));
+    checkCast(queries.CapsuleCast(ray, 0.25f, 1, rotation, 10, mask));
+    checkCast(queries.BoxCast(ray, halfExtents, rotation, 10, mask));
+    checkHits(queries.RaycastAll(ray, 10, mask));
+    checkHits(queries.SphereCastAll(ray, 0.25f, 10, mask));
+    checkHits(queries.CapsuleCastAll(ray, 0.25f, 1, rotation, 10, mask));
+    checkHits(queries.BoxCastAll(ray, halfExtents, rotation, 10, mask));
+    checkHits(queries.OverlapSphere({}, 0.5f, mask));
+    checkHits(queries.OverlapCapsule({}, 0.25f, 1, rotation, mask));
+    checkHits(queries.OverlapBox({}, halfExtents, rotation, mask));
+    CHECK_FALSE(queries.Raycast(ray, 10, empty));
+    CHECK(queries.RaycastAll(ray, 10, LayerMask{}).empty());
+    CHECK(queries.OverlapSphere({}, 0.5f, empty).empty());
+    const auto lastLayerHit = queries.Raycast(ray, 10, lastLayerOnly);
+    REQUIRE(lastLayerHit);
+    CHECK(lastLayerHit->Distance == lastHit->Distance);
+
     REQUIRE(physics.SetBodyLayer(nearBody, 0));
     const auto movedToDefault = physics.Raycast(ray, 10.0f);
     REQUIRE(movedToDefault.has_value());
     CHECK(movedToDefault->Body == nearBody);
     CHECK_FALSE(physics.Raycast(ray, 10.0f, {"Ignore Raycast"}).has_value());
+    CHECK_FALSE(queries.Raycast(ray, 10, mask));
 }
 
 TEST_CASE("Physics raycast rejects invalid origins directions and distances", "[native][physics-service]")

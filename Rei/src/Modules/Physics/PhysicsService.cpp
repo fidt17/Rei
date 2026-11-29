@@ -33,14 +33,19 @@ namespace rei::physics
         }
     }
 
+    LayerMask PhysicsService::GetLayerMask(std::initializer_list<std::string_view> layerNames) const
+    {
+        return LayerMask{_simulation.BuildLayerMask(layerNames)};
+    }
+
     std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, f32 maxDistance) const
     {
         return ToPublicHit(_simulation.Raycast(ray, maxDistance));
     }
 
-    std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.Raycast(ray, maxDistance, layerNames));
+        return ToPublicHit(_simulation.Raycast(ray, maxDistance, layerMask._bits));
     }
 
     std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, f32 maxDistance) const
@@ -48,9 +53,9 @@ namespace rei::physics
         return ToPublicHit(_simulation.RaycastAll(ray, maxDistance));
     }
 
-    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.RaycastAll(ray, maxDistance, layerNames));
+        return ToPublicHit(_simulation.RaycastAll(ray, maxDistance, layerMask._bits));
     }
 
     std::vector<CastHit> PhysicsService::SphereCastAll(const math::Ray& ray, f32 radius, f32 maxDistance) const
@@ -59,9 +64,9 @@ namespace rei::physics
     }
 
     std::vector<CastHit> PhysicsService::SphereCastAll(const math::Ray& ray, f32 radius,
-        f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+        f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.SphereCastAll(ray, radius, maxDistance, layerNames));
+        return ToPublicHit(_simulation.SphereCastAll(ray, radius, maxDistance, layerMask._bits));
     }
 
     std::vector<CastHit> PhysicsService::CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation, f32 maxDistance) const
@@ -70,9 +75,9 @@ namespace rei::physics
     }
 
     std::vector<CastHit> PhysicsService::CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation,
-        f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+        f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.CapsuleCastAll(ray, radius, height, rotation, maxDistance, layerNames));
+        return ToPublicHit(_simulation.CapsuleCastAll(ray, radius, height, rotation, maxDistance, layerMask._bits));
     }
 
     std::vector<CastHit> PhysicsService::BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation, f32 maxDistance) const
@@ -81,9 +86,9 @@ namespace rei::physics
     }
 
     std::vector<CastHit> PhysicsService::BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation,
-        f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+        f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.BoxCastAll(ray, halfExtents, rotation, maxDistance, layerNames));
+        return ToPublicHit(_simulation.BoxCastAll(ray, halfExtents, rotation, maxDistance, layerMask._bits));
     }
 
     std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance) const
@@ -92,9 +97,9 @@ namespace rei::physics
     }
 
     std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance,
-        std::initializer_list<std::string_view> layerNames) const
+        LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.SphereCast(ray, radius, maxDistance, layerNames));
+        return ToPublicHit(_simulation.SphereCast(ray, radius, maxDistance, layerMask._bits));
     }
 
     std::optional<CastHit> PhysicsService::CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
@@ -104,9 +109,9 @@ namespace rei::physics
     }
 
     std::optional<CastHit> PhysicsService::CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
-        const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+        const glm::quat& rotation, f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.CapsuleCast(ray, radius, height, rotation, maxDistance, layerNames));
+        return ToPublicHit(_simulation.CapsuleCast(ray, radius, height, rotation, maxDistance, layerMask._bits));
     }
 
     std::optional<CastHit> PhysicsService::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
@@ -116,9 +121,9 @@ namespace rei::physics
     }
 
     std::optional<CastHit> PhysicsService::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
-        const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+        const glm::quat& rotation, f32 maxDistance, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.BoxCast(ray, halfExtents, rotation, maxDistance, layerNames));
+        return ToPublicHit(_simulation.BoxCast(ray, halfExtents, rotation, maxDistance, layerMask._bits));
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, f32 radius) const
@@ -127,9 +132,9 @@ namespace rei::physics
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, f32 radius,
-        std::initializer_list<std::string_view> layerNames) const
+        LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.OverlapSphere(center, radius, layerNames));
+        return ToPublicHit(_simulation.OverlapSphere(center, radius, layerMask._bits));
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
@@ -139,9 +144,9 @@ namespace rei::physics
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
-        const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const
+        const glm::quat& rotation, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.OverlapCapsule(center, radius, height, rotation, layerNames));
+        return ToPublicHit(_simulation.OverlapCapsule(center, radius, height, rotation, layerMask._bits));
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
@@ -151,8 +156,8 @@ namespace rei::physics
     }
 
     std::vector<OverlapHit> PhysicsService::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
-        const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const
+        const glm::quat& rotation, LayerMask layerMask) const
     {
-        return ToPublicHit(_simulation.OverlapBox(center, halfExtents, rotation, layerNames));
+        return ToPublicHit(_simulation.OverlapBox(center, halfExtents, rotation, layerMask._bits));
     }
 }
