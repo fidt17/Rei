@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ApplyPhysicsTransformsSystem.h"
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
 #include "Engine/Services.h"
 #include "Modules/Physics/PhysicsService.h"
@@ -10,6 +11,7 @@ namespace rei::physics
 {
     void ApplyPhysicsTransformsSystem::OnUpdate()
     {
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_APPLY_TRANSFORMS.Id);
         const auto& physics = GetPhysics();
         const auto bodies = physics.GetSyncContext().GetDynamicBodiesInHierarchyOrder();
         if (bodies.empty()) return;

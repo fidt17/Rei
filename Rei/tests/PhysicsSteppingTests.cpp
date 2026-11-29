@@ -41,7 +41,7 @@ TEST_CASE("Physics loop accumulates frame time and limits catch-up work", "[nati
     PhysicsService physics;
     PhysicsStepSystem system(std::make_shared<ecs::World>());
     profiling::ProfilingService profiler;
-    REQUIRE(profiler.Register(std::array{profiling::markers::PHYSICS_STEP}));
+    REQUIRE(profiler.Register(profiling::markers::ALL));
 
     const auto stepsInFrame = [&](const f64 deltaSeconds)
     {

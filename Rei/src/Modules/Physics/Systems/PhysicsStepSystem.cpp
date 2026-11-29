@@ -68,7 +68,9 @@ namespace rei::physics
                 }
 
                 auto& behaviour = entities.GetBehaviour(entity, id);
-                if (behaviour.IsEnabled()) behaviour.FixedUpdate(stepSeconds);
+                if (!behaviour.IsEnabled()) continue;
+                REI_PROFILE_SCOPE(profiling::markers::FIXED_BEHAVIOUR_CALLBACK.Id);
+                behaviour.FixedUpdate(stepSeconds);
             }
         }
     }

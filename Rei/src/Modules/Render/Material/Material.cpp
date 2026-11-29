@@ -237,6 +237,7 @@ namespace rei::render
 
     std::unordered_set<std::string> Material::BindTextures() const
     {
+        REI_PROFILE_SCOPE(profiling::markers::MATERIAL_TEXTURES.Id);
         std::unordered_set<std::string> boundTextureUniforms;
         u32 diffuseNr = 1;
         u32 specularNr = 1;
@@ -288,6 +289,7 @@ namespace rei::render
 
     void Material::ApplyShaderProperties(std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
     {
+        REI_PROFILE_SCOPE(profiling::markers::MATERIAL_PROPERTIES.Id);
         for (const auto& [uniformName, binding] : _propertyBindings)
         {
             if (_shader->GetLocation(uniformName) < 0) continue;
@@ -322,6 +324,7 @@ namespace rei::render
 
     void Material::BindMissingTextureUniforms(const std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
     {
+        REI_PROFILE_SCOPE(profiling::markers::MATERIAL_FALLBACK_TEXTURES.Id);
         const auto& samplerUniformNames = _shader->GetUniformNamesByType(GL_SAMPLER_2D);
         for (const auto& uniformName : samplerUniformNames)
         {

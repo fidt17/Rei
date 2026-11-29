@@ -68,6 +68,7 @@ namespace rei::physics
 
     void SyncCollidersSystem::CollectColliderGroups()
     {
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_COLLECT_COLLIDERS.Id);
         _compoundMembers.clear();
         for (auto& [entity, group] : _compoundGroups)
         {
@@ -87,6 +88,7 @@ namespace rei::physics
 
     SyncCollidersSystem::RetiredBodies SyncCollidersSystem::RetireMissingBodies(PhysicsService& physics)
     {
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_RETIRE_BODIES.Id);
         RetiredBodies retired;
         retired.Any = std::erase_if(_bodies, [&](const auto& entry)
         {
@@ -127,6 +129,7 @@ namespace rei::physics
 
     bool SyncCollidersSystem::SynchronizeBodies(PhysicsService& physics, const bool removed, const bool isPlay)
     {
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_BODIES.Id);
         bool dynamicBodiesChanged = false;
         for (const auto& [entity, group] : _compoundGroups)
             dynamicBodiesChanged |= SynchronizeBody(physics, entity, removed, isPlay,

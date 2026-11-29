@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "DispatchColliderEventsSystem.h"
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/EntityManagement/EntityManager.h"
@@ -11,6 +12,7 @@ namespace rei::physics
 {
     void DispatchColliderEventsSystem::OnUpdate()
     {
+        REI_PROFILE_SCOPE(profiling::markers::PHYSICS_DISPATCH_EVENTS.Id);
         auto& physics = GetPhysics();
         auto& context = physics.GetSyncContext();
         auto& entities = GetEntityManager();

@@ -85,6 +85,7 @@ namespace rei::physics
                 if (step == 0) _backend->PrepareKinematicMotion(span);
                 advanced = _backend->Step(stepSeconds);
             }
+            REI_PROFILE_SCOPE(profiling::markers::PHYSICS_RECORD_POSES.Id);
             _syncContext.GetPoseInterpolation().RecordStep(
                 [&](const BodyHandle body) { return _backend->GetBodyTransform(body); }, advanced);
             succeeded &= advanced;

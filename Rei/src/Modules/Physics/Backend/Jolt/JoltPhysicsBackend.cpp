@@ -4,6 +4,7 @@
 #include "JoltPhysicsBackend.h"
 #include "JoltRegistration.h"
 #include "JoltConversions.h"
+#include "Common/Profiling/ProfileMarkers.h"
 
 #include <limits>
 
@@ -30,16 +31,30 @@ namespace rei::physics::internal
 
     bool JoltPhysicsBackend::Step(const f32 deltaSeconds)
     {
-        ApplyScheduledLoads(deltaSeconds);
+        {
+            REI_PROFILE_SCOPE(profiling::markers::PHYSICS_LOADS.Id);
+            ApplyScheduledLoads(deltaSeconds);
+        }
 
-        const auto result = _world.Update(deltaSeconds, 1, &_tempStorage, &_jobs);
+        JPH::EPhysicsUpdateError result;
+        {
+            REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SIMULATE.Id);
+            result = _world.Update(deltaSeconds, 1, &_tempStorage, &_jobs);
+        }
         auto collisions = _collisionListener.TakePairs();
         if (result == JPH::EPhysicsUpdateError::None)
         {
-            RetainSleepingCollisions(collisions);
-            UpdatePairs(_collisionPairs, collisions, ColliderEventKind::Collision);
-            _movedBodies.clear();
-            if (!_triggers.empty() || !_triggerPairs.empty()) CollectTriggerEvents();
+            {
+                REI_PROFILE_SCOPE(profiling::markers::PHYSICS_CONTACTS.Id);
+                RetainSleepingCollisions(collisions);
+                UpdatePairs(_collisionPairs, collisions, ColliderEventKind::Collision);
+                _movedBodies.clear();
+            }
+            if (!_triggers.empty() || !_triggerPairs.empty())
+            {
+                REI_PROFILE_SCOPE(profiling::markers::PHYSICS_TRIGGERS.Id);
+                CollectTriggerEvents();
+            }
             return true;
         }
         LOG_ERROR("Jolt physics step failed ({})", static_cast<u32>(result))

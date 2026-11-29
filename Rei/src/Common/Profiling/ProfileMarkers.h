@@ -7,6 +7,7 @@ namespace rei::profiling::markers
     inline constexpr auto UPDATE = MakeScope("Rei.Update");
     inline constexpr auto BEHAVIOURS = MakeScope("Rei.Behaviours.Update");
     inline constexpr auto FIXED_BEHAVIOURS = MakeScope("Rei.Behaviours.FixedUpdate");
+    inline constexpr auto FIXED_BEHAVIOUR_CALLBACK = MakeScope("Rei.Behaviours.FixedUpdate.Callback");
     inline constexpr auto APP = MakeScope("Rei.App.Update");
     inline constexpr auto DIAGNOSTICS = MakeScope("Rei.Diagnostics.Sample");
     inline constexpr auto PICK_3D = MakeScope("Rei.Picking.3D");
@@ -17,12 +18,24 @@ namespace rei::profiling::markers
     inline constexpr auto PREPARE = MakeScope("Rei.Render.Prepare");
     inline constexpr auto SCENE = MakeScope("Rei.Render.Scene");
     inline constexpr auto SCENE_LOAD = MakeScope("Rei.Scene.Load");
+    inline constexpr auto SCENE_SYNC = MakeScope("Rei.Scene.Sync");
     inline constexpr auto PHYSICS_SYNC_COLLIDERS = MakeScope("Rei.Physics.SyncColliders");
+    inline constexpr auto PHYSICS_COLLECT_COLLIDERS = MakeScope("Rei.Physics.SyncColliders.Collect");
+    inline constexpr auto PHYSICS_RETIRE_BODIES = MakeScope("Rei.Physics.SyncColliders.Retire");
+    inline constexpr auto PHYSICS_SYNC_BODIES = MakeScope("Rei.Physics.SyncColliders.Update");
     inline constexpr auto PHYSICS_STEP = MakeScope("Rei.Physics.Step");
+    inline constexpr auto PHYSICS_LOADS = MakeScope("Rei.Physics.Step.Loads");
+    inline constexpr auto PHYSICS_SIMULATE = MakeScope("Rei.Physics.Step.Simulate");
+    inline constexpr auto PHYSICS_CONTACTS = MakeScope("Rei.Physics.Step.Contacts");
+    inline constexpr auto PHYSICS_TRIGGERS = MakeScope("Rei.Physics.Step.Triggers");
+    inline constexpr auto PHYSICS_RECORD_POSES = MakeScope("Rei.Physics.RecordPoses");
+    inline constexpr auto PHYSICS_APPLY_TRANSFORMS = MakeScope("Rei.Physics.ApplyTransforms");
+    inline constexpr auto PHYSICS_DISPATCH_EVENTS = MakeScope("Rei.Physics.DispatchEvents");
     inline constexpr auto OUTLINE_PASS = MakeScope("Rei.Render.Outline.Pass");
     inline constexpr auto GEOMETRY = MakeScope("Rei.Render.Geometry");
     inline constexpr auto LIGHTING_APPLY = MakeScope("Rei.Render.Lighting.Apply");
     inline constexpr auto OBJECT_DATA = MakeScope("Rei.Render.ObjectData");
+    inline constexpr auto MODEL_MATRIX = MakeScope("Rei.Render.ModelMatrix");
     inline constexpr auto MESH_SUBMIT = MakeScope("Rei.Render.Mesh.Submit");
     inline constexpr auto HELPERS = MakeScope("Rei.Render.Helpers");
     inline constexpr auto OUTPUT = MakeScope("Rei.Render.Output");
@@ -36,6 +49,9 @@ namespace rei::profiling::markers
     inline constexpr auto UI_TEXT_GEOMETRY = MakeScope("Rei.UI.Text.Geometry");
     inline constexpr auto UI_TEXT_SUBMIT = MakeScope("Rei.UI.Text.Submit");
     inline constexpr auto MATERIAL = MakeScope("Rei.Material.Bind");
+    inline constexpr auto MATERIAL_TEXTURES = MakeScope("Rei.Material.Bind.Textures");
+    inline constexpr auto MATERIAL_PROPERTIES = MakeScope("Rei.Material.Bind.Properties");
+    inline constexpr auto MATERIAL_FALLBACK_TEXTURES = MakeScope("Rei.Material.Bind.FallbackTextures");
     inline constexpr auto OVERLAY = MakeScope("Rei.Diagnostics.Overlay");
     inline constexpr auto CAPTURE = MakeScope("Rei.Render.Readback");
     inline constexpr auto SWAP = MakeScope("Rei.Render.Swap");
@@ -68,10 +84,13 @@ namespace rei::profiling::markers
     inline constexpr auto PICK_SELECTION_CANDIDATES = MakeCounter("Rei.Picking.SelectionCandidates");
     inline constexpr auto TASK_COUNT = MakeCounter("Rei.Tasks.Count");
 
-    inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, FIXED_BEHAVIOURS, APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
-        RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, LIGHTING_APPLY, OBJECT_DATA, MESH_SUBMIT, HELPERS, OUTPUT, OUTLINE_COMPOSITE,
+    inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, FIXED_BEHAVIOURS, FIXED_BEHAVIOUR_CALLBACK, APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
+        RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, LIGHTING_APPLY, OBJECT_DATA, MODEL_MATRIX, MESH_SUBMIT, HELPERS, OUTPUT, OUTLINE_COMPOSITE,
         UI, UI_COLLECT, UI_IMAGE, UI_TEXT, UI_TEXT_LAYOUT, UI_TEXT_MEASURE, UI_TEXT_GEOMETRY, UI_TEXT_SUBMIT,
-        MATERIAL, OVERLAY, CAPTURE, SWAP, SCENE_LOAD, PHYSICS_SYNC_COLLIDERS, PHYSICS_STEP,
+        MATERIAL, MATERIAL_TEXTURES, MATERIAL_PROPERTIES, MATERIAL_FALLBACK_TEXTURES, OVERLAY, CAPTURE, SWAP, SCENE_LOAD, SCENE_SYNC,
+        PHYSICS_SYNC_COLLIDERS, PHYSICS_COLLECT_COLLIDERS, PHYSICS_RETIRE_BODIES, PHYSICS_SYNC_BODIES,
+        PHYSICS_STEP, PHYSICS_LOADS, PHYSICS_SIMULATE, PHYSICS_CONTACTS, PHYSICS_TRIGGERS,
+        PHYSICS_RECORD_POSES, PHYSICS_APPLY_TRANSFORMS, PHYSICS_DISPATCH_EVENTS,
         LIGHTING_TESTED, LIGHTING_SELECTED, LIGHTING_OBJECTS, GPU_SCENE_NS, GPU_SCENE_SAMPLES, GPU_GEOMETRY_NS, GPU_GEOMETRY_SAMPLES, GPU_UNSUPPORTED, GPU_SKIPPED,
         DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
         UNIFORMS_LIGHTING, UNIFORMS_CAMERA, UNIFORMS_OBJECT, UNIFORMS_MATERIAL, UNIFORMS_OTHER, TEXTURES, GLYPHS,

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "../Rei.h"
 #include "SceneSyncRelay.h"
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Components/EntityInfo.h"
 #include "Modules/Scenes/SceneManager.h"
 #include "Modules/Editor/Components/SelectedTag.h"
@@ -21,6 +22,7 @@ namespace rei::api
     void SceneSyncRelay::Capture(const std::shared_ptr<ecs::World>& world)
     {
         if (_callback == nullptr) return;
+        REI_PROFILE_SCOPE(profiling::markers::SCENE_SYNC.Id);
         const auto sceneAssetId = GetSceneManager().GetActiveSceneId();
         if (sceneAssetId != _sceneAssetId) _sendSnapshot = true;
         ECS_WORLD(world);

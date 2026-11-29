@@ -2,6 +2,7 @@
 #include "RenderTransform.h"
 
 #include "glm/gtc/matrix_transform.hpp"
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Physics/PhysicsService.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -37,6 +38,7 @@ namespace rei::render
 
     glm::mat4 GetRenderModelMatrix(const Transform& transform)
     {
+        REI_PROFILE_SCOPE(profiling::markers::MODEL_MATRIX.Id);
         const auto world = transform.CalculateWorldModelMatrix();
         const auto offset = GetRenderOffset(transform);
         return offset ? *offset * world : world;
