@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Modules/Render/Color/Color.h"
+#include "UniformValueCache.h"
 #include <vector>
 #include <unordered_map>
 
@@ -12,13 +13,16 @@ namespace rei::render
         class UniformBatch
         {
         public:
+            enum class UploadPolicy { Always, Changed };
             REI_API explicit UniformBatch(const Shader& shader, bool bindProgram = true);
+            REI_API UniformBatch(const Shader& shader, bool bindProgram, UploadPolicy policy);
             REI_API ~UniformBatch();
             UniformBatch(const UniformBatch&) = delete;
             UniformBatch& operator=(const UniformBatch&) = delete;
 
         private:
             const Shader* _previous;
+            const Shader* _previousCachedWriter;
         };
 
         REI_API Shader() = default;
@@ -29,6 +33,7 @@ namespace rei::render
         REI_API Shader& operator=(Shader&& other) noexcept;
         REI_API ~Shader();
 
+        // A public bind permits raw GL writes and discards known uniform values.
         REI_API void Use() const;
         REI_API void Delete() const;
 
@@ -58,8 +63,12 @@ namespace rei::render
         
     private:
         void CacheUniformNames();
+        void Bind() const;
         bool PrepareUniform(i32 location) const;
+        bool PrepareUniform(i32 location, UniformValueCache::Kind kind, const void* value, size_t bytes) const;
 
+        mutable UniformValueCache _uniformValues;
+        mutable u64 _uniformEpoch = 0;
         mutable u32 _id = 0;
         mutable u64 _programRevision = 0;
         mutable std::unordered_map<std::string, i32> _locations;

@@ -786,6 +786,7 @@
     <ClInclude Include="src\Modules\Render\Shaders\ShaderGenerator.h" />
     <ClInclude Include="src\Modules\Render\Shaders\Shader.h" />
     <ClInclude Include="src\Modules\Render\Shaders\ShaderUtility.h" />
+    <ClInclude Include="src\Modules\Render\Shaders\UniformValueCache.h" />
     <ClInclude Include="src\Modules\Render\UI\Text\Font.h" />
     <ClInclude Include="src\Modules\Render\UI\Text\TextGeometry.h" />
     <ClInclude Include="src\Modules\Render\UI\UiHierarchy.h" />

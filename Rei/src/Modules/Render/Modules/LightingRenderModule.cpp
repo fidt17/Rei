@@ -19,7 +19,7 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
     REI_PROFILE_SCOPE(profiling::markers::LIGHTING_APPLY.Id);
     profiling::UniformPhaseScope phase(profiling::UniformPhase::Lighting);
     const auto& locations = GetLightLocations(shader);
-    Shader::UniformBatch uniforms(shader, false);
+    Shader::UniformBatch uniforms(shader, false, Shader::UniformBatch::UploadPolicy::Changed);
     shader.SetFloat(locations[0], _snapshot.GetAmbientStrength());
     shader.SetLinearColor(locations[1], _snapshot.GetAmbientColor());
     // Fixed-count/custom shaders can use light slots without _PointLightsCount.

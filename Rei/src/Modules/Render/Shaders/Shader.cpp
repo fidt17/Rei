@@ -12,6 +12,8 @@
 namespace
 {
     thread_local const rei::render::Shader* uniformBatchShader = nullptr;
+    thread_local const rei::render::Shader* cachedUniformWriter = nullptr;
+    thread_local u64 uniformEpoch = 0;
     thread_local const rei::render::Shader* boundShader = nullptr;
     thread_local const void* boundContext = nullptr;
 }
@@ -81,35 +83,67 @@ namespace rei::render
 
     void Shader::Use() const
     {
+        _uniformValues.Clear();
+        Bind();
+    }
+
+    void Shader::Bind() const
+    {
         glUseProgram(_id);
         boundShader = this;
         boundContext = glfwGetCurrentContext();
         profiling::Count(profiling::markers::SHADER_USE_CALLS.Id);
     }
 
-    Shader::UniformBatch::UniformBatch(const Shader& shader, const bool bindProgram) : _previous(uniformBatchShader)
+    Shader::UniformBatch::UniformBatch(const Shader& shader, const bool bindProgram)
+        : UniformBatch(shader, bindProgram, UploadPolicy::Always) {}
+
+    Shader::UniformBatch::UniformBatch(const Shader& shader, const bool bindProgram, const UploadPolicy policy)
+        : _previous(uniformBatchShader), _previousCachedWriter(cachedUniformWriter)
     {
         uniformBatchShader = &shader;
-        if (bindProgram) shader.Use();
+        cachedUniformWriter = policy == UploadPolicy::Changed ? &shader : nullptr;
+        if (bindProgram) shader.Bind();
     }
 
     Shader::UniformBatch::~UniformBatch()
     {
         uniformBatchShader = _previous;
+        cachedUniformWriter = _previousCachedWriter;
     }
 
     void Shader::InvalidateProgramBinding()
     {
         boundShader = nullptr;
         boundContext = nullptr;
+        ++uniformEpoch;
     }
 
     bool Shader::PrepareUniform(const i32 location) const
     {
         if (_id == 0 || location < 0) return false;
         const auto context = glfwGetCurrentContext();
-        if (uniformBatchShader != this || boundShader != this || boundContext != context) Use();
+        if (uniformBatchShader != this || boundShader != this || boundContext != context) Bind();
         return true;
+    }
+
+    bool Shader::PrepareUniform(const i32 location, const UniformValueCache::Kind kind, const void* value, const size_t bytes) const
+    {
+        if (_id == 0 || location < 0) return false;
+        if (cachedUniformWriter == this)
+        {
+            if (_uniformEpoch != uniformEpoch)
+            {
+                _uniformValues.Clear();
+                _uniformEpoch = uniformEpoch;
+            }
+            if (!_uniformValues.Update(location, kind, value, bytes)) return false;
+        }
+        else
+        {
+            _uniformValues.Invalidate(location);
+        }
+        return PrepareUniform(location);
     }
 
     void Shader::Delete() const
@@ -118,6 +152,7 @@ namespace rei::render
         _id = 0;
         _programRevision = 0;
         _locations.clear();
+        _uniformValues.Clear();
         if (boundShader == this) boundShader = nullptr;
         _uniformNamesByType.clear();
     }
@@ -161,28 +196,30 @@ namespace rei::render
 
     void Shader::SetInt(const i32 location, const i32 value) const
     {
-        if (!PrepareUniform(location)) return;
+        if (!PrepareUniform(location, UniformValueCache::Kind::Int, &value, sizeof(value))) return;
         glUniform1i(location, value);
         profiling::RecordUniformUpload();
     }
 
     void Shader::SetFloat(const i32 location, const f32 value) const
     {
-        if (!PrepareUniform(location)) return;
+        if (!PrepareUniform(location, UniformValueCache::Kind::Float, &value, sizeof(value))) return;
         glUniform1f(location, value);
         profiling::RecordUniformUpload();
     }
 
     void Shader::SetVector3(const i32 location, const math::Vector3& value) const
     {
-        if (!PrepareUniform(location)) return;
+        const f32 components[] = {value.x, value.y, value.z};
+        if (!PrepareUniform(location, UniformValueCache::Kind::Vector3, components, sizeof(components))) return;
         glUniform3f(location, value.x, value.y, value.z);
         profiling::RecordUniformUpload();
     }
 
     void Shader::SetLinearColor(const i32 location, const Color& value) const
     {
-        if (!PrepareUniform(location)) return;
+        const f32 components[] = {value.r, value.g, value.b, value.a};
+        if (!PrepareUniform(location, UniformValueCache::Kind::Color, components, sizeof(components))) return;
         glUniform4f(location, value.r, value.g, value.b, value.a);
         profiling::RecordUniformUpload();
     }
@@ -191,6 +228,7 @@ namespace rei::render
     {
         const auto data = value_ptr(value);
         if (!PrepareUniform(location)) return;
+        _uniformValues.Invalidate(location);
         glUniformMatrix4fv(location, 1, GL_FALSE, data);
         profiling::RecordUniformUpload();
     }

@@ -69,9 +69,8 @@ namespace
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
-    f32 ReadFloatUniform(const render::Shader& shader, const std::string& name)
+    f32 ReadBoundFloatUniform(const render::Shader& shader, const std::string& name)
     {
-        shader.Use();
         i32 program = 0;
         glGetIntegerv(GL_CURRENT_PROGRAM, &program);
         const auto location = shader.GetLocation(name);
@@ -79,6 +78,12 @@ namespace
         f32 value = 0;
         glGetUniformfv(program, location, &value);
         return value;
+    }
+
+    f32 ReadFloatUniform(const render::Shader& shader, const std::string& name)
+    {
+        shader.Use();
+        return ReadBoundFloatUniform(shader, name);
     }
 
     i32 ReadPointLightCount(const render::Shader& shader)
@@ -643,14 +648,20 @@ TEST_CASE("LIGHT_SNAPSHOT02 snapshot restores native light values after material
         render::Material overrideMaterial(shader);
         overrideMaterial.SetFloat("_AmbientLight.Strength", 9);
         overrideMaterial.Use();
-        REQUIRE(ReadFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 9);
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 9);
         module.SetLightValues(*shader.Get());
-        REQUIRE(ReadFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 0);
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 0);
+
         shader->Use();
         glUniform1f(shader->GetLocation("_AmbientLight.Strength"), 7);
-        REQUIRE(ReadFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 7);
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 7);
         module.SetLightValues(*shader.Get());
-        REQUIRE(ReadFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 0);
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 0);
+
+        glUniform1f(shader->GetLocation("_AmbientLight.Strength"), 5);
+        render::Shader::InvalidateProgramBinding();
+        module.SetLightValues(*shader.Get());
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 0);
         shader->Delete();
         shader->PostLoad();
         module.SetLightValues(*shader.Get()); // Same frame, fresh program revision.
@@ -1089,6 +1100,65 @@ void main() { FragColor = vec4(_PointLights[0].Position, 1); }
         glGetUniformfv(program, shader.GetLocation("_PointLights[0].Position"), position.data());
         REQUIRE(position == std::array<f32, 3>{8, 9, 10});
         REQUIRE(glGetError() == GL_NO_ERROR);
+    });
+}
+
+TEST_CASE("A fixed-count spot shader uploads only changed values and clears removed lights", "[native][gl][lighting][lighting-culling][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        auto camera = MakeCamera(fixture);
+        TemporaryDirectory files;
+        const auto content = RenderTextBytes(R"(
+#ifdef VERTEX
+void main() { REI_CalculateFragPosAndNormal(); }
+#endif
+#ifdef FRAGMENT
+void main() { FragColor = vec4(_SpotLights[0].Strength, 0, 0, 1); }
+#endif
+)");
+        resources::BinaryReader reader(files.Write("fixed-spot-light.bin", content).string());
+        render::Shader shader(reader);
+        shader.PostLoad();
+        REQUIRE(shader.GetLocation("_PointLightsCount") == -1);
+        REQUIRE(shader.GetLocation("_SpotLightsCount") == -1);
+        const auto entity = fixture.Scene.Entity(1301);
+        fixture.Scene.Add(entity, 7311, false);
+        fixture.Scene.Registry->Get<render::SpotLight>(entity).SetStrength(0.75f);
+        fixture.Scene.Registry->Get<ActiveTag>(entity);
+        fixture.Scene.World->Refresh();
+
+        render::LightingRenderModule module(camera);
+        module.OnBeforeRender();
+        profiling::ProfilingService profiler;
+        REQUIRE(profiler.Register(profiling::markers::ALL));
+        const auto uploads = [&]
+        {
+            REQUIRE(std::string(profiler.RequestCapture(1).Status) == "queued");
+            profiler.BeginFrame();
+            module.SetLightValues(shader);
+            profiler.EndFrame();
+            profiler.BeginFrame();
+            profiler.EndFrame();
+            const auto capture = profiler.CopySnapshot(profiling::SnapshotView::LastCapture);
+            REQUIRE(capture.State == profiling::CaptureState::Complete);
+            for (u32 i = 0; i < capture.MetricCount; ++i)
+                if (capture.Metrics[i].Id == profiling::markers::UNIFORMS_LIGHTING.Id) return capture.Metrics[i].Value;
+            FAIL("Missing lighting uniform upload count");
+            return u64{0};
+        };
+
+        CHECK(uploads() == 1);
+        CHECK(uploads() == 0);
+        REQUIRE(ReadBoundFloatUniform(shader, "_SpotLights[0].Strength") == 0.75f);
+
+        fixture.Scene.Registry->Del<render::SpotLight>(entity);
+        fixture.Scene.World->Refresh();
+        module.OnBeforeRender();
+        CHECK(uploads() == 1);
+        CHECK(ReadFloatUniform(shader, "_SpotLights[0].Strength") == 0.0f);
+        CHECK(glGetError() == GL_NO_ERROR);
     });
 }
 
