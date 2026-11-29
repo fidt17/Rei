@@ -2,7 +2,11 @@
   <PropertyGroup>
     <ReiJoltConfiguration Condition="'$(Configuration)' == 'Tests'">Debug</ReiJoltConfiguration>
     <ReiJoltConfiguration Condition="'$(ReiJoltConfiguration)' == ''">$(Configuration)</ReiJoltConfiguration>
+    <ReiJoltOptimizeDebug Condition="'$(ReiJoltOptimizeDebug)' == '' And '$(Configuration)' == 'Debug'">true</ReiJoltOptimizeDebug>
+    <ReiJoltOptimizeDebugFlag Condition="'$(ReiJoltConfiguration)' == 'Debug' And '$(ReiJoltOptimizeDebug)' == 'true'">ON</ReiJoltOptimizeDebugFlag>
+    <ReiJoltOptimizeDebugFlag Condition="'$(ReiJoltOptimizeDebugFlag)' == ''">OFF</ReiJoltOptimizeDebugFlag>
     <ReiJoltBuildDir>$(ProjectDir)..\bin\int\Jolt\$(Platform)\$(ReiJoltConfiguration)</ReiJoltBuildDir>
+    <ReiJoltBuildDir Condition="'$(ReiJoltOptimizeDebugFlag)' == 'ON'">$(ProjectDir)..\bin\int\Jolt\$(Platform)\DebugOptimized</ReiJoltBuildDir>
     <ReiJoltCMake Condition="'$(ReiJoltCMake)' == '' And Exists('$(VSInstallDir)Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe')">$(VSInstallDir)Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe</ReiJoltCMake>
     <ReiJoltCMake Condition="'$(ReiJoltCMake)' == ''">cmake.exe</ReiJoltCMake>
   </PropertyGroup>
@@ -21,7 +25,7 @@
   </ItemGroup>
 
   <Target Name="BuildReiJolt" BeforeTargets="ClCompile">
-    <Exec Command="&quot;$(ReiJoltCMake)&quot; -S &quot;$(MSBuildThisFileDirectory).&quot; -B &quot;$(ReiJoltBuildDir)&quot; -G &quot;Visual Studio 18 2026&quot; -A $(Platform) -T $(PlatformToolset)" />
+    <Exec Command="&quot;$(ReiJoltCMake)&quot; -S &quot;$(MSBuildThisFileDirectory).&quot; -B &quot;$(ReiJoltBuildDir)&quot; -G &quot;Visual Studio 18 2026&quot; -A $(Platform) -T $(PlatformToolset) -DREI_JOLT_OPTIMIZE_DEBUG=$(ReiJoltOptimizeDebugFlag)" />
     <Exec Command="&quot;$(ReiJoltCMake)&quot; --build &quot;$(ReiJoltBuildDir)&quot; --config $(ReiJoltConfiguration) --target Jolt" />
   </Target>
 </Project>

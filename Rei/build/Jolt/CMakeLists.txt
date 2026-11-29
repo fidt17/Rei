@@ -37,7 +37,17 @@ foreach(feature SSE4_1 SSE4_2 AVX AVX2 AVX512 LZCNT TZCNT F16C FMADD)
     set(USE_${feature} OFF)
 endforeach()
 
+option(REI_JOLT_OPTIMIZE_DEBUG "Optimize Jolt in the MSVC Debug configuration" OFF)
+if(MSVC AND REI_JOLT_OPTIMIZE_DEBUG)
+    # Keep Debug symbols and CRT, while replacing Jolt's /Od /Ob0 /RTC1 flags.
+    set(OVERRIDE_CXX_FLAGS OFF)
+    set(CMAKE_CXX_FLAGS_DEBUG "/GS /O2 /Ob2")
+endif()
+
 FetchContent_MakeAvailable(jolt)
+if(MSVC AND REI_JOLT_OPTIMIZE_DEBUG)
+    set_property(TARGET Jolt PROPERTY MSVC_RUNTIME_CHECKS "")
+endif()
 
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     set_target_properties(Jolt PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/$<CONFIG>")
