@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using ReiEditor.Models.ProjectManagement.Active;
 using ReiEditor.Models.Services.Entities;
 using ReiEditor.Models.Services.Hierarchies;
 using ReiEditor.Models.Services.Scenes;
@@ -16,6 +17,15 @@ namespace ReiEditor.ViewModels.Windows.Editor;
 
 public class ProjectEditorWindowViewModel : BaseViewModel
 {
+    private string _sceneName = "No scene";
+
+    public string ProjectName { get; } = "Rei Editor";
+    public string SceneName
+    {
+        get => _sceneName;
+        private set => SetField(ref _sceneName, value);
+    }
+
     public SaveProjectCommand SaveProjectCommand { get; }
     public BuildProjectCommand BuildProjectCommand { get; }
     public ImportEngineResourcesCommand ImportEngineResourcesCommand { get; }
@@ -61,9 +71,11 @@ public class ProjectEditorWindowViewModel : BaseViewModel
         IFactory<HierarchyWindowViewModel> hierarchyFactory,
         IFactory<SaveProjectCommand> saveProjectCommand,
         IFactory<MonitorWindowViewModel> monitorWindowFactory,
-        IFactory<ProjectWindowViewModel> projectWindowFactory)
+        IFactory<ProjectWindowViewModel> projectWindowFactory,
+        IActiveProjectService activeProjectService)
     {
         _sceneManagementService = sceneManagementService;
+        ProjectName = activeProjectService.GetActiveProject().ProjectName;
         SaveProjectCommand = saveProjectCommand.CreateInstance();
         BuildProjectCommand = buildProjectCommandFactory.CreateInstance();
         ImportEngineResourcesCommand = importEngineResourcesCommandFactory.CreateInstance();
@@ -140,6 +152,7 @@ public class ProjectEditorWindowViewModel : BaseViewModel
         {
             if (_disposed) return;
 
+            SceneName = _activeScene?.Name ?? "No scene";
             Hierarchy.SetHierarchy(_activeScene == null ? new Hierarchy<GameEntity>("") : _activeScene.Hierarchy);
         });
     }

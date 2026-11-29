@@ -3,6 +3,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:editor="clr-namespace:ReiEditor.ViewModels.Windows.Editor"
+        xmlns:views="using:ReiEditor.Views.Windows.Editor"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
         xmlns:playmode="clr-namespace:ReiEditor.Views.Windows.Editor.Playmode"
         xmlns:statusBar="clr-namespace:ReiEditor.Views.Windows.Editor.StatusBar"
         xmlns:hierarchies="clr-namespace:ReiEditor.Views.Windows.Editor.Hierarchies"
@@ -16,6 +18,8 @@
         Width="960" Height="540"
         Background="{StaticResource Dark_0}"
         Title="Rei Engine"
+        Classes="rei-motion"
+        SystemDecorations="BorderOnly"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Focusable="True">
@@ -28,50 +32,22 @@
         <converters:BoolToDoubleConverter x:Key="BoolToDouble" />
     </Window.Resources>
 
-    <Grid RowDefinitions="*, Auto">
-        <Grid IsEnabled="{Binding InteractionOverlay.CanInteract}"
+    <Grid RowDefinitions="Auto,*,Auto"
+          Margin="{ReflectionBinding OffScreenMargin, RelativeSource={RelativeSource AncestorType=Window}}">
+        <ui:WindowTitleBar>
+            <ui:WindowTitleBar.Identity>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Rei.SpaceSmall}">
+                    <Path Width="14" Height="14" Margin="1" Stretch="Uniform" VerticalAlignment="Center"
+                          Fill="{DynamicResource Rei.Text}" Data="{StaticResource Rei.Brand.Mark}" />
+                    <TextBlock Name="ProjectTitle" Text="{Binding ProjectName, FallbackValue='Rei Editor'}"
+                               FontFamily="{DynamicResource Rei.Font.Body}" Foreground="{DynamicResource Rei.Text}"
+                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </StackPanel>
+            </ui:WindowTitleBar.Identity>
+        </ui:WindowTitleBar>
+        <Grid Grid.Row="1" IsEnabled="{Binding InteractionOverlay.CanInteract}"
               RowDefinitions="Auto, *">
-            <!-- Toolbar -->
-            <Border Grid.Row="0"
-                    HorizontalAlignment="Stretch"
-                    Classes="Window">
-                <Grid ColumnDefinitions="Auto, *, Auto">
-
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-
-                        <playmode:PlaymodePanelView
-                            DataContext="{Binding PlaymodePanel}" />
-
-                        <Button
-                            HotKey="Ctrl+S"
-                            Command="{Binding SaveProjectCommand}"
-                            Content="Save" />
-
-                        <Button
-                            HotKey="Ctrl+B"
-                            Command="{Binding BuildProjectCommand}"
-                            Content="Build" />
-
-                        <Button
-                            HotKey="Ctrl+I"
-                            Command="{Binding ImportEngineResourcesCommand}"
-                            Content="Import" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2"
-                                Orientation="Horizontal"
-                                Spacing="6">
-                        <Button Name="DiagnosticsButton" Command="{Binding OpenDiagnosticsCommand}" Content="Diagnostics" />
-                        <Button Command="{Binding OpenBuildProjectWindowCommand}">
-                            Release
-                        </Button>
-                        <Button Command="{Binding OpenProjectSettingsCommand}" Content="Project Settings" />
-                        <Button Command="{Binding OpenSettingsCommand}">
-                            Editor Settings
-                        </Button>
-                    </StackPanel>
-                </Grid>
-            </Border>
+            <views:ProjectEditorToolbar />
 
             <!-- Content -->
             <Grid Grid.Row="1"
@@ -133,7 +109,7 @@
         </Grid>
 
         <Border
-            Grid.Row="0"
+            Grid.Row="1"
             Background="#FF000000"
             Opacity="{Binding InteractionOverlay.IsVisible, Converter={StaticResource BoolToDouble}, ConverterParameter='0.5,0'}"
             IsHitTestVisible="{Binding InteractionOverlay.IsVisible}">
@@ -145,7 +121,7 @@
         </Border>
 
         <statusBar:StatusBarView
-            Grid.Row="1"
+            Grid.Row="2"
             DataContext="{Binding StatusBar}" />
     </Grid>
 

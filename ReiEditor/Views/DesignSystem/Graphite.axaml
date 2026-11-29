@@ -125,6 +125,20 @@
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
+    <Style Selector="Button.rei.rei-toolbar-action">
+        <Setter Property="Height" Value="{DynamicResource Rei.ToolbarButtonHeight}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Rei.ToolbarButtonHeight}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource Rei.ToolbarButtonPadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource Rei.BodySize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style Selector="Button.rei-toolbar-action.icon-only">
+        <Setter Property="Width" Value="{DynamicResource Rei.ToolbarButtonHeight}" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
     <Style Selector="Button.rei-caption">
         <Setter Property="Width" Value="{DynamicResource Rei.CaptionButtonWidth}" />
         <Setter Property="MinHeight" Value="0" />
@@ -157,14 +171,6 @@
 
     <Style Selector="Window.rei TextBlock:not(.rei-muted):not(.rei-error)">
         <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
-    </Style>
-
-    <Style Selector="Window.rei-motion Button.rei /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="{StaticResource Rei.Motion.Hover}" />
-            </Transitions>
-        </Setter>
     </Style>
 
     <Style Selector="Border.rei-action-footer">

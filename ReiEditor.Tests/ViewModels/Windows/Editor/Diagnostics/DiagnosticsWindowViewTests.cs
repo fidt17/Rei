@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Presenters;
@@ -12,9 +13,14 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using System.Text.Json;
 using ReiEditor.Models.Services.Engine.Profiling;
+using ReiEditor.ViewModels.Windows.Editor;
 using ReiEditor.ViewModels.Windows.Editor.Diagnostics;
 using ReiEditor.Tests.Infrastructure.Headless;
+using ReiEditor.Utils;
 using ReiEditor.Views.Windows.Editor.Diagnostics;
+using ReiEditor.Views.DesignSystem.Controls;
+using ReiEditor.Views.Windows.Editor;
+using ReiEditor.Views.Windows.Editor.Playmode;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Diagnostics;
 
@@ -160,28 +166,117 @@ public sealed class DiagnosticsWindowViewTests
         }
         finally { window.Close(); Application.Current.Styles.Remove(styles); Application.Current.Styles.Remove(theme); }
     }
-    [AvaloniaFact]
-    public void MainEditorToolbarShowsDiagnosticsBeforeRelease()
+    [AvaloniaTheory]
+    [InlineData(1040, false)]
+    [InlineData(490, true)]
+    public void MainEditorToolbarKeepsFileAndWindowActionsAccessible(double width, bool compact)
     {
         var theme = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
-        Application.Current!.Styles.Add(theme);
-        Application.Current.Styles.Add(styles);
-        var window = new ReiEditor.Views.Windows.Editor.ProjectEditorWindow { Width = 1040, Height = 760, WindowState = WindowState.Normal };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        var app = Application.Current!;
+        app.Styles.Add(theme);
+        app.Styles.Add(styles);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        var window = new ProjectEditorWindow
+        {
+            Width = width,
+            Height = 760,
+            WindowState = WindowState.Normal,
+            DataContext = new ProjectEditorWindowViewModel()
+        };
         try
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            var diagnostics = window.FindControl<Button>("DiagnosticsButton")!;
-            var release = window.GetVisualDescendants().OfType<Button>().Single(button => button.Content is string text && text.Trim() == "Release");
-            Assert.Equal("Diagnostics", diagnostics.Content);
-            Assert.True(diagnostics.IsVisible);
-            Assert.True(diagnostics.Bounds.Width > 70);
-            var right = diagnostics.TranslatePoint(new Point(diagnostics.Bounds.Width, 0), window)!.Value.X;
-            var releaseLeft = release.TranslatePoint(default, window)!.Value.X;
-            Assert.True(right <= releaseLeft);
-            Assert.InRange(diagnostics.TranslatePoint(default, window)!.Value.Y, 0, 80);
+            Assert.Equal(SystemDecorations.BorderOnly, window.SystemDecorations);
+            var chrome = Assert.Single(window.GetVisualDescendants().OfType<WindowTitleBar>());
+            var toolbar = Assert.Single(window.GetVisualDescendants().OfType<ProjectEditorToolbar>());
+            var playmode = Assert.Single(toolbar.GetVisualDescendants().OfType<PlaymodePanelView>());
+            var play = playmode.GetControl<Button>("PlayButton");
+            var save = toolbar.GetControl<Button>("SaveButton");
+            var scene = toolbar.GetControl<TextBlock>("SceneTitle");
+            var more = toolbar.GetControl<Button>("OverflowButton");
+            var build = toolbar.GetControl<Button>("BuildButton");
+            play.Command = new RelayCommand();
+            save.Command = new RelayCommand();
+            build.Command = new RelayCommand();
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Assert.True(play.IsEffectivelyVisible);
+            Assert.True(save.IsEffectivelyVisible);
+            Assert.False(playmode.GetControl<Button>("StopButton").IsEffectivelyVisible);
+            Assert.Equal(!compact, build.IsEffectivelyVisible);
+            foreach (var action in new[] { play, save, more })
+                Assert.Equal(28, action.Bounds.Height);
+            Assert.Equal(28, build.Height);
+            Assert.Equal(28, more.Bounds.Width);
+            Assert.Equal(!compact, save.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == "Save").IsVisible);
+            Assert.Equal(!compact, play.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == "Play").IsVisible);
+            Assert.True(scene.TranslatePoint(default, window)!.Value.X < play.TranslatePoint(default, window)!.Value.X);
+            Assert.True(play.TranslatePoint(default, window)!.Value.X < save.TranslatePoint(default, window)!.Value.X);
+            Assert.True(chrome.Bounds.Bottom < toolbar.TranslatePoint(default, window)!.Value.Y + 1);
+
+            var maximize = chrome.GetControl<Button>("MaximizeButton");
+            AssertSnapHover(window, play, Color.Parse("#E7E6E2"), Color.Parse("#F5F4F0"));
+            AssertSnapHover(window, save, Color.Parse("#232323"), Color.Parse("#303030"));
+            if (!compact) AssertSnapHover(window, build, Color.Parse("#232323"), Color.Parse("#303030"));
+            AssertSnapHover(window, more, Colors.Transparent, Color.Parse("#303030"));
+            AssertSnapHover(window, chrome.GetControl<Button>("MinimizeButton"), Colors.Transparent, Color.Parse("#303030"));
+            AssertSnapHover(window, maximize, Colors.Transparent, Color.Parse("#303030"));
+            AssertSnapHover(window, chrome.GetControl<Button>("CloseButton"), Colors.Transparent, Color.Parse("#E87879"));
+
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            menu.ShowAt(more);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(compact, toolbar.GetControl<MenuItem>("BuildMenuItem").IsEffectivelyVisible);
+            Assert.Equal(new[] { "Import", "Diagnostics", "Release", "Project settings", "Editor settings" },
+                menu.Items.OfType<MenuItem>().Where(item => item.IsVisible && !Equals(item.Header, "Build")).Select(item => item.Header));
+            menu.Hide();
+            Dispatcher.UIThread.RunJobs();
+
+            var point = Assert.IsType<Point>(maximize.TranslatePoint(new Point(maximize.Bounds.Width / 2, maximize.Bounds.Height / 2), window));
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            Assert.Equal("Restore", AutomationProperties.GetName(maximize));
         }
-        finally { window.Close(); Application.Current.Styles.Remove(styles); Application.Current.Styles.Remove(theme); }
+        finally
+        {
+            window.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(styles);
+            app.Styles.Remove(theme);
+        }
+    }
+
+    private static void AssertSnapHover(Window window, Button button, Color idle, Color hover)
+    {
+        Assert.True(button.IsEffectivelyEnabled, $"{button.Name} is disabled.");
+        var presenter = Assert.Single(button.GetVisualDescendants().OfType<ContentPresenter>(),
+            candidate => candidate.Name == "PART_ContentPresenter");
+        var center = Assert.IsType<Point>(button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window));
+        var outside = new Point(window.Bounds.Width / 2, window.Bounds.Height - 8);
+
+        for (var pass = 0; pass < 3; pass++)
+        {
+            window.MouseMove(center);
+            AssertStableBackground(presenter, hover);
+            window.MouseMove(outside);
+            AssertStableBackground(presenter, idle);
+        }
+    }
+
+    private static void AssertStableBackground(ContentPresenter presenter, Color expected)
+    {
+        for (var frame = 0; frame < 3; frame++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(expected, Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background).Color);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+        }
     }
 }
