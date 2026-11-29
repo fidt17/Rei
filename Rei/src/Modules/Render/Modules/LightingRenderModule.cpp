@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "LightingRenderModule.h"
 #include "Common/Profiling/ProfileMarkers.h"
+#include "SpotLightDepthMap.h"
+#include "glad/glad.h"
 
 
 rei::render::LightingRenderModule::LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule): _cameraModule(cameraModule)
@@ -12,6 +14,34 @@ void rei::render::LightingRenderModule::OnBeforeRender()
     _selector.BeginFrame();
     _snapshot.Update(_cameraModule->GetCamera());
     _lightLocations.clear();
+    _shadowProjectionPrograms.clear();
+}
+
+void rei::render::LightingRenderModule::BindSpotShadow(const SpotLightDepthMap& map)
+{
+    _spotShadowMap = &map;
+    _spotShadowUnit = Shader::GetSpotShadowTextureUnit();
+    i32 activeUnit;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
+    glActiveTexture(GL_TEXTURE0 + _spotShadowUnit);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &_previousSpotShadowTexture);
+    glGetIntegeri_v(GL_SAMPLER_BINDING, _spotShadowUnit, &_previousSpotShadowSampler);
+    glBindTexture(GL_TEXTURE_2D, map.GetTexture());
+    glBindSampler(_spotShadowUnit, map.GetComparisonSampler());
+    glActiveTexture(activeUnit);
+}
+
+void rei::render::LightingRenderModule::UnbindSpotShadow()
+{
+    if (!_spotShadowMap) return;
+
+    i32 activeUnit;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
+    glActiveTexture(GL_TEXTURE0 + _spotShadowUnit);
+    glBindTexture(GL_TEXTURE_2D, _previousSpotShadowTexture);
+    glBindSampler(_spotShadowUnit, _previousSpotShadowSampler);
+    glActiveTexture(activeUnit);
+    _spotShadowMap = nullptr;
 }
 
 void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, const math::Bounds& localBounds, const glm::mat4& modelMatrix, const ecs::Entity object) const
@@ -40,17 +70,20 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
     shader.SetInt(locations[POINT_COUNT_SLOT], selected.Count);
     if (std::none_of(locations.begin() + SPOT_START_SLOT, locations.end(), [](const i32 location) { return location >= 0; })) return;
     const auto& spots = _selector.SelectSpots(localBounds, modelMatrix, object, _snapshot);
-    if (spots.Count == 0 && locations.back() >= 0)
+    if (spots.Count == 0 && locations[SPOT_COUNT_SLOT] >= 0)
     {
-        shader.SetInt(locations.back(), 0);
+        shader.SetInt(locations[SPOT_COUNT_SLOT], 0);
+        shader.SetInt(locations[SHADOW_LIGHT_SLOT], -1);
         return;
     }
     const LightSnapshot::SpotLightData emptySpot{};
     const auto& view = _cameraModule->GetViewMatrix();
     profiling::Count(profiling::markers::LIGHTING_SELECTED.Id, spots.Count);
+    i32 shadowIndex = -1;
     for (i32 i = 0; i < REI_MAX_SPOT_LIGHTS_COUNT; ++i)
     {
         const auto& light = i < spots.Count ? _snapshot.GetSpotLights()[spots.Indices[i]] : emptySpot;
+        if (i < spots.Count && _spotShadowMap && light.Entity == _spotShadowMap->GetLight()) shadowIndex = i;
         const auto slot = SPOT_START_SLOT + i * 7;
         shader.SetVector3(locations[slot], i < spots.Count ? glm::vec3(view * glm::vec4(static_cast<glm::vec3>(light.Position), 1)) : glm::vec3(0));
         shader.SetFloat(locations[slot + 1], light.Strength);
@@ -60,7 +93,10 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
         shader.SetFloat(locations[slot + 5], light.InnerCosine);
         shader.SetFloat(locations[slot + 6], light.OuterCosine);
     }
-    shader.SetInt(locations.back(), spots.Count);
+    shader.SetInt(locations[SPOT_COUNT_SLOT], spots.Count);
+    shader.SetInt(locations[SHADOW_LIGHT_SLOT], shadowIndex);
+    if (shadowIndex >= 0 && locations[SHADOW_PROJECTION_SLOT] >= 0 && _shadowProjectionPrograms.insert(shader.GetProgramRevision()).second)
+        shader.SetMatrix4f(locations[SHADOW_PROJECTION_SLOT], _spotShadowMap->GetWorldToLightClip());
 }
 
 const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRenderModule::GetLightLocations(const Shader& shader) const
@@ -95,7 +131,9 @@ const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRe
             values[slot + 5] = prefix + ".InnerCosine";
             values[slot + 6] = prefix + ".OuterCosine";
         }
-        values.back() = "_SpotLightsCount";
+        values[SPOT_COUNT_SLOT] = "_SpotLightsCount";
+        values[SHADOW_LIGHT_SLOT] = "_SpotShadowLightIndex";
+        values[SHADOW_PROJECTION_SLOT] = "_SpotShadowFromWorld";
         return values;
     }();
     LightLocations locations;

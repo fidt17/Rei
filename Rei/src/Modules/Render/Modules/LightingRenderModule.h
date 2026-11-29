@@ -4,21 +4,30 @@
 #include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Lighting/LightSnapshot.h"
 #include "Modules/Render/Lighting/LightSelector.h"
+#include <unordered_set>
 
 namespace rei::render
 {
+    class SpotLightDepthMap;
+
     class LightingRenderModule
     {
     private:
         static constexpr u32 POINT_COUNT_SLOT = 2 + REI_MAX_POINT_LIGHTS_COUNT * 4;
         static constexpr u32 SPOT_START_SLOT = POINT_COUNT_SLOT + 1;
-        static constexpr u32 LIGHT_UNIFORM_COUNT = SPOT_START_SLOT + REI_MAX_SPOT_LIGHTS_COUNT * 7 + 1;
+        static constexpr u32 SPOT_COUNT_SLOT = SPOT_START_SLOT + REI_MAX_SPOT_LIGHTS_COUNT * 7;
+        static constexpr u32 SHADOW_LIGHT_SLOT = SPOT_COUNT_SLOT + 1;
+        static constexpr u32 SHADOW_PROJECTION_SLOT = SHADOW_LIGHT_SLOT + 1;
+        static constexpr u32 LIGHT_UNIFORM_COUNT = SHADOW_PROJECTION_SLOT + 1;
         using LightLocations = std::array<i32, LIGHT_UNIFORM_COUNT>;
 
     public:
         explicit LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule);
 
         void OnBeforeRender();
+        bool HasSpotLights() const { return _snapshot.GetSpotLightLimit() > 0 && !_snapshot.GetSpotLights().empty(); }
+        void BindSpotShadow(const SpotLightDepthMap& map);
+        void UnbindSpotShadow();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {}, const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
 
@@ -30,6 +39,11 @@ namespace rei::render
         
         LightSnapshot _snapshot;
         LightSelector _selector;
+        const SpotLightDepthMap* _spotShadowMap = nullptr;
+        i32 _spotShadowUnit = 0;
+        i32 _previousSpotShadowTexture = 0;
+        i32 _previousSpotShadowSampler = 0;
+        mutable std::unordered_set<u64> _shadowProjectionPrograms;
         // Bounded to programs used this frame; locations themselves are cached by Shader.
         mutable std::unordered_map<u64, LightLocations> _lightLocations;
 

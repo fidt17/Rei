@@ -171,6 +171,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     _outline->RenderPass();
+    if (_lighting->HasSpotLights() && _spotLightDepthMap.Render(true)) _lighting->BindSpotShadow(_spotLightDepthMap);
 
     // main pass
     _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight());
@@ -217,6 +218,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
 
     _uiRenderModule->Render();
     RenderMeshRenderers(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
+    _lighting->UnbindSpotShadow();
 }
 
 void rei::render::DefaultRenderScenario::RenderInDepthMode() const

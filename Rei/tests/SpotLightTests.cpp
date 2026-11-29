@@ -20,6 +20,7 @@ TEST_CASE("SPOT01 range and full cone angles sanitize setters and serialized val
         const auto entity = fixture.Entity();
         fixture.Add(entity, 7311, false);
         auto& light = fixture.Registry->Get<render::SpotLight>(entity);
+        REQUIRE_FALSE(light.GetCastShadows());
         REQUIRE(light.GetInnerAngle() == 30);
         REQUIRE(light.GetOuterAngle() == 50);
         for (const auto invalid : {0.0f, -1.0f, std::numeric_limits<f32>::infinity(), std::numeric_limits<f32>::quiet_NaN()})
@@ -47,12 +48,14 @@ TEST_CASE("SPOT01 range and full cone angles sanitize setters and serialized val
         REQUIRE(light.GetInnerAngle() == 40);
         light.SetRange(7);
         light.SetInnerAngle(25);
+        light.SetCastShadows(true);
         const auto json = light.REI_GET();
         render::SpotLight copy;
-        for (const auto field : {"_range", "_innerAngle", "_outerAngle"}) copy.REI_SET(SerializedField(field, json.at(field)));
+        for (const auto field : {"_range", "_innerAngle", "_outerAngle", "_castShadows"}) copy.REI_SET(SerializedField(field, json.at(field)));
         REQUIRE(copy.GetRange() == 7);
         REQUIRE(copy.GetInnerAngle() == 25);
         REQUIRE(copy.GetOuterAngle() == 40);
+        REQUIRE(copy.GetCastShadows());
         render::RendererSettings settings;
         settings.SetMaxSpotLights(-1);
         REQUIRE(settings.GetMaxSpotLights() == 0);
@@ -141,12 +144,14 @@ TEST_CASE("SPOT_GL01 shader renders angular falloff hard edge range and additive
             {{1, 1, 0}, {0, 0, 1}, {1, 1}}, {{-1, 1, 0}, {0, 0, 1}, {0, 1}}
         }, {0, 1, 2, 0, 2, 3});
         quad.PostLoad();
-        const auto pixel = [&](const f32 cosine, const f32 inner, const f32 outer, const f32 range = 1000, const i32 points = 0)
+        const auto pixel = [&](const f32 cosine, const f32 inner, const f32 outer, const f32 range = 1000, const i32 points = 0,
+            const i32 shadowIndex = -1, const f32 ambient = 0)
         {
             material->Use();
             shader->SetViewMatrices(glm::ortho(-1.0f, 1.0f, -1.0f, 1.0f, 0.1f, 10.0f), glm::mat4(1), glm::translate(glm::mat4(1), glm::vec3(0, 0, -2)));
             shader->SetInt("_PointLightsCount", points);
-            shader->SetFloat("_AmbientLight.Strength", 0);
+            shader->SetFloat("_AmbientLight.Strength", ambient);
+            shader->SetColor("_AmbientLight.Color", render::Color::White());
             shader->SetVector3("_PointLights[0].Position", {1.0f / 32, 1.0f / 32, -1});
             shader->SetFloat("_PointLights[0].Strength", 0.25f);
             shader->SetFloat("_PointLights[0].Range", 1000);
@@ -159,6 +164,8 @@ TEST_CASE("SPOT_GL01 shader renders angular falloff hard edge range and additive
             shader->SetColor("_SpotLights[0].Color", render::Color::White());
             shader->SetFloat("_SpotLights[0].InnerCosine", inner);
             shader->SetFloat("_SpotLights[0].OuterCosine", outer);
+            shader->SetInt("_SpotShadowLightIndex", shadowIndex);
+            shader->SetMatrix4f("_SpotShadowFromWorld", glm::translate(glm::mat4(1), glm::vec3(0, 0, 2)));
             glClear(GL_COLOR_BUFFER_BIT);
             quad.Render();
             std::array<f32, 4> value{};
@@ -178,6 +185,21 @@ TEST_CASE("SPOT_GL01 shader renders angular falloff hard edge range and additive
         REQUIRE(pixel(outer + 0.01f, outer, outer) == Catch::Approx(0.25f).margin(0.001f));
         REQUIRE(pixel(outer - 0.01f, outer, outer) == 0);
         REQUIRE(pixel(1, inner, outer, 1000, 1) == Catch::Approx(0.5f).margin(0.001f));
+
+        u32 shadowTexture;
+        glGenTextures(1, &shadowTexture);
+        glActiveTexture(GL_TEXTURE0 + render::Shader::GetSpotShadowTextureUnit());
+        glBindTexture(GL_TEXTURE_2D, shadowTexture);
+        const std::array<f32, 9> depths{0.25f, 0.75f, 0.75f, 0.25f, 0.75f, 0.75f, 0.25f, 0.75f, 0.75f};
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 3, 3, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depths.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+        glActiveTexture(GL_TEXTURE0);
+        REQUIRE(pixel(1, inner, outer, 1000, 1, -1, 0.125f) == Catch::Approx(0.625f).margin(0.001f));
+        REQUIRE(pixel(1, inner, outer, 1000, 1, 0, 0.125f) == Catch::Approx(0.125f + 0.25f + 0.25f * 2 / 3).margin(0.001f));
+        glDeleteTextures(1, &shadowTexture);
         quad.Dispose();
         REQUIRE(glGetError() == GL_NO_ERROR);
     });

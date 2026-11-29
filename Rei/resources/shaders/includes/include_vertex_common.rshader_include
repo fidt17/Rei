@@ -5,10 +5,12 @@ layout (location = 2) in vec2 aTexCoords;
 uniform mat4 _Model;
 uniform mat4 _View;
 uniform mat4 _Projection;
+uniform mat4 _SpotShadowFromWorld;
 
 out vec3 _FragPos;
 out vec3 _Normal;
 out vec2 _TexCoords;
+out vec4 _SpotShadowClip;
 
 out vec3 _PointLightPositions[NR_POINT_LIGHTS];
 
@@ -16,6 +18,7 @@ void REI_CalculateFragPosAndNormal()
 {
     gl_Position = _Projection * _View * _Model * vec4(aPos, 1.0);
     _FragPos = vec3(_View * _Model * vec4(aPos, 1.0));
+    _SpotShadowClip = _SpotShadowFromWorld * _Model * vec4(aPos, 1.0);
     _Normal = mat3(transpose(inverse(_View * _Model))) * aNormal;
     _TexCoords = aTexCoords;    
 }

@@ -52,6 +52,7 @@ namespace rei::render
         REI_API void SetMatrix4f(i32 location, const glm::mat4& value) const;
         // Call after external/raw GL program bindings; the next setter binds its program.
         REI_API static void InvalidateProgramBinding();
+        static i32 GetSpotShadowTextureUnit();
 
         REI_API void SetViewMatrices(const glm::mat4& projectionMatrix, const glm::mat4& viewMatrix, const glm::mat4& modelMatrix) const;
         REI_API void PostLoad();

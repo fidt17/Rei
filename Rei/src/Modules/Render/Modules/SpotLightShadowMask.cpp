@@ -4,6 +4,7 @@
 #include "Common/Profiling/ProfileMarkers.h"
 #include "DepthPassMeshes.h"
 #include "SpotLightDepthMap.h"
+#include "Modules/Render/Shaders/ShaderGenerator.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 
 namespace
@@ -22,10 +23,9 @@ namespace
         }
     )";
 
-    constexpr auto MASK_FRAGMENT = R"(#version 330 core
+    constexpr auto MASK_FRAGMENT = R"(
         in vec4 lightClip;
-        out vec4 color;
-        uniform sampler2D depthMap;
+        uniform sampler2DShadow depthMap;
         uniform float coneSlope;
         uniform float lightRange;
 
@@ -38,14 +38,12 @@ namespace
             vec3 fromLight = vec3(lightClip.xy * coneSlope, lightClip.w);
             if (dot(fromLight, fromLight) > lightRange * lightRange) return 0.16;
 
-            vec3 projected = ndc * 0.5 + 0.5;
-            float closestDepth = texture(depthMap, projected.xy).r;
-            return projected.z > closestDepth ? 0.0 : 1.0;
+            return REI_FilterSpotShadow(depthMap, ndc * 0.5 + 0.5);
         }
 
         void main()
         {
-            color = vec4(vec3(Visibility()), 1.0);
+            FragColor = vec4(vec3(Visibility()), 1.0);
         }
     )";
 }
@@ -55,7 +53,8 @@ bool rei::render::SpotLightShadowMask::Initialize()
     if (_initialized) return _program != 0;
     _initialized = true;
 
-    _program = ShaderUtility{}.CreateShaderProgram(MASK_VERTEX, MASK_FRAGMENT);
+    const auto fragmentSource = ShaderGenerator::GetInstance().ComposeFragmentSource(MASK_FRAGMENT);
+    _program = ShaderUtility{}.CreateShaderProgram(MASK_VERTEX, fragmentSource.c_str());
     if (_program == 0) return false;
     _cameraMatrixLocation = glGetUniformLocation(_program, "modelToCameraClip");
     _lightMatrixLocation = glGetUniformLocation(_program, "modelToLightClip");
@@ -71,9 +70,11 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
     i32 activeTexture;
     i32 previousTexture;
+    i32 previousSampler;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
     glActiveTexture(GL_TEXTURE0);
     glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegeri_v(GL_SAMPLER_BINDING, 0, &previousSampler);
     const auto depthTest = glIsEnabled(GL_DEPTH_TEST);
     const auto stencilTest = glIsEnabled(GL_STENCIL_TEST);
     GLboolean depthWrite;
@@ -88,6 +89,7 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     glUniform1f(_coneSlopeLocation, map.GetConeSlope());
     glUniform1f(_rangeLocation, map.GetFarClip());
     glBindTexture(GL_TEXTURE_2D, map.GetTexture());
+    glBindSampler(0, map.GetComparisonSampler());
 
     DrawDepthPassMeshes([&](const glm::mat4& model)
     {
@@ -101,6 +103,7 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     if (stencilTest) glEnable(GL_STENCIL_TEST);
     glDepthMask(depthWrite);
     glBindTexture(GL_TEXTURE_2D, previousTexture);
+    glBindSampler(0, previousSampler);
     glActiveTexture(activeTexture);
     glUseProgram(0);
     Shader::InvalidateProgramBinding();

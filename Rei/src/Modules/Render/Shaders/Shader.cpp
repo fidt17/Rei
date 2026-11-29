@@ -6,6 +6,7 @@
 #include "ShaderUtility.h"
 #include "glad/glad.h"
 #include "glm/gtc/type_ptr.hpp"
+#include <algorithm>
 #include <atomic>
 #include "GLFW/glfw3.h"
 
@@ -78,7 +79,17 @@ namespace rei::render
             static std::atomic<u64> nextProgramRevision{0};
             _programRevision = ++nextProgramRevision;
             CacheUniformNames();
+            const auto& shadowSamplers = GetUniformNamesByType(GL_SAMPLER_2D_SHADOW);
+            if (std::ranges::find(shadowSamplers, "_SpotShadowDepth") != shadowSamplers.end())
+                SetInt("_SpotShadowDepth", GetSpotShadowTextureUnit());
         }
+    }
+
+    i32 Shader::GetSpotShadowTextureUnit()
+    {
+        i32 unitCount;
+        glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &unitCount);
+        return unitCount - 1;
     }
 
     void Shader::Use() const

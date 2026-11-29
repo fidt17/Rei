@@ -54,14 +54,24 @@ bool rei::render::SpotLightDepthMap::Initialize()
     glReadBuffer(GL_NONE);
     const auto status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    if (status == GL_FRAMEBUFFER_COMPLETE) return true;
+    if (status == GL_FRAMEBUFFER_COMPLETE)
+    {
+        glGenSamplers(1, &_comparisonSampler);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+        glSamplerParameteri(_comparisonSampler, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+        return true;
+    }
 
     LOG_ERROR("Spot light depth framebuffer is incomplete ({})", status)
     Dispose();
     return false;
 }
 
-bool rei::render::SpotLightDepthMap::UpdateProjection()
+bool rei::render::SpotLightDepthMap::UpdateProjection(const bool requireShadowCaster)
 {
     ECS_WORLD(GetInternalWorld());
     const auto lights = FILTER(SpotLight, ActiveTag);
@@ -70,7 +80,9 @@ bool rei::render::SpotLightDepthMap::UpdateProjection()
     {
         const auto& candidate = GET(e, SpotLight);
         if (!candidate.IsEnabled() || candidate.GetRange() <= NEAR_CLIP || candidate.GetOuterAngle() <= 0) continue;
+        if (requireShadowCaster && (!candidate.GetCastShadows() || candidate.GetStrength() <= 0)) continue;
         light = &candidate;
+        _light = e;
         break;
     }
     if (!light) return false;
@@ -86,9 +98,9 @@ bool rei::render::SpotLightDepthMap::UpdateProjection()
     return true;
 }
 
-bool rei::render::SpotLightDepthMap::Render()
+bool rei::render::SpotLightDepthMap::Render(const bool requireShadowCaster)
 {
-    if (!UpdateProjection() || !Initialize()) return false;
+    if (!UpdateProjection(requireShadowCaster) || !Initialize()) return false;
 
     REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
     i32 viewport[4];
@@ -126,5 +138,6 @@ void rei::render::SpotLightDepthMap::Dispose()
     glDeleteFramebuffers(1, &_framebuffer);
     glDeleteTextures(1, &_texture);
     glDeleteProgram(_program);
-    _framebuffer = _texture = _program = 0;
+    glDeleteSamplers(1, &_comparisonSampler);
+    _framebuffer = _texture = _program = _comparisonSampler = 0;
 }

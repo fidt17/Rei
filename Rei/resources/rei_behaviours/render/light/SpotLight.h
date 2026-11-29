@@ -10,6 +10,7 @@ namespace rei::render
 
         SERIALIZE f32 _strength = 1;
         SERIALIZE f32 _range = 10;
+        SERIALIZE bool _castShadows = false;
         SERIALIZE Color _color;
         REI_RANGE(0.0f, 179.0f)
         SERIALIZE f32 _innerAngle = 30;
@@ -21,6 +22,8 @@ namespace rei::render
 
         REI_API f32 GetStrength() const;
         REI_API f32 GetRange() const;
+        bool GetCastShadows() const { return _castShadows; }
+        void SetCastShadows(bool castShadows) { _castShadows = castShadows; }
         REI_API Color GetColor() const;
         // Full cone widths in degrees; effective inner angle never exceeds outer angle.
         REI_API f32 GetInnerAngle() const;
