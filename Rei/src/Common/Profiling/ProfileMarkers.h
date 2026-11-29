@@ -27,6 +27,7 @@ namespace rei::profiling::markers
     inline constexpr auto PHYSICS_STEP = MakeScope("Rei.Physics.Step");
     inline constexpr auto PHYSICS_LOADS = MakeScope("Rei.Physics.Step.Loads");
     inline constexpr auto PHYSICS_SIMULATE = MakeScope("Rei.Physics.Step.Simulate");
+    inline constexpr auto PHYSICS_CONTACT_CALLBACK = MakeScope("Rei.Physics.Step.Simulate.ContactCallback");
     inline constexpr auto PHYSICS_CONTACTS = MakeScope("Rei.Physics.Step.Contacts");
     inline constexpr auto PHYSICS_TRIGGERS = MakeScope("Rei.Physics.Step.Triggers");
     inline constexpr auto PHYSICS_RECORD_POSES = MakeScope("Rei.Physics.RecordPoses");
@@ -58,6 +59,8 @@ namespace rei::profiling::markers
     inline constexpr auto OVERLAY = MakeScope("Rei.Diagnostics.Overlay");
     inline constexpr auto CAPTURE = MakeScope("Rei.Render.Readback");
     inline constexpr auto SWAP = MakeScope("Rei.Render.Swap");
+    inline constexpr auto PHYSICS_BODIES = MakeCounter("Rei.Physics.Step.Bodies");
+    inline constexpr auto PHYSICS_ACTIVE_BODIES = MakeCounter("Rei.Physics.Step.ActiveBodies");
     inline constexpr auto LIGHTING_TESTED = MakeCounter("Rei.Lighting.Tested");
     inline constexpr auto LIGHTING_SELECTED = MakeCounter("Rei.Lighting.Selected");
     inline constexpr auto LIGHTING_OBJECTS = MakeCounter("Rei.Lighting.Objects");
@@ -94,8 +97,8 @@ namespace rei::profiling::markers
         UI, UI_COLLECT, UI_IMAGE, UI_TEXT, UI_TEXT_LAYOUT, UI_TEXT_MEASURE, UI_TEXT_GEOMETRY, UI_TEXT_SUBMIT,
         MATERIAL, MATERIAL_TEXTURES, MATERIAL_PROPERTIES, MATERIAL_FALLBACK_TEXTURES, OVERLAY, CAPTURE, SWAP, SCENE_LOAD, SCENE_SYNC,
         PHYSICS_SYNC_COLLIDERS, PHYSICS_COLLECT_COLLIDERS, PHYSICS_RETIRE_BODIES, PHYSICS_SYNC_BODIES,
-        PHYSICS_STEP, PHYSICS_LOADS, PHYSICS_SIMULATE, PHYSICS_CONTACTS, PHYSICS_TRIGGERS,
-        PHYSICS_RECORD_POSES, PHYSICS_APPLY_TRANSFORMS, PHYSICS_DISPATCH_EVENTS,
+        PHYSICS_STEP, PHYSICS_LOADS, PHYSICS_SIMULATE, PHYSICS_CONTACT_CALLBACK, PHYSICS_CONTACTS, PHYSICS_TRIGGERS,
+        PHYSICS_RECORD_POSES, PHYSICS_APPLY_TRANSFORMS, PHYSICS_DISPATCH_EVENTS, PHYSICS_BODIES, PHYSICS_ACTIVE_BODIES,
         LIGHTING_TESTED, LIGHTING_SELECTED, LIGHTING_OBJECTS, GPU_SCENE_NS, GPU_SCENE_SAMPLES, GPU_GEOMETRY_NS, GPU_GEOMETRY_SAMPLES, GPU_UNSUPPORTED, GPU_SKIPPED,
         DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
         UNIFORMS_LIGHTING, UNIFORMS_CAMERA, UNIFORMS_OBJECT, UNIFORMS_MATERIAL, UNIFORMS_OTHER, TEXTURES, GLYPHS,

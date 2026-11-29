@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Physics/Backend/IPhysicsBackend.h"
 #include "Modules/Physics/Backend/Jolt/JoltPhysicsBackend.h"
 
@@ -43,6 +44,40 @@ TEST_CASE("Jolt backend rejects body layers outside the configured range", "[nat
     const auto backend = CreateJoltPhysicsBackend({.ObjectLayerCount = 2});
     CHECK(backend->AddBody({1}, {}, BoxShape{BOX_HALF_EXTENTS, {}}, BodyMotion::Static, 2, {}, std::nullopt, false) == BodyOperationStatus::InvalidLayer);
     CHECK(backend->AddBody({1}, {}, BoxShape{BOX_HALF_EXTENTS, {}}, BodyMotion::Static, 1, {}, std::nullopt, false) == BodyOperationStatus::Success);
+}
+
+TEST_CASE("Jolt step reports registered and active bodies and contact callbacks", "[native][jolt][profiling]")
+{
+    using namespace rei::profiling;
+    const auto backend = CreateJoltPhysicsBackend({});
+    const BoxShape box{BOX_HALF_EXTENTS, {}};
+    REQUIRE(backend->AddBody({1}, {}, box, BodyMotion::Static, 0, {}, std::nullopt, false) == BodyOperationStatus::Success);
+    const BodyTransform inContact{.Position = {0, 1.95f, 0}};
+    REQUIRE(backend->AddBody({2}, inContact, box, BodyMotion::Dynamic, 0, {}, std::nullopt, false) == BodyOperationStatus::Success);
+
+    ProfilingService profiler;
+    REQUIRE(profiler.Register(markers::ALL));
+    REQUIRE(std::string(profiler.RequestCapture(1).Status) == "queued");
+    profiler.BeginFrame();
+    REQUIRE(backend->Step(1.0f / 60.0f));
+    profiler.EndFrame();
+    profiler.BeginFrame();
+    profiler.EndFrame();
+
+    const auto capture = profiler.CopySnapshot(SnapshotView::LastCapture);
+    REQUIRE(capture.State == CaptureState::Complete);
+    CHECK(capture.InvalidFrames == 0);
+    const auto read = [&](const u64 id) -> const Metric&
+    {
+        const auto metrics = std::span(capture.Metrics).first(capture.MetricCount);
+        const auto found = std::ranges::find(metrics, id, &Metric::Id);
+        REQUIRE(found != metrics.end());
+        return *found;
+    };
+    CHECK(read(markers::PHYSICS_BODIES.Id).Value == 2);
+    CHECK(read(markers::PHYSICS_ACTIVE_BODIES.Id).Value == 1);
+    CHECK(read(markers::PHYSICS_SIMULATE.Id).Calls == 1);
+    CHECK(read(markers::PHYSICS_CONTACT_CALLBACK.Id).Calls > 0);
 }
 
 TEST_CASE("Jolt backend rejects invalid physics settings", "[native][jolt]")

@@ -14,6 +14,7 @@
 #include <Jolt/Physics/Collision/ContactListener.h>
 
 #include "../JoltColliderMaterial.h"
+#include "Common/Profiling/ProfileMarkers.h"
 
 namespace rei::physics::internal
 {
@@ -48,6 +49,7 @@ namespace rei::physics::internal
     private:
         void Record(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold& manifold, JPH::ContactSettings& settings)
         {
+            const profiling::Scope contactScope(profiling::markers::PHYSICS_CONTACT_CALLBACK.Id);
             const auto material = [](const JPH::Body& body, const JPH::SubShapeID& id)
             {
                 const auto* shape = JoltColliderMaterial::Find(*body.GetShape(), id);

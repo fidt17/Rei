@@ -36,6 +36,12 @@ namespace rei::physics::internal
             ApplyScheduledLoads(deltaSeconds);
         }
 
+        if (auto* profiler = profiling::ProfilingService::Current())
+        {
+            profiler->AddCounter(profiling::markers::PHYSICS_BODIES.Id, _world.GetNumBodies());
+            profiler->AddCounter(profiling::markers::PHYSICS_ACTIVE_BODIES.Id, _world.GetNumActiveBodies(JPH::EBodyType::RigidBody));
+        }
+
         JPH::EPhysicsUpdateError result;
         {
             REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SIMULATE.Id);
