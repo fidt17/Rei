@@ -172,7 +172,12 @@ namespace rei::render
     void Material::SetColor(const std::string& name, const Color& value)
     {
         profiling::Count(profiling::markers::PROPERTY_WRITES.Id);
-        if (name.empty() || HasPropertyValue(name, value)) return;
+        if (name.empty()) return;
+        if (const auto entry = _propertyBindings.find(name); entry != _propertyBindings.end())
+        {
+            const auto* color = std::get_if<ColorBinding>(&entry->second);
+            if (color && std::memcmp(&color->Authored, &value, sizeof(Color)) == 0) return;
+        }
 
         _properties[name] = nlohmann::json::object({
             {"r", value.r},
@@ -290,23 +295,25 @@ namespace rei::render
     void Material::ApplyShaderProperties(std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
     {
         REI_PROFILE_SCOPE(profiling::markers::MATERIAL_PROPERTIES.Id);
+        const auto& shader = GetShader();
         for (const auto& [uniformName, binding] : _propertyBindings)
         {
-            if (_shader->GetLocation(uniformName) < 0) continue;
+            const auto location = shader.GetLocation(uniformName);
+            if (location < 0) continue;
             std::visit([&](const auto& value)
             {
                 using T = std::decay_t<decltype(value)>;
                 if constexpr (std::is_same_v<T, i32>)
                 {
-                    _shader->SetInt(uniformName, value);
+                    shader.SetInt(location, value);
                 }
                 else if constexpr (std::is_same_v<T, f32>)
                 {
-                    _shader->SetFloat(uniformName, value);
+                    shader.SetFloat(location, value);
                 }
-                else if constexpr (std::is_same_v<T, Color>)
+                else if constexpr (std::is_same_v<T, ColorBinding>)
                 {
-                    _shader->SetColor(uniformName, value);
+                    shader.SetLinearColor(location, value.Linear);
                 }
                 else if constexpr (std::is_same_v<T, TextureBinding>)
                 {
@@ -314,7 +321,7 @@ namespace rei::render
                     if (!texture.Id.empty() && !texture.IsLoaded()) texture = GetAssetManager().GetById<Texture>(texture.Id);
                     const auto& resolved = texture.IsLoaded() ? texture : GetWhiteFallbackTexture();
                     if (!resolved.IsLoaded()) return;
-                    _shader->SetInt(uniformName, textureSlot);
+                    shader.SetInt(location, textureSlot);
                     resolved->Use(textureSlot++);
                     boundTextureUniforms.insert(uniformName);
                 }
@@ -350,7 +357,7 @@ namespace rei::render
         }
         else if (TryReadColor(value, color))
         {
-            _propertyBindings[name] = color;
+            _propertyBindings[name] = ColorBinding{color, color.ToLinear()};
         }
         else if (TryReadTextureAssetId(value, textureId))
         {

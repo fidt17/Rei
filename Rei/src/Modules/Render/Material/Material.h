@@ -66,12 +66,18 @@ namespace rei::render
         static bool TryReadTextureAssetId(const nlohmann::json& value, std::string& outTextureAssetId);
 
     private:
+        struct ColorBinding
+        {
+            Color Authored;
+            Color Linear;
+        };
+
         struct TextureBinding
         {
             // Use() only updates the resolved asset cache, not the property value.
             mutable assets::AssetRef<Texture> Asset;
         };
-        using PropertyBinding = std::variant<i32, f32, Color, TextureBinding>;
+        using PropertyBinding = std::variant<i32, f32, ColorBinding, TextureBinding>;
 
         assets::AssetRef<Shader> _shader;
         std::vector<assets::AssetRef<Texture>> _textures = {};

@@ -238,6 +238,13 @@ TEST_CASE("Material cached bindings apply final writes, type changes and alterna
     REQUIRE(std::abs(linearColor[2] - 0.31854678f) < 1e-6f);
     REQUIRE(linearColor[3] == 0.8f);
     REQUIRE(first.REI_GET().at("Properties").at("value") == nlohmann::json({{"r", 0.2f}, {"g", 0.4f}, {"b", 0.6f}, {"a", 0.8f}}));
+    const auto serialized = first.REI_GET();
+    Material decoded(shader);
+    decoded.REI_SET({{"Properties", serialized.at("Properties")}});
+    shader->SetLinearColor(location, rei::render::Color::White());
+    decoded.Use();
+    CHECK(GlBindingSpy::Values.at(location) == linearColor);
+    CHECK(decoded.REI_GET().at("Properties") == serialized.at("Properties"));
     first.SetInt("value", 4);
     first.Use();
     REQUIRE(GlBindingSpy::Values.at(location)[0] == 4);
