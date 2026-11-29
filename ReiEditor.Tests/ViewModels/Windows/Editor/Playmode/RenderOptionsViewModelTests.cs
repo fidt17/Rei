@@ -21,6 +21,7 @@ public sealed class RenderOptionsViewModelTests
     [InlineData("Wireframe (Lines)", RenderMode.WireframeLines)]
     [InlineData("Wireframe (Points)", RenderMode.WireframePoints)]
     [InlineData("Depth", RenderMode.Depth)]
+    [InlineData("Spot Light Depth", RenderMode.SpotLightDepth)]
     [InlineData("Grayscale", RenderMode.Grayscale)]
     [InlineData("Inversion", RenderMode.Inversion)]
     [InlineData("BVH", RenderMode.BVH)]

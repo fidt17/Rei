@@ -12,5 +12,6 @@ public enum RenderMode
     Grayscale = 4,
     Inversion = 5,
     
-    BVH = 6
+    BVH = 6,
+    SpotLightDepth = 7
 }

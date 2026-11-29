@@ -105,6 +105,10 @@ void rei::render::DefaultRenderScenario::Render()
         {
             RenderInWireframeMode();
         }
+        else if (renderMode == SpotLightDepth)
+        {
+            _spotLightDepthPreview.Render();
+        }
         else if (renderMode == Depth)
         {
             RenderInDepthMode();
@@ -234,6 +238,7 @@ void rei::render::DefaultRenderScenario::RenderInDepthMode() const
 
 void rei::render::DefaultRenderScenario::Dispose()
 {
+    _spotLightDepthPreview.Dispose();
     _gpuScene.Dispose();
     _gpuGeometry.Dispose();
     for (const auto& customRenderModule : std::views::reverse(_customRenderModules))

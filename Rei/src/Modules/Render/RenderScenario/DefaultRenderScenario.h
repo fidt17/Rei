@@ -17,6 +17,7 @@
 #include "Modules/Render/Modules/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
+#include "Modules/Render/Modules/SpotLightDepthPreview.h"
 
 namespace rei::render
 {
@@ -73,6 +74,7 @@ namespace rei::render
 
         mutable profiling::GpuTimer _gpuScene{profiling::markers::GPU_SCENE_NS.Id, profiling::markers::GPU_SCENE_SAMPLES.Id};
         mutable profiling::GpuTimer _gpuGeometry{profiling::markers::GPU_GEOMETRY_NS.Id, profiling::markers::GPU_GEOMETRY_SAMPLES.Id};
+        SpotLightDepthPreview _spotLightDepthPreview;
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
         std::mutex _frameCaptureMutex;
         FrameCaptureCallback _frameCaptureCallback;
