@@ -1,9 +1,11 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
+using rei::physics::internal::SimulationCastHit;
 
 namespace
 {
@@ -13,7 +15,7 @@ namespace
 
     enum class Sweep { Sphere, Capsule, Box };
 
-    std::vector<CastHit> CastAll(const PhysicsService& physics, const Sweep sweep, const math::Ray& ray, const f32 distance,
+    std::vector<SimulationCastHit> CastAll(const PhysicsSimulation& physics, const Sweep sweep, const math::Ray& ray, const f32 distance,
         const std::optional<std::initializer_list<std::string_view>> layers = std::nullopt)
     {
         switch (sweep)
@@ -34,7 +36,7 @@ namespace
 TEST_CASE("Shape casts return ordered hits for compound children and standalone bodies", "[native][physics-service][physics-shape-cast-all]")
 {
     const auto sweep = GENERATE(Sweep::Sphere, Sweep::Capsule, Sweep::Box);
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const BoxShape target{{0.5f, 0.5f, 0.5f}, {}};
     const auto standaloneBody = physics.AddBody({.Position = {6, 0, 0}}, target, BodyMotion::Static);
     const auto compound = physics.AddBody({}, CompoundShape{{{target, {2, 0, 0}, ROTATION, 1},
@@ -79,7 +81,7 @@ TEST_CASE("Shape casts return ordered hits for compound children and standalone 
 
 TEST_CASE("Shape cast variants reject invalid geometry and a capsule with no cylinder uses a sphere", "[native][physics-service][physics-shape-cast-all]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.AddBox({.Position = {2, 0, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static) != BodyHandle{});
     const math::Ray ray{{}, {1, 0, 0}};
     CHECK(physics.SphereCastAll(ray, 0.0f, 6).empty());

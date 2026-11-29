@@ -4,7 +4,7 @@
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
 #include "Engine/Services.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace rei::physics
@@ -12,7 +12,7 @@ namespace rei::physics
     void ApplyPhysicsTransformsSystem::OnUpdate()
     {
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_APPLY_TRANSFORMS.Id);
-        const auto& physics = GetPhysics();
+        const auto& physics = internal::GetPhysicsSimulation();
         const auto bodies = physics.GetSyncContext().GetDynamicBodiesInHierarchyOrder();
         if (bodies.empty()) return;
 

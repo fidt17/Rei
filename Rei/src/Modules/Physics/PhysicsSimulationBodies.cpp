@@ -1,12 +1,12 @@
 #include "pch.h"
-#include "PhysicsService.h"
+#include "PhysicsSimulation.h"
 #include "PhysicsValidation.h"
 
 #include "Backend/IPhysicsBackend.h"
 #include "Bodies/BodyShapeValidation.h"
 #include "Bodies/StaticBoxSettings.h"
 
-namespace rei::physics
+namespace rei::physics::internal
 {
     namespace
     {
@@ -16,36 +16,36 @@ namespace rei::physics
         }
     }
 
-    BodyHandle PhysicsService::AddStaticBox(const StaticBoxSettings& settings)
+    BodyHandle PhysicsSimulation::AddStaticBox(const StaticBoxSettings& settings)
     {
         return AddBox(settings.Transform, settings.HalfExtents, BodyMotion::Static, settings.Layer);
     }
 
-    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const BodyMotion motion, const u8 layer)
+    BodyHandle PhysicsSimulation::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents, const BodyMotion motion, const u8 layer)
     {
         return AddBox(transform, halfExtents, {0.0f, 0.0f, 0.0f}, motion, layer);
     }
 
-    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
+    BodyHandle PhysicsSimulation::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
         const math::Vector3& center, const BodyMotion motion, const u8 layer)
     {
         return AddBox(transform, halfExtents, center, motion, PhysicsMaterialProperties{}, layer);
     }
 
-    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
+    BodyHandle PhysicsSimulation::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
         const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer)
     {
         return AddBox(transform, halfExtents, center, motion, material, layer, std::nullopt);
     }
 
-    BodyHandle PhysicsService::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
+    BodyHandle PhysicsSimulation::AddBox(const BodyTransform& transform, const math::Vector3& halfExtents,
         const math::Vector3& center, const BodyMotion motion, const PhysicsMaterialProperties& material, const u8 layer,
         std::optional<f32> mass, const bool isTrigger)
     {
         return AddBody(transform, BoxShape{halfExtents, center}, motion, material, layer, mass, isTrigger);
     }
 
-    BodyHandle PhysicsService::AddBody(const BodyTransform& transform, const BodyShape& shape, const BodyMotion motion,
+    BodyHandle PhysicsSimulation::AddBody(const BodyTransform& transform, const BodyShape& shape, const BodyMotion motion,
         const PhysicsMaterialProperties& material, const u8 layer, std::optional<f32> mass, const bool isTrigger)
     {
         if (_nextBodyId == 0 || !IsValidBodyTransform(transform) || !IsValidBodyShape(shape, _settings.ObjectLayerCount)) return {};
@@ -62,28 +62,28 @@ namespace rei::physics
         return body;
     }
 
-    std::optional<BodyTransform> PhysicsService::GetBodyTransform(const BodyHandle body) const
+    std::optional<BodyTransform> PhysicsSimulation::GetBodyTransform(const BodyHandle body) const
     {
         return _backend->GetBodyTransform(body);
     }
 
-    bool PhysicsService::SetBodyTrigger(const BodyHandle body, const bool isTrigger)
+    bool PhysicsSimulation::SetBodyTrigger(const BodyHandle body, const bool isTrigger)
     {
         return _backend->SetBodyTrigger(body, isTrigger) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetTriggerAttachment(const BodyHandle trigger, const BodyHandle parent, const BodyTransform& localPose)
+    bool PhysicsSimulation::SetTriggerAttachment(const BodyHandle trigger, const BodyHandle parent, const BodyTransform& localPose)
     {
         if (!IsValidBodyTransform(localPose)) return false;
         return _backend->SetTriggerAttachment(trigger, parent, localPose) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBodyLayer(const BodyHandle body, const u8 layer)
+    bool PhysicsSimulation::SetBodyLayer(const BodyHandle body, const u8 layer)
     {
         return _backend->SetBodyLayer(body, layer) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
+    bool PhysicsSimulation::SetBodyTransform(const BodyHandle body, const BodyTransform& transform)
     {
         if (!IsValidBodyTransform(transform)) return false;
         if (_backend->SetBodyTransform(body, transform) != internal::BodyOperationStatus::Success) return false;
@@ -92,52 +92,52 @@ namespace rei::physics
         return true;
     }
 
-    bool PhysicsService::SetKinematicTarget(const BodyHandle body, const BodyTransform& transform)
+    bool PhysicsSimulation::SetKinematicTarget(const BodyHandle body, const BodyTransform& transform)
     {
         if (!IsValidBodyTransform(transform)) return false;
         return _backend->SetKinematicTarget(body, transform) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material)
+    bool PhysicsSimulation::SetBodyMaterial(const BodyHandle body, const PhysicsMaterialProperties& material)
     {
         if (!IsValidPhysicsMaterial(material)) return false;
         return _backend->SetBodyMaterial(body, material) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBodyMass(const BodyHandle body, const f32 mass)
+    bool PhysicsSimulation::SetBodyMass(const BodyHandle body, const f32 mass)
     {
         if (!IsValidMass(mass)) return false;
         return _backend->SetBodyMass(body, mass) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBodyMotionProperties(const BodyHandle body, const BodyMotionProperties& properties)
+    bool PhysicsSimulation::SetBodyMotionProperties(const BodyHandle body, const BodyMotionProperties& properties)
     {
         return properties.IsValid() && _backend->SetBodyMotionProperties(body, properties) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
+    bool PhysicsSimulation::SetBoxHalfExtents(const BodyHandle body, const math::Vector3& halfExtents)
     {
         if (!IsValidHalfExtents(halfExtents)) return false;
         return _backend->SetBoxShape(body, halfExtents, std::nullopt) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center)
+    bool PhysicsSimulation::SetBoxShape(const BodyHandle body, const math::Vector3& halfExtents, const math::Vector3& center)
     {
         return SetBodyShape(body, BoxShape{halfExtents, center});
     }
 
-    bool PhysicsService::SetBodyShape(const BodyHandle body, const BodyShape& shape)
+    bool PhysicsSimulation::SetBodyShape(const BodyHandle body, const BodyShape& shape)
     {
         if (!IsValidBodyShape(shape, _settings.ObjectLayerCount)) return false;
         return _backend->SetBodyShape(body, shape) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::RemoveBody(const BodyHandle body)
+    bool PhysicsSimulation::RemoveBody(const BodyHandle body)
     {
         return RemoveBody(body, false);
     }
 
-    bool PhysicsService::RemoveBody(const BodyHandle body, const bool triggerBecomesSolid)
+    bool PhysicsSimulation::RemoveBody(const BodyHandle body, const bool triggerBecomesSolid)
     {
         if (_backend->RemoveBody(body, triggerBecomesSolid) != internal::BodyOperationStatus::Success) return false;
         _syncContext.RetireCollider(body);

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsTestBox.h"
 #include "support/PhysicsSceneTestSupport.h"
 #include "Common/Profiling/ProfileMarkers.h"
@@ -13,6 +13,8 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 namespace
 {
@@ -26,7 +28,7 @@ namespace
 
 TEST_CASE("Physics step rejects invalid durations and accepts a static scene", "[native][physics-service][physics-step]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.AddStaticBox(BOX) != BodyHandle{});
     CHECK_FALSE(physics.Step(0.0f));
     CHECK_FALSE(physics.Step(-1.0f));
@@ -38,7 +40,7 @@ TEST_CASE("Physics step rejects invalid durations and accepts a static scene", "
 
 TEST_CASE("Physics loop accumulates frame time and limits catch-up work", "[native][physics-step]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     PhysicsStepSystem system(std::make_shared<ecs::World>());
     profiling::ProfilingService profiler;
     REQUIRE(profiler.Register(profiling::markers::ALL));
@@ -70,7 +72,7 @@ TEST_CASE("Physics loop accumulates frame time and limits catch-up work", "[nati
 
 TEST_CASE("Project physics settings drive gravity and fixed steps", "[native][physics-service][physics-step]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.Configure({.MaxBodies = 8, .Gravity = {0, -30, 0}, .StepsPerSecond = 30, .MaxStepsPerFrame = 1}, ""));
     CHECK_FALSE(physics.Configure({.StepsPerSecond = 0}, ""));
     CHECK(physics.GetSettings().MaxBodies == 8);
@@ -116,11 +118,11 @@ TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor
         {
             const auto entity = GetEntityManager().GetBySceneId(8);
             REQUIRE(entity != ecs::NULL_ENTITY);
-            const auto hit = GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f);
+            const auto hit = GetPhysicsSimulation().Raycast({{}, {1, 0, 0}}, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(4.0f));
             CHECK(hit->Entity == entity);
-            const auto namedHit = GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f, {"Default"});
+            const auto namedHit = GetPhysicsSimulation().Raycast({{}, {1, 0, 0}}, 12.0f, {"Default"});
             REQUIRE(namedHit.has_value());
             CHECK(namedHit->Entity == entity);
             ECS_WORLD(GetInternalWorld());
@@ -129,7 +131,7 @@ TEST_CASE("Engine steps physics in Play and keeps collider queries in the editor
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([]
         {
-            CHECK_FALSE(GetPhysics().Raycast({{}, {1, 0, 0}}, 12.0f).has_value());
+            CHECK_FALSE(GetPhysicsSimulation().Raycast({{}, {1, 0, 0}}, 12.0f).has_value());
         });
         fixture.Stop();
     }, 35000, 1536);

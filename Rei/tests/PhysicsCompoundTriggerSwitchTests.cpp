@@ -2,13 +2,14 @@
 #include "support/NativeEngineFixture.h"
 
 #include "Common/Time/TimeService.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
 
 static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
 {
@@ -74,7 +75,7 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
             if (settleBeforeSwitch)
             {
                 // The probe can fall into the sensor and go back to sleep on a lower support.
-                const auto support = GetPhysics().AddBox({.Position = {1.25f, -0.06f, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static);
+                const auto support = GetPhysicsSimulation().AddBox({.Position = {1.25f, -0.06f, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static);
                 REQUIRE(support != BodyHandle{});
             }
             subscribe(LEFT, LEFT_PROBE, leftEvents);
@@ -95,7 +96,7 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
         };
         const auto getBody = []
         {
-            const auto hit = GetPhysics().Raycast({{-1.25f, -2, 0}, {0, 1, 0}}, 2.0f);
+            const auto hit = GetPhysicsSimulation().Raycast({{-1.25f, -2, 0}, {0, 1, 0}}, 2.0f);
             REQUIRE(hit);
             CHECK(hit->Entity == GetEntityManager().GetBySceneId(LEFT));
             return hit->Body;
@@ -118,9 +119,9 @@ static void CheckCompoundTriggerSwitch(const bool settleBeforeSwitch)
             engine.OnEngineThread([&]
             {
                 const auto probe = GetEntityManager().GetBySceneId(RIGHT_PROBE);
-                const auto body = GetPhysics().GetSyncContext().GetDynamicHandle(probe);
-                const auto pose = GetPhysics().GetBodyTransform(body);
-                const auto velocity = GetPhysics().GetBodyVelocity(body);
+                const auto body = GetPhysicsSimulation().GetSyncContext().GetDynamicHandle(probe);
+                const auto pose = GetPhysicsSimulation().GetBodyTransform(body);
+                const auto velocity = GetPhysicsSimulation().GetBodyVelocity(body);
                 REQUIRE(pose);
                 REQUIRE(velocity);
                 CHECK(velocity->Linear.y == 0.0f);

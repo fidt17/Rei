@@ -1,14 +1,16 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "catch_amalgamated.hpp"
 #include <limits>
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
+using rei::physics::internal::SimulationOverlapHit;
 
 TEST_CASE("SphereCast catches a step edge missed by a ray", "[native][physics-service][physics-spherecast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Steps"}],"disabled":[]})"));
     const BodyTransform stepPose{.Position = {10, 0, 0}};
     const auto step = physics.AddBox(stepPose, {1, 0.25f, 1}, BodyMotion::Static, 8);
@@ -37,7 +39,7 @@ TEST_CASE("SphereCast catches a step edge missed by a ray", "[native][physics-se
 
 TEST_CASE("SphereCast filters Ignore Raycast and reports initial overlaps at zero distance", "[native][physics-service][physics-spherecast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr auto ignoredLayer = CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER;
     const auto body = physics.AddBox({}, {1, 1, 1}, BodyMotion::Static, ignoredLayer);
     REQUIRE(body != BodyHandle{});
@@ -56,7 +58,7 @@ TEST_CASE("SphereCast filters Ignore Raycast and reports initial overlaps at zer
 
 TEST_CASE("OverlapSphere finds nearby bodies and filters them by layer name", "[native][physics-service][physics-overlap]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Nearby"}],"disabled":[[0,8]]})"));
     const auto nearDefault = physics.AddBox({.Position = {-0.5f, 0, 0}}, {0.2f, 0.2f, 0.2f}, BodyMotion::Static);
     const auto nearCustom = physics.AddBody({.Position = {1.15f, 0, 0}}, SphereShape{0.25f, {}}, BodyMotion::Static, {}, 8);
@@ -70,10 +72,10 @@ TEST_CASE("OverlapSphere finds nearby bodies and filters them by layer name", "[
 
     const auto all = physics.OverlapSphere({}, 1);
     REQUIRE(all.size() == 3);
-    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == nearDefault; }));
-    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == nearCustom; }));
-    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == nearTrigger; }));
-    CHECK(std::ranges::all_of(all, [](const OverlapHit& hit) { return hit.Entity == ecs::NULL_ENTITY; }));
+    CHECK(std::ranges::any_of(all, [&](const SimulationOverlapHit& hit) { return hit.Body == nearDefault; }));
+    CHECK(std::ranges::any_of(all, [&](const SimulationOverlapHit& hit) { return hit.Body == nearCustom; }));
+    CHECK(std::ranges::any_of(all, [&](const SimulationOverlapHit& hit) { return hit.Body == nearTrigger; }));
+    CHECK(std::ranges::all_of(all, [](const SimulationOverlapHit& hit) { return hit.Entity == ecs::NULL_ENTITY; }));
 
     const auto filtered = physics.OverlapSphere({}, 1, {"Nearby", "Nearby", "Unknown"});
     REQUIRE(filtered.size() == 1);

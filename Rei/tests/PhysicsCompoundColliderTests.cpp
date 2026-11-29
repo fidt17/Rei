@@ -1,16 +1,18 @@
 #include "pch.h"
 #include "support/NativeEngineFixture.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Mixed collider shapes preserve the gap, handle and velocity when membership changes", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     constexpr glm::quat rotation{1, 0, 0, 0};
     const CompoundChild left{BoxShape{{0.4f, 0.4f, 0.4f}, {}}, {-1.4f, 0, 0}, rotation, 1};
     const CompoundChild right{SphereShape{0.4f, {0, 0, 0.25f}}, {1.4f, 0, 0}, rotation, 2};
@@ -84,7 +86,7 @@ static void CheckCompoundChildren(const i32 rightColliderId)
         });
         engine.BeforeStartAction = []
         {
-            REQUIRE(GetPhysics().Configure({.Gravity = {}}, R"({"layers":[],"disabled":[]})"));
+            REQUIRE(GetPhysicsSimulation().Configure({.Gravity = {}}, R"({"layers":[],"disabled":[]})"));
         };
         engine.Start();
         engine.WaitForNextFrames(3);
@@ -95,16 +97,27 @@ static void CheckCompoundChildren(const i32 rightColliderId)
             const auto root = entities.GetBySceneId(ROOT);
             ECS_WORLD(GetInternalWorld());
             const auto ray = [](const f32 x) { return math::Ray{{x, 0, -3}, {0, 0, 1}}; };
-            const auto left = GetPhysics().Raycast(ray(-1.4f), 6);
-            const auto right = GetPhysics().Raycast(ray(1.4f), 6);
+            const auto left = GetPhysicsSimulation().Raycast(ray(-1.4f), 6);
+            const auto right = GetPhysicsSimulation().Raycast(ray(1.4f), 6);
             REQUIRE(left);
             REQUIRE(right);
             CHECK(left->Entity == entities.GetBySceneId(LEFT));
             CHECK(right->Entity == entities.GetBySceneId(RIGHT));
-            CHECK_FALSE(GetPhysics().Raycast(ray(0), 6));
-            body = GetPhysics().GetSyncContext().GetDynamicHandle(root);
+            CHECK_FALSE(GetPhysicsSimulation().Raycast(ray(0), 6));
+            body = GetPhysicsSimulation().GetSyncContext().GetDynamicHandle(root);
             CHECK(left->Body == body);
             CHECK(right->Body == body);
+            const auto publicHit = GetPhysics().Raycast(ray(-1.4f), 6, {"Default"});
+            REQUIRE(publicHit);
+            CHECK(publicHit->Entity == left->Entity);
+            CHECK(glm::vec3(publicHit->Position) == glm::vec3(left->Position));
+            CHECK(glm::vec3(publicHit->Normal) == glm::vec3(left->Normal));
+            CHECK(publicHit->Distance == left->Distance);
+            CHECK(GetPhysics().RaycastAll(ray(-1.4f), 6, {"Default"}).size() == 1);
+            CHECK_FALSE(GetPhysics().Raycast(ray(0), 6));
+            const auto overlaps = GetPhysics().OverlapBox({-1.4f, 0, 0}, {0.2f, 0.2f, 0.2f}, glm::quat{1, 0, 0, 0}, {"Default"});
+            REQUIRE(overlaps.size() == 1);
+            CHECK(overlaps.front().Entity == left->Entity);
             REQUIRE(GET(root, PhysicsBody).ApplyImpulse({2, 0, 0}));
         });
 
@@ -113,7 +126,7 @@ static void CheckCompoundChildren(const i32 rightColliderId)
         do
         {
             engine.WaitForNextFrames(3);
-            engine.OnEngineThread([&] { pose = GetPhysics().GetBodyTransform(body); });
+            engine.OnEngineThread([&] { pose = GetPhysicsSimulation().GetBodyTransform(body); });
         } while (pose && pose->Position.x < 0.35f && std::chrono::steady_clock::now() < deadline);
         REQUIRE(pose);
         REQUIRE(pose->Position.x >= 0.35f);
@@ -128,7 +141,7 @@ static void CheckCompoundChildren(const i32 rightColliderId)
             CHECK(left.x - root.x == Catch::Approx(-1.4f).margin(0.015f));
             CHECK(right.x - root.x == Catch::Approx(1.4f).margin(0.015f));
             CHECK(right.x - left.x == Catch::Approx(2.8f).margin(0.015f));
-            CHECK_FALSE(GetPhysics().Raycast({root + math::Vector3{0, 0, -3}, {0, 0, 1}}, 6));
+            CHECK_FALSE(GetPhysicsSimulation().Raycast({root + math::Vector3{0, 0, -3}, {0, 0, 1}}, 6));
             GET(entities.GetBySceneId(LEFT), Transform).SetLocalPosition({-2.35f, 0, 0});
         });
         engine.WaitForNextFrames(3);
@@ -136,14 +149,14 @@ static void CheckCompoundChildren(const i32 rightColliderId)
         {
             auto& entities = GetEntityManager();
             ECS_WORLD(GetInternalWorld());
-            const auto native = GetPhysics().GetBodyTransform(body);
+            const auto native = GetPhysicsSimulation().GetBodyTransform(body);
             REQUIRE(native);
-            const auto edited = GetPhysics().Raycast({native->Position + math::Vector3{-2.35f, 0, -3}, {0, 0, 1}}, 6);
+            const auto edited = GetPhysicsSimulation().Raycast({native->Position + math::Vector3{-2.35f, 0, -3}, {0, 0, 1}}, 6);
             REQUIRE(edited);
             CHECK(edited->Entity == entities.GetBySceneId(LEFT));
             CHECK(edited->Body == body);
-            CHECK_FALSE(GetPhysics().Raycast({native->Position + math::Vector3{-1.4f, 0, -3}, {0, 0, 1}}, 6));
-            const auto velocity = GetPhysics().GetBodyVelocity(body);
+            CHECK_FALSE(GetPhysicsSimulation().Raycast({native->Position + math::Vector3{-1.4f, 0, -3}, {0, 0, 1}}, 6));
+            const auto velocity = GetPhysicsSimulation().GetBodyVelocity(body);
             REQUIRE(velocity);
             CHECK(velocity->Linear.x > 1.0f);
         });

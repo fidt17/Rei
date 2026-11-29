@@ -1,13 +1,14 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("RaycastAll returns ordered individual shapes and respects named layers", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr glm::quat rotation{1, 0, 0, 0};
     const BoxShape box{{0.5f, 0.5f, 0.5f}, {}};
     const auto standaloneBody = physics.AddBody({.Position = {6, 0, 0}}, box, BodyMotion::Static);

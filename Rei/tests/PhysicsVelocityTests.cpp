@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "catch_amalgamated.hpp"
 #include "rei_behaviours/transformation/Transform.h"
 #include <cmath>
@@ -8,10 +8,11 @@
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Setting body velocities replaces both values and preserves scheduled loads", "[native][physics-service][physics-velocity]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const auto body = physics.AddBox({.Position = {0, 5, 0}}, {0.5f, 0.5f, 0.5f}, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
     const auto fixed = physics.AddBox({}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static);
     REQUIRE(body != BodyHandle{});
@@ -54,7 +55,7 @@ TEST_CASE("Setting body velocities replaces both values and preserves scheduled 
 
 TEST_CASE("An angular impulse changes rotation speed from the first step", "[native][physics-service][physics-angular-impulse]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr f32 stepSeconds = 0.02f;
     const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
     const math::Vector3 impulseStart{2, 5, 3};
@@ -106,7 +107,7 @@ TEST_CASE("An angular impulse changes rotation speed from the first step", "[nat
 
 TEST_CASE("Resetting a body's motion preserves its world pose", "[native][physics-service][physics-reset]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const auto obstacle = physics.AddStaticBox({.Transform = {.Position = {1.4f, 9, 0.6f}}, .HalfExtents = {0.25f, 2, 0.25f}});
     const auto body = physics.AddBox({.Position = {0, 9, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Dynamic);
     REQUIRE(obstacle != BodyHandle{});

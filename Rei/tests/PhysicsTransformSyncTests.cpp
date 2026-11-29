@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsSceneTestSupport.h"
 #include "Engine/Services.h"
 #include "rei_behaviours/physics/BoxCollider.h"
@@ -11,6 +11,7 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
 
 namespace
 {
@@ -57,7 +58,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
         const auto childRotation = glm::angleAxis(0.45f, glm::vec3(1, 0, 0));
         fixture.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             const auto bodyAt = [&](const f32 x)
             {
                 CAPTURE(x);
@@ -81,7 +82,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
             const auto& parent = world->Get<Transform>(GetEntityManager().GetBySceneId(21));
             auto& child = world->Get<Transform>(GetEntityManager().GetBySceneId(22));
             const auto& follower = world->Get<Transform>(GetEntityManager().GetBySceneId(23));
-            const auto& physics = GetPhysics();
+            const auto& physics = GetPhysicsSimulation();
 
             const auto checkPose = [&](const BodyHandle body, const Transform& transform, const f32 expectedX, const glm::quat& expectedRotation)
             {
@@ -114,7 +115,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            const auto pose = GetPhysics().GetBodyTransform(childBody);
+            const auto pose = GetPhysicsSimulation().GetBodyTransform(childBody);
             REQUIRE(pose.has_value());
             CHECK(pose->Position.x == Catch::Approx(14).margin(1e-4f));
             const auto child = GetEntityManager().GetBySceneId(22);
@@ -124,7 +125,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            CHECK_FALSE(GetPhysics().GetBodyTransform(childBody).has_value());
+            CHECK_FALSE(GetPhysicsSimulation().GetBodyTransform(childBody).has_value());
             const auto child = GetEntityManager().GetBySceneId(22);
             GetInternalWorld()->GetRegistry()->Get<BoxCollider>(child).Enable();
         });
@@ -132,7 +133,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             const auto hit = physics.Raycast({{15.6f, 64, 0}, {0, -1, 0}}, 128);
             REQUIRE(hit.has_value());
             REQUIRE(hit->Body != childBody);
@@ -143,7 +144,7 @@ TEST_CASE("Play applies Jolt poses to dynamic transforms without resending them"
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            const auto pose = GetPhysics().GetBodyTransform(childBody);
+            const auto pose = GetPhysicsSimulation().GetBodyTransform(childBody);
             REQUIRE(pose.has_value());
             CHECK(pose->Position.x == Catch::Approx(18).margin(1e-4f));
             const auto child = GetEntityManager().GetBySceneId(22);

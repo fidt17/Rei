@@ -1,14 +1,15 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Invalid compound edits preserve the previously registered collider", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics({.ObjectLayerCount = 32});
+    PhysicsSimulation physics({.ObjectLayerCount = 32});
     const CompoundChild child{
         BoxShape{{0.4f, 0.4f, 0.4f}}, {2, 0, 0}, {1, 0, 0, 0}, 1, 31
     };
@@ -40,7 +41,7 @@ TEST_CASE("Invalid compound edits preserve the previously registered collider", 
 
 TEST_CASE("Compound children retain independent layers in physical queries", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr glm::quat rotation{1, 0, 0, 0};
     const BoxShape box{{0.4f, 0.4f, 0.4f}, {}};
     const CompoundShape shape{{
@@ -87,7 +88,7 @@ TEST_CASE("Compound children retain independent layers in physical queries", "[n
 
 TEST_CASE("Compound materials and layers change actual contact response", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[],"disabled":[[0,4]]})"));
     constexpr glm::quat rotation{1, 0, 0, 0};
     const BoxShape slab{{2, 0.3f, 2}, {}};
@@ -149,7 +150,7 @@ TEST_CASE("Compound materials and layers change actual contact response", "[nati
 
 TEST_CASE("Sensors filter the individual layer of each compound child", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[],"disabled":[[0,4]]})"));
     constexpr glm::quat rotation{1, 0, 0, 0};
     const BoxShape box{{0.3f, 0.3f, 0.3f}, {}};

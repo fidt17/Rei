@@ -3,15 +3,16 @@
 
 #include <algorithm>
 
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("CCD stops fast bodies at thin solid walls and can be switched during simulation", "[native][physics-service][physics-ccd]")
 {
     constexpr auto step = 1.0f / 60.0f;
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     const auto wall = physics.AddBox({}, {0.025f, 2, 2}, BodyMotion::Static);
     const BoxShape box{{0.1f, 0.1f, 0.1f}};
     const BodyTransform start{.Position = {-1, 0, 0}};
@@ -49,7 +50,7 @@ TEST_CASE("CCD stops fast bodies at thin solid walls and can be switched during 
 
 TEST_CASE("CCD follows collision layers on individual compound shapes", "[native][physics-service][physics-ccd]")
 {
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[],"disabled":[[0,4]]})"));
     constexpr glm::quat rotation{1, 0, 0, 0};
     const BoxShape wall{{0.025f, 2, 2}};

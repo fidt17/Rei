@@ -1,17 +1,19 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include <glm/gtc/constants.hpp>
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
+using rei::physics::internal::SimulationOverlapHit;
 
 namespace
 {
     constexpr glm::quat UPRIGHT{1, 0, 0, 0};
     using ColliderHit = std::pair<ecs::Entity, u64>;
 
-    void CheckHits(const std::vector<OverlapHit>& hits, const std::vector<ColliderHit>& expected)
+    void CheckHits(const std::vector<SimulationOverlapHit>& hits, const std::vector<ColliderHit>& expected)
     {
         std::vector<ColliderHit> colliders;
         for (const auto& hit : hits) colliders.emplace_back(hit.Entity, hit.Body.BodyId);
@@ -21,7 +23,7 @@ namespace
 
 TEST_CASE("Overlap queries report each overlapping compound child once", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const BoxShape box{{0.20f, 0.20f, 0.20f}, {}};
     const auto compound = physics.AddBody({}, CompoundShape{{{box, {-1.2f, 0, 0}, UPRIGHT, 1},
         {box, {1.2f, 0, 0}, UPRIGHT, 2}}}, BodyMotion::Static);

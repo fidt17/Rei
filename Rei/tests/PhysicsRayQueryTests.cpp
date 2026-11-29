@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsTestBox.h"
 #include "support/NativeEngineFixture.h"
 #include "Engine/Services.h"
@@ -9,10 +9,12 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Physics raycast returns the nearest hit within range for a non-unit direction", "[native][physics-service]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     auto farBox = BOX;
     farBox.Transform.Position.x = 4.0f;
     REQUIRE(physics.AddStaticBox(farBox) != BodyHandle{});
@@ -43,7 +45,7 @@ TEST_CASE("Physics raycast returns the nearest hit within range for a non-unit d
 
 TEST_CASE("Raycast returns the outward world normal of an offset rotated box", "[native][physics-service][physics-raycast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const BodyTransform transform{.Position = {3, 4, 2}, .Rotation = glm::angleAxis(0.53f, glm::vec3(0, 0, 1))};
     const math::Vector3 center{0.6f, -0.3f, 0.2f};
     const auto body = physics.AddBox(transform, {1.5f, 0.75f, 0.5f}, center, BodyMotion::Static);
@@ -63,7 +65,7 @@ TEST_CASE("Raycast returns the outward world normal of an offset rotated box", "
 
 TEST_CASE("Raycast skips Ignore Raycast unless an explicit list names it", "[native][physics-service][physics-raycast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     CHECK_FALSE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":31,"name":"Default"}],"disabled":[]})"));
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":31,"name":"Target Wall"}],"disabled":[]})"));
     constexpr auto ignoredLayer = CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER;
@@ -105,7 +107,7 @@ TEST_CASE("Raycast skips Ignore Raycast unless an explicit list names it", "[nat
 
 TEST_CASE("Physics raycast rejects invalid origins directions and distances", "[native][physics-service]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.AddStaticBox(BOX) != BodyHandle{});
     const math::Ray ray{{-3.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}};
     const f32 infinity = std::numeric_limits<f32>::infinity();
@@ -127,7 +129,7 @@ TEST_CASE("Engine physics raycast follows a static box after movement and remova
         fixture.Start();
         fixture.OnEngineThread([]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             const math::Ray ray{{-3.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}};
             CHECK_FALSE(physics.Raycast(ray, 10.0f).has_value());
 
@@ -152,6 +154,6 @@ TEST_CASE("Engine physics raycast follows a static box after movement and remova
         });
         fixture.Stop();
         fixture.Engine.reset();
-        CHECK_THROWS(GetPhysics());
+        CHECK_THROWS(GetPhysicsSimulation());
     }, 15000, 1024);
 }

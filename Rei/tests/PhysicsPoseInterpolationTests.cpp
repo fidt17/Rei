@@ -1,17 +1,19 @@
 #include "pch.h"
 #include "support/NativeEngineFixture.h"
 
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Render/RenderTransform.h"
 
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Render interpolation uses the last two fixed steps and resets on teleport", "[native][physics-step][physics-interpolation]")
 {
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     PhysicsStepSystem steps(std::make_shared<ecs::World>());
     const ecs::Entity entity{10, 1};
     const auto body = physics.AddBox({}, {0.15f, 0.15f, 0.15f}, BodyMotion::Dynamic);
@@ -79,7 +81,7 @@ TEST_CASE("Play interpolates child render matrices and leaves other bodies at th
                 }))
             }));
         });
-        fixture.BeforeStartAction = [] { REQUIRE(GetPhysics().Configure({.Gravity = {}}, "")); };
+        fixture.BeforeStartAction = [] { REQUIRE(GetPhysicsSimulation().Configure({.Gravity = {}}, "")); };
         fixture.Start();
         fixture.WaitForNextFrames(3);
         fixture.OnEngineThread([&]
@@ -88,7 +90,7 @@ TEST_CASE("Play interpolates child render matrices and leaves other bodies at th
             const auto root = GetEntityManager().GetBySceneId(ROOT);
             const auto child = GetEntityManager().GetBySceneId(CHILD);
             const auto other = GetEntityManager().GetBySceneId(OTHER);
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             auto& context = physics.GetSyncContext();
             auto& interpolation = context.GetPoseInterpolation();
             const auto body = context.GetDynamicHandle(root);

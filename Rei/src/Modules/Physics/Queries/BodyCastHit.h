@@ -1,12 +1,12 @@
 #pragma once
 
-#include "RaycastHit.h"
+#include "SimulationCastHit.h"
 
 namespace rei::physics::internal
 {
     struct BodyCastHit
     {
-        CastHit Hit;
+        SimulationCastHit Hit;
         u64 ShapeId = 0;
     };
 }

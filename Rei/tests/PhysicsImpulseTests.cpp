@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsSceneTestSupport.h"
 #include "Engine/Services.h"
 #include "rei_behaviours/physics/BoxCollider.h"
@@ -11,6 +11,8 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[native][physics-service][physics-impulse][engine-integration][isolated]")
 {
@@ -43,7 +45,7 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
         fixture.OnEngineThread([]
         {
             ECS_WORLD(GetInternalWorld());
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             auto& entities = GetEntityManager();
             const auto impulse = math::Vector3{6, 0, 0};
             const auto getBody = [&](const i32 id) -> PhysicsBody&
@@ -137,7 +139,7 @@ TEST_CASE("PhysicsBody applies an impulse to its registered dynamic body", "[nat
 
 TEST_CASE("Applying an impulse at a world point preserves translation and controls spin", "[native][physics-service][physics-impulse]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const math::Vector3 impulse{4.0f, 0.0f, 0.0f};
     const math::Vector3 origins[] = {{10, 7, -6}, {10, 7, 0}, {10, 7, 6}};
     const f32 offsets[] = {0.0f, 0.3f, -0.3f};

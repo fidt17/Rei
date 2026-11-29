@@ -1,13 +1,14 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "catch_amalgamated.hpp"
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", "[native][physics-service][physics-trigger]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr f32 step = 1.0f / 60.0f;
     const auto floor = physics.AddBox({.Position = {0, -0.5f, 0}}, {8, 0.5f, 3}, BodyMotion::Static);
     const auto zone = physics.AddBox({.Position = {0, 1, 0}}, {1, 1, 1}, {}, BodyMotion::Static, {}, 0, std::nullopt, true);
@@ -63,7 +64,7 @@ TEST_CASE("Trigger overlaps survive sleep and produce one transition per pair", 
 
 TEST_CASE("Collision layers filter solid contacts and trigger overlaps", "[native][physics-service][physics-layers]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     CHECK_FALSE(physics.ConfigureCollisionLayers(R"({"layers":[],"disabled":[[0,42]]})"));
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Wall"},{"id":9,"name":"Volume"},{"id":10,"name":"Pass"}],"disabled":[[8,10],[10,9]]})"));
     CHECK(physics.ResolveCollisionLayer(10) == 10);
@@ -105,7 +106,7 @@ TEST_CASE("Collision layers filter solid contacts and trigger overlaps", "[nativ
 
 TEST_CASE("Solid collision transitions survive resting and end on separation or removal", "[native][physics-service][physics-collision]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr f32 step = 1.0f / 60.0f;
     const auto floor = physics.AddBox({.Position = {0, -0.5f, 0}}, {2, 0.5f, 2}, BodyMotion::Static);
     const auto sensor = physics.AddBody({.Position = {0, 1, 0}}, SphereShape{0.7f, {}}, BodyMotion::Static, {}, 0, std::nullopt, true);

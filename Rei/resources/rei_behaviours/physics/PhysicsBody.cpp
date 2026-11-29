@@ -2,7 +2,7 @@
 #include "PhysicsBody.h"
 
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 namespace rei::physics
 {
@@ -10,55 +10,55 @@ namespace rei::physics
     {
         const auto handle = GetDynamicHandle();
         if (handle == BodyHandle{}) return std::nullopt;
-        return GetPhysics().GetBodyVelocity(handle);
+        return internal::GetPhysicsSimulation().GetBodyVelocity(handle);
     }
 
     bool PhysicsBody::SetVelocity(const BodyVelocity& velocity) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().SetBodyVelocity(handle, velocity);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().SetBodyVelocity(handle, velocity);
     }
 
     bool PhysicsBody::ApplyImpulse(const math::Vector3& impulse) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ApplyImpulse(handle, impulse);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ApplyImpulse(handle, impulse);
     }
 
     bool PhysicsBody::ApplyImpulse(const math::Vector3& impulse, const math::Vector3& worldPoint) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ApplyImpulse(handle, impulse, worldPoint);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ApplyImpulse(handle, impulse, worldPoint);
     }
 
     bool PhysicsBody::ApplyAngularImpulse(const math::Vector3& impulse) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ApplyAngularImpulse(handle, impulse);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ApplyAngularImpulse(handle, impulse);
     }
 
     bool PhysicsBody::ApplyForce(const math::Vector3& force, const f32 durationSeconds) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ApplyForce(handle, force, durationSeconds);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ApplyForce(handle, force, durationSeconds);
     }
 
     bool PhysicsBody::ApplyForce(const math::Vector3& force, const math::Vector3& worldPoint, const f32 durationSeconds) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ApplyForce(handle, force, worldPoint, durationSeconds);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ApplyForce(handle, force, worldPoint, durationSeconds);
     }
 
     bool PhysicsBody::ApplyTorque(const math::Vector3& torque, const f32 durationSeconds) const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ApplyTorque(handle, torque, durationSeconds);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ApplyTorque(handle, torque, durationSeconds);
     }
 
     bool PhysicsBody::ResetMotion() const
     {
         const auto handle = GetDynamicHandle();
-        return handle != BodyHandle{} && GetPhysics().ResetBodyMotion(handle);
+        return handle != BodyHandle{} && internal::GetPhysicsSimulation().ResetBodyMotion(handle);
     }
 
     BodyHandle PhysicsBody::GetDynamicHandle() const
@@ -71,6 +71,6 @@ namespace rei::physics
         const auto entity = GetEntity();
         if (!IS_ALIVE(entity) || !HAS(entity, ActiveTag)) return {};
 
-        return GetPhysics().GetDynamicBodyHandle(entity);
+        return internal::GetPhysicsSimulation().GetDynamicBodyHandle(entity);
     }
 }

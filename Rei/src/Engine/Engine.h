@@ -8,12 +8,13 @@
 #include "Common/Diagnostics/DiagnosticsService.h"
 #include "Common/Tasks/TaskExecutor.h"
 #include "Common/Time/TimeService.h"
-#include "Modules/Physics/PhysicsService.h"
 #include "Modules/Render/Renderer.h"
 #include "Modules/Scenes/SceneManager.h"
 #include "Modules/Window/MainWindowHandler.h"
 #include "Modules/Window/WindowManager.h"
 #include "Startup/App.h"
+
+namespace rei::physics::internal { class PhysicsSimulation; }
 
 namespace rei::internal::engine
 {
@@ -73,7 +74,7 @@ namespace rei::internal::engine
         std::shared_ptr<api::SceneSyncRelay> _sceneSyncRelay;
         std::shared_ptr<common::diagnostics::DiagnosticsService> _diagnostics;
         std::shared_ptr<profiling::ProfilingService> _profiler;
-        std::shared_ptr<physics::PhysicsService> _physics;
+        std::shared_ptr<physics::internal::PhysicsSimulation> _physics;
 
         void RunUpdateLoop();
         void DestroyEntities() const;

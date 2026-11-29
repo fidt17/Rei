@@ -1,95 +1,158 @@
 #include "pch.h"
 #include "PhysicsService.h"
-#include "PhysicsValidation.h"
 
-#include <cmath>
-#include <utility>
-
-#include "Backend/IPhysicsBackend.h"
-#include "Backend/Jolt/JoltPhysicsBackend.h"
-#include "Common/Profiling/ProfileMarkers.h"
+#include "PhysicsSimulation.h"
 
 namespace rei::physics
 {
-    PhysicsService::PhysicsService(const PhysicsSettings& settings) :
-        _settings(settings), _backend(internal::CreateJoltPhysicsBackend(settings))
+    namespace
     {
-    }
-
-    PhysicsService::PhysicsService(std::unique_ptr<internal::IPhysicsBackend> backend) : _backend(std::move(backend))
-    {
-    }
-
-    PhysicsService::~PhysicsService() = default;
-
-    bool PhysicsService::Configure(const PhysicsSettings& settings, const std::string_view rules)
-    {
-        if (_nextBodyId != 1 || !IsFinite(settings.Gravity) || settings.StepsPerSecond == 0 ||
-            settings.StepsPerSecond > 1000 || settings.MaxStepsPerFrame == 0 || settings.MaxStepsPerFrame > 128 ||
-            settings.MaxBodies == 0 || settings.MaxBodies > PhysicsSettings::MAX_PROJECT_BODIES ||
-            settings.ObjectLayerCount < 32 || settings.ObjectLayerCount > 256) return false;
-
-        auto backend = internal::CreateJoltPhysicsBackend(settings);
-        CollisionLayerConfiguration layers;
-        if (!layers.Configure(rules, *backend)) return false;
-        _backend = std::move(backend);
-        _collisionLayers = std::move(layers);
-        _settings = settings;
-        return true;
-    }
-
-    bool PhysicsService::ConfigureCollisionLayers(const std::string_view rules)
-    {
-        return _nextBodyId == 1 && _collisionLayers.Configure(rules, *_backend);
-    }
-
-    u8 PhysicsService::ResolveCollisionLayer(const i32 id) const
-    {
-        return _collisionLayers.Resolve(id);
-    }
-
-    std::vector<ColliderEvent> PhysicsService::DrainColliderEvents()
-    {
-        return _backend->DrainColliderEvents();
-    }
-
-    void PhysicsService::SetBodyInterpolation(const ecs::Entity entity, const BodyHandle body, const bool enabled)
-    {
-        auto& interpolation = _syncContext.GetPoseInterpolation();
-        if (!enabled)
+        CastHit ToPublicHit(const internal::SimulationCastHit& hit)
         {
-            if (!interpolation.Empty()) interpolation.Untrack(entity);
-            return;
+            return {.Position = hit.Position, .Distance = hit.Distance, .Entity = hit.Entity, .Normal = hit.Normal};
         }
-        if (interpolation.Tracks(entity, body)) return;
-        if (const auto pose = GetBodyTransform(body)) interpolation.Track(entity, body, *pose);
-    }
 
-    bool PhysicsService::Step(const f32 deltaSeconds)
-    {
-        return StepFixed(deltaSeconds, 1);
-    }
-
-    bool PhysicsService::StepFixed(const f32 stepSeconds, const u32 steps, const std::function<void(f32)>& beforeStep)
-    {
-        const auto span = stepSeconds * static_cast<f32>(steps);
-        if (!std::isfinite(span) || span <= 0.0f) return false;
-
-        bool succeeded = true;
-        for (u32 step = 0; step < steps; ++step)
+        OverlapHit ToPublicHit(const internal::SimulationOverlapHit& hit)
         {
-            if (beforeStep) beforeStep(stepSeconds);
-            bool advanced;
-            {
-                REI_PROFILE_SCOPE(profiling::markers::PHYSICS_STEP.Id);
-                if (step == 0) _backend->PrepareKinematicMotion(span);
-                advanced = _backend->Step(stepSeconds);
-            }
-            REI_PROFILE_SCOPE(profiling::markers::PHYSICS_RECORD_POSES.Id);
-            _syncContext.GetPoseInterpolation().RecordStep(
-                [&](const BodyHandle body) { return _backend->GetBodyTransform(body); }, advanced);
-            succeeded &= advanced;
+            return {.Entity = hit.Entity};
         }
-        return succeeded;
+
+        std::optional<CastHit> ToPublicHit(const std::optional<internal::SimulationCastHit>& hit)
+        {
+            if (!hit) return std::nullopt;
+            return ToPublicHit(*hit);
+        }
+
+        template <typename Hit>
+        auto ToPublicHit(const std::vector<Hit>& hits)
+        {
+            std::vector<decltype(ToPublicHit(hits.front()))> result;
+            result.reserve(hits.size());
+            for (const auto& hit : hits) result.push_back(ToPublicHit(hit));
+            return result;
+        }
+    }
+
+    std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.Raycast(ray, maxDistance));
+    }
+
+    std::optional<RaycastHit> PhysicsService::Raycast(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.Raycast(ray, maxDistance, layerNames));
+    }
+
+    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.RaycastAll(ray, maxDistance));
+    }
+
+    std::vector<RaycastHit> PhysicsService::RaycastAll(const math::Ray& ray, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.RaycastAll(ray, maxDistance, layerNames));
+    }
+
+    std::vector<CastHit> PhysicsService::SphereCastAll(const math::Ray& ray, f32 radius, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.SphereCastAll(ray, radius, maxDistance));
+    }
+
+    std::vector<CastHit> PhysicsService::SphereCastAll(const math::Ray& ray, f32 radius,
+        f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.SphereCastAll(ray, radius, maxDistance, layerNames));
+    }
+
+    std::vector<CastHit> PhysicsService::CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.CapsuleCastAll(ray, radius, height, rotation, maxDistance));
+    }
+
+    std::vector<CastHit> PhysicsService::CapsuleCastAll(const math::Ray& ray, f32 radius, f32 height, const glm::quat& rotation,
+        f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.CapsuleCastAll(ray, radius, height, rotation, maxDistance, layerNames));
+    }
+
+    std::vector<CastHit> PhysicsService::BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.BoxCastAll(ray, halfExtents, rotation, maxDistance));
+    }
+
+    std::vector<CastHit> PhysicsService::BoxCastAll(const math::Ray& ray, const math::Vector3& halfExtents, const glm::quat& rotation,
+        f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.BoxCastAll(ray, halfExtents, rotation, maxDistance, layerNames));
+    }
+
+    std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.SphereCast(ray, radius, maxDistance));
+    }
+
+    std::optional<CastHit> PhysicsService::SphereCast(const math::Ray& ray, f32 radius, f32 maxDistance,
+        std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.SphereCast(ray, radius, maxDistance, layerNames));
+    }
+
+    std::optional<CastHit> PhysicsService::CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
+        const glm::quat& rotation, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.CapsuleCast(ray, radius, height, rotation, maxDistance));
+    }
+
+    std::optional<CastHit> PhysicsService::CapsuleCast(const math::Ray& ray, f32 radius, f32 height,
+        const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.CapsuleCast(ray, radius, height, rotation, maxDistance, layerNames));
+    }
+
+    std::optional<CastHit> PhysicsService::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        const glm::quat& rotation, f32 maxDistance) const
+    {
+        return ToPublicHit(_simulation.BoxCast(ray, halfExtents, rotation, maxDistance));
+    }
+
+    std::optional<CastHit> PhysicsService::BoxCast(const math::Ray& ray, const math::Vector3& halfExtents,
+        const glm::quat& rotation, f32 maxDistance, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.BoxCast(ray, halfExtents, rotation, maxDistance, layerNames));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, f32 radius) const
+    {
+        return ToPublicHit(_simulation.OverlapSphere(center, radius));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapSphere(const math::Vector3& center, f32 radius,
+        std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.OverlapSphere(center, radius, layerNames));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
+        const glm::quat& rotation) const
+    {
+        return ToPublicHit(_simulation.OverlapCapsule(center, radius, height, rotation));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapCapsule(const math::Vector3& center, f32 radius, f32 height,
+        const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.OverlapCapsule(center, radius, height, rotation, layerNames));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        const glm::quat& rotation) const
+    {
+        return ToPublicHit(_simulation.OverlapBox(center, halfExtents, rotation));
+    }
+
+    std::vector<OverlapHit> PhysicsService::OverlapBox(const math::Vector3& center, const math::Vector3& halfExtents,
+        const glm::quat& rotation, std::initializer_list<std::string_view> layerNames) const
+    {
+        return ToPublicHit(_simulation.OverlapBox(center, halfExtents, rotation, layerNames));
     }
 }

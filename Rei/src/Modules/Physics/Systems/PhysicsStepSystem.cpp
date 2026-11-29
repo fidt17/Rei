@@ -12,7 +12,7 @@
 #include "Modules/Behaviour/Components/StartBehavioursEvent.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/EntityManagement/EntityManager.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 namespace rei::physics
 {
@@ -24,10 +24,10 @@ namespace rei::physics
 
     void PhysicsStepSystem::OnUpdate()
     {
-        GetDiagnostics().SetPhysicsTime(Advance(GetPhysics(), GetTime().GetDeltaSeconds()));
+        GetDiagnostics().SetPhysicsTime(Advance(internal::GetPhysicsSimulation(), GetTime().GetDeltaSeconds()));
     }
 
-    f32 PhysicsStepSystem::Advance(PhysicsService& physics, const f64 frameSeconds)
+    f32 PhysicsStepSystem::Advance(internal::PhysicsSimulation& physics, const f64 frameSeconds)
     {
         if (!std::isfinite(frameSeconds) || frameSeconds <= 0.0) return 0.0f;
 

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsSceneTestSupport.h"
 #include "Engine/Services.h"
 #include "Modules/Scenes/SceneManager.h"
@@ -11,6 +11,7 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
 
 TEST_CASE("Scene PhysicsBody sets collider motion as the component changes", "[native][physics-service][physics-body][engine-integration][isolated]")
 {
@@ -24,7 +25,7 @@ TEST_CASE("Scene PhysicsBody sets collider motion as the component changes", "[n
             fixture.WaitForNextFrames(2);
             fixture.OnEngineThread([&]
             {
-                auto& physics = GetPhysics();
+                auto& physics = GetPhysicsSimulation();
                 const auto hit = physics.Raycast({{}, {1, 0, 0}}, 12.0f);
                 REQUIRE(hit.has_value());
                 if (previousBody != BodyHandle{})
@@ -103,7 +104,7 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         BodyHandle initialBody;
         fixture.OnEngineThread([&]
         {
-            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            const auto hit = GetPhysicsSimulation().Raycast(ray, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(4.0f));
             initialBody = hit->Body;
@@ -115,8 +116,8 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            CHECK_FALSE(GetPhysics().Raycast(ray, 6.0f).has_value());
-            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            CHECK_FALSE(GetPhysicsSimulation().Raycast(ray, 6.0f).has_value());
+            const auto hit = GetPhysicsSimulation().Raycast(ray, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(8.0f));
             CHECK(hit->Body == initialBody);
@@ -129,7 +130,7 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            const auto hit = GetPhysicsSimulation().Raycast(ray, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(6.0f));
             CHECK(hit->Body == initialBody);
@@ -142,8 +143,8 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            CHECK_FALSE(GetPhysics().Raycast(ray, 9.0f).has_value());
-            const auto hit = GetPhysics().Raycast(ray, 16.0f);
+            CHECK_FALSE(GetPhysicsSimulation().Raycast(ray, 9.0f).has_value());
+            const auto hit = GetPhysicsSimulation().Raycast(ray, 16.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(12.0f));
             CHECK(hit->Body == initialBody);
@@ -155,8 +156,8 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            CHECK_FALSE(GetPhysics().Raycast(ray, 12.0f).has_value());
-            const auto hit = GetPhysics().Raycast({{0, 8, 0}, {1, 0, 0}}, 12.0f);
+            CHECK_FALSE(GetPhysicsSimulation().Raycast(ray, 12.0f).has_value());
+            const auto hit = GetPhysicsSimulation().Raycast({{0, 8, 0}, {1, 0, 0}}, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(7.0f).margin(1e-4f));
             CHECK(hit->Body == initialBody);
@@ -171,14 +172,14 @@ TEST_CASE("Scene box colliders sync changed poses and shapes and disappear on un
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            const auto hit = GetPhysics().Raycast(ray, 12.0f);
+            const auto hit = GetPhysicsSimulation().Raycast(ray, 12.0f);
             REQUIRE(hit.has_value());
             CHECK(hit->Distance == Catch::Approx(0.0f));
             GetSceneManager().UnloadCurrentScene();
         });
 
         fixture.WaitForNextFrames(2);
-        fixture.OnEngineThread([&] { CHECK_FALSE(GetPhysics().Raycast(ray, 12.0f).has_value()); });
+        fixture.OnEngineThread([&] { CHECK_FALSE(GetPhysicsSimulation().Raycast(ray, 12.0f).has_value()); });
         fixture.Stop();
     }, 35000, 1536);
 }
@@ -198,7 +199,7 @@ TEST_CASE("Collider sync preserves shape precedence and retires bodies when all 
             fixture.WaitForNextFrames(2);
             fixture.OnEngineThread([&]
             {
-                auto& physics = GetPhysics();
+                auto& physics = GetPhysicsSimulation();
                 const auto hit = physics.Raycast(hitRay, 12.0f);
                 REQUIRE(hit.has_value());
                 CHECK(hit->Entity == GetEntityManager().GetBySceneId(8));
@@ -235,7 +236,7 @@ TEST_CASE("Collider sync preserves shape precedence and retires bodies when all 
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             CHECK_FALSE(physics.GetBodyTransform(previousBody).has_value());
             CHECK_FALSE(physics.Raycast(sphereRay, 12.0f).has_value());
 

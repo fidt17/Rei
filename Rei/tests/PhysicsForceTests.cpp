@@ -1,15 +1,16 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "catch_amalgamated.hpp"
 #include <cmath>
 #include <limits>
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("A timed force accumulates and stops at its simulation-time limit", "[native][physics-service][physics-force]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr f32 stepSeconds = 1.0f / 60.0f;
     const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
     const auto body = physics.AddBox({}, halfExtents, {}, BodyMotion::Dynamic, {}, 0, 1.0f);
@@ -55,7 +56,7 @@ TEST_CASE("A timed force accumulates and stops at its simulation-time limit", "[
 
 TEST_CASE("A sustained force follows its point on the body", "[native][physics-service][physics-force]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const math::Vector3 force{6, 0, 0};
     const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
     const math::Vector3 centerStart{10, 7, -6};
@@ -104,7 +105,7 @@ TEST_CASE("A sustained force follows its point on the body", "[native][physics-s
 
 TEST_CASE("Timed torque spins a body in place and stops accelerating when it expires", "[native][physics-service][physics-torque]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr f32 stepSeconds = 0.02f;
     const math::Vector3 start{2, 5, 3};
     const math::Vector3 halfExtents{0.5f, 0.5f, 0.5f};

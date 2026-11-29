@@ -14,7 +14,7 @@
 
 namespace rei::physics
 {
-    class PhysicsService;
+    namespace internal { class PhysicsSimulation; }
     class Collider;
     struct BodyTransform;
 
@@ -73,29 +73,29 @@ namespace rei::physics
         void OnUpdate() override;
 
     private:
-        void SynchronizeStandalone(PhysicsService& physics, ecs::Entity entity, const Collider& collider, Body& body, bool changed);
+        void SynchronizeStandalone(internal::PhysicsSimulation& physics, ecs::Entity entity, const Collider& collider, Body& body, bool changed);
         void CollectColliderGroups();
         template <typename Visitor> void VisitEnabledColliders(const Visitor& visitor) const;
-        RetiredBodies RetireMissingBodies(PhysicsService& physics);
-        bool SynchronizeBodies(PhysicsService& physics, bool removed, bool isPlay);
+        RetiredBodies RetireMissingBodies(internal::PhysicsSimulation& physics);
+        bool SynchronizeBodies(internal::PhysicsSimulation& physics, bool removed, bool isPlay);
         template <typename Update>
-        bool SynchronizeBody(PhysicsService& physics, ecs::Entity entity, bool removed, bool isPlay, const Update& update);
-        void SynchronizeInterpolation(PhysicsService& physics, ecs::Entity entity, const Body& body, bool isPlay) const;
-        void RefreshDynamicBodies(PhysicsService& physics);
-        void RemoveBody(PhysicsService& physics, Body& body);
-        static void SynchronizeMotionProperties(PhysicsService& physics, Body& body, const BodyMotionProperties& properties);
+        bool SynchronizeBody(internal::PhysicsSimulation& physics, ecs::Entity entity, bool removed, bool isPlay, const Update& update);
+        void SynchronizeInterpolation(internal::PhysicsSimulation& physics, ecs::Entity entity, const Body& body, bool isPlay) const;
+        void RefreshDynamicBodies(internal::PhysicsSimulation& physics);
+        void RemoveBody(internal::PhysicsSimulation& physics, Body& body);
+        static void SynchronizeMotionProperties(internal::PhysicsSimulation& physics, Body& body, const BodyMotionProperties& properties);
         static PhysicsMaterialProperties ReadMaterialProperties(const Collider& collider);
-        static bool ApplyBodyPose(PhysicsService& physics, const Body& body, const BodyTransform& pose);
+        static bool ApplyBodyPose(internal::PhysicsSimulation& physics, const Body& body, const BodyTransform& pose);
         TriggerAttachment FindTriggerAttachment(ecs::Entity entity, ecs::Entity parent, bool& changed) const;
-        bool SynchronizeAttachment(PhysicsService& physics, Body& body, const TriggerAttachment& attachment, const BodyTransform& pose) const;
+        bool SynchronizeAttachment(internal::PhysicsSimulation& physics, Body& body, const TriggerAttachment& attachment, const BodyTransform& pose) const;
         bool ReadHierarchy(ecs::Entity entity, BodyMotion motion, ecs::Entity& root, size_t& depth, bool& changed) const;
         const Collider* FindEnabledCollider(ecs::Entity entity) const;
         void CollectCompoundMember(ecs::Entity entity, bool isTrigger);
         void FinalizeCompoundGroups();
         ecs::Entity FindCompoundRoot(ecs::Entity entity, bool& geometryDirty) const;
-        void SynchronizeCompound(PhysicsService& physics, ecs::Entity entity, const CompoundGroup& group, Body& body);
+        void SynchronizeCompound(internal::PhysicsSimulation& physics, ecs::Entity entity, const CompoundGroup& group, Body& body);
         bool CompoundMaterialsChanged(const CompoundGroup& group, const CompoundShape& previous) const;
-        void BuildCompoundGeometry(PhysicsService& physics, const CompoundGroup& group, BodyHandle handle,
+        void BuildCompoundGeometry(internal::PhysicsSimulation& physics, const CompoundGroup& group, BodyHandle handle,
             const BodyTransform& pose, CompoundGeometry& geometry) const;
 
         std::shared_ptr<ecs::Filter> _boxes;

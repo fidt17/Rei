@@ -7,7 +7,7 @@
 
 namespace rei::physics
 {
-    class PhysicsService;
+    namespace internal { class PhysicsSimulation; }
 
     class PhysicsStepSystem final : public ecs::System
     {
@@ -15,7 +15,7 @@ namespace rei::physics
         explicit PhysicsStepSystem(const std::shared_ptr<ecs::World>& world);
 
         void OnUpdate() override;
-        f32 Advance(PhysicsService& physics, f64 frameSeconds);
+        f32 Advance(internal::PhysicsSimulation& physics, f64 frameSeconds);
 
     private:
         void RunFixedUpdates(std::span<const ecs::Entity> activeEntities, f32 stepSeconds);

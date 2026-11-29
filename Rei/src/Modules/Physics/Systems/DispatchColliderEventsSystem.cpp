@@ -5,7 +5,7 @@
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/EntityManagement/EntityManager.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/Collider.h"
 
 namespace rei::physics
@@ -13,7 +13,7 @@ namespace rei::physics
     void DispatchColliderEventsSystem::OnUpdate()
     {
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_DISPATCH_EVENTS.Id);
-        auto& physics = GetPhysics();
+        auto& physics = internal::GetPhysicsSimulation();
         auto& context = physics.GetSyncContext();
         auto& entities = GetEntityManager();
         const auto deliver = [&](const PhysicsSyncContext::ColliderOwner receiver, const ecs::Entity other, const ColliderEvent& event)

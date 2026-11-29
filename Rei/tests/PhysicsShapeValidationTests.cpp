@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsTestBox.h"
 #include "catch_amalgamated.hpp"
 #include "rei_behaviours/physics/SphereCollider.h"
@@ -8,6 +8,7 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Sphere radius and local center affect raycasts and resize in place", "[native][physics-service][physics-sphere]")
 {
@@ -18,7 +19,7 @@ TEST_CASE("Sphere radius and local center affect raycasts and resize in place", 
     CHECK(scaled.Radius == 1.0f);
     CHECK(scaled.Center.x == 1.0f);
 
-    PhysicsService physics;
+    PhysicsSimulation physics;
     CHECK(physics.AddBody({}, SphereShape{0.0f, {}}, BodyMotion::Static) == BodyHandle{});
     const auto sphere = physics.AddBody({}, scaled, BodyMotion::Static);
     REQUIRE(sphere != BodyHandle{});
@@ -37,7 +38,7 @@ TEST_CASE("Sphere radius and local center affect raycasts and resize in place", 
 
 TEST_CASE("Physics service validates box geometry and reuses capacity without reusing handles", "[native][physics-service]")
 {
-    PhysicsService physics(PhysicsSettings{.MaxBodies = 1, .ObjectLayerCount = 1});
+    PhysicsSimulation physics(PhysicsSettings{.MaxBodies = 1, .ObjectLayerCount = 1});
     CHECK(physics.AddStaticBox({}) == BodyHandle{});
 
     auto invalid = BOX;
@@ -78,7 +79,7 @@ TEST_CASE("Physics service validates box geometry and reuses capacity without re
 
 TEST_CASE("Capsule shape supports a spherical limit and rejects invalid dimensions", "[native][physics-service][physics-capsule]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const BodyTransform pose{.Position = {3, 0, 0}};
     CHECK(physics.AddBody(pose, CapsuleShape{0.0f, 1.0f, {}}, BodyMotion::Static) == BodyHandle{});
     CHECK(physics.AddBody(pose, CapsuleShape{0.5f, -1.0f, {}}, BodyMotion::Static) == BodyHandle{});

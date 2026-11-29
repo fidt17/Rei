@@ -1,17 +1,19 @@
 #include "pch.h"
 
 #include "catch_amalgamated.hpp"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 #include <algorithm>
 #include <limits>
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
+using rei::physics::internal::SimulationOverlapHit;
 
 TEST_CASE("BoxCast fits an opening straight but clips a jamb when turned", "[native][physics-service][physics-boxcast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Door Frame"}],"disabled":[]})"));
     const auto left = physics.AddBox({.Position = {-1.05f, 0, 0}}, {0.25f, 1.3f, 0.2f}, BodyMotion::Static, 8);
     const auto right = physics.AddBox({.Position = {1.05f, 0, 0}}, {0.25f, 1.3f, 0.2f}, BodyMotion::Static, 8);
@@ -42,7 +44,7 @@ TEST_CASE("BoxCast fits an opening straight but clips a jamb when turned", "[nat
 
 TEST_CASE("BoxCast filters Ignore Raycast and detects initial overlaps", "[native][physics-service][physics-boxcast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr auto ignoredLayer = CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER;
     const auto nearby = physics.AddBox({}, {1, 1, 0.5f}, BodyMotion::Static, ignoredLayer);
     const auto distant = physics.AddBox({.Position = {0, 0, 3}}, {1, 1, 0.5f}, BodyMotion::Static);
@@ -80,7 +82,7 @@ TEST_CASE("BoxCast filters Ignore Raycast and detects initial overlaps", "[nativ
 
 TEST_CASE("OverlapBox uses box orientation and returns unique colliders on matching layers", "[native][physics-service][physics-boxoverlap]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Door Frame"}],"disabled":[[0,8]]})"));
     const auto jamb = physics.AddBox({.Position = {1.05f, 0, 0}}, {0.25f, 1.3f, 1.0f}, BodyMotion::Static, 8);
     const auto sensor = physics.AddBody({.Position = {-1.05f, 0, 0}}, BoxShape{{0.25f, 1.3f, 1.0f}, {}},
@@ -98,8 +100,8 @@ TEST_CASE("OverlapBox uses box orientation and returns unique colliders on match
 
     const auto hits = physics.OverlapBox(center, halfExtents, turned);
     REQUIRE(hits.size() == 2);
-    CHECK(std::ranges::any_of(hits, [&](const OverlapHit& hit) { return hit.Body == sensor; }));
-    CHECK(std::ranges::any_of(hits, [&](const OverlapHit& hit) { return hit.Body == jamb && hit.Entity == owner; }));
+    CHECK(std::ranges::any_of(hits, [&](const SimulationOverlapHit& hit) { return hit.Body == sensor; }));
+    CHECK(std::ranges::any_of(hits, [&](const SimulationOverlapHit& hit) { return hit.Body == jamb && hit.Entity == owner; }));
     const auto frameOnly = physics.OverlapBox(center, halfExtents, turned, {"Door Frame", "Door Frame", "Unknown"});
     REQUIRE(frameOnly.size() == 1);
     CHECK(frameOnly.front().Body == jamb);
@@ -111,7 +113,7 @@ TEST_CASE("OverlapBox uses box orientation and returns unique colliders on match
 
 TEST_CASE("OverlapBox rejects invalid centers dimensions and orientations", "[native][physics-service][physics-boxoverlap]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const auto body = physics.AddBox({}, {1, 1, 1}, BodyMotion::Static);
     REQUIRE(body != BodyHandle{});
     constexpr glm::quat straight{1, 0, 0, 0};

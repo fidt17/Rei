@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "Modules/Physics/Bodies/StaticBoxSettings.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsSceneTestSupport.h"
 #include "Engine/Services.h"
 #include "rei_behaviours/physics/BoxCollider.h"
@@ -12,13 +12,15 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Dynamic box falls onto a static floor with its local center offset", "[native][physics-service][box-center]")
 {
     constexpr f32 STEP_SECONDS = 1.0f / 60.0f;
     const auto boxLayer = GENERATE(u8{0}, u8{1});
     const f32 centerY = GENERATE(0.0f, 0.75f);
-    PhysicsService physics({.MaxBodies = 16, .ObjectLayerCount = 2});
+    PhysicsSimulation physics({.MaxBodies = 16, .ObjectLayerCount = 2});
     const auto floor = physics.AddStaticBox({.Transform = {.Position = {0.0f, -0.5f, 0.0f}}, .HalfExtents = {5.0f, 0.5f, 5.0f}});
     REQUIRE(floor != BodyHandle{});
 
@@ -99,7 +101,7 @@ TEST_CASE("PhysicsBody mass controls collisions and survives a collider resize",
 
         const auto targetAt = [](const f32 x)
         {
-            const auto hit = GetPhysics().Raycast({{x, 4, 0}, {0, -1, 0}}, 6.0f);
+            const auto hit = GetPhysicsSimulation().Raycast({{x, 4, 0}, {0, -1, 0}}, 6.0f);
             REQUIRE(hit.has_value());
             return hit->Body;
         };
@@ -109,7 +111,7 @@ TEST_CASE("PhysicsBody mass controls collisions and survives a collider resize",
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             CHECK_FALSE(physics.SetBodyMass(targetAt(X[0]), HEAVY_MASS));
             for (size_t i = 0; i < X.size(); ++i)
             {
@@ -158,7 +160,7 @@ TEST_CASE("PhysicsBody mass controls collisions and survives a collider resize",
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             CHECK(targetAt(X.back() + 0.75f) == targets.back());
             for (size_t i = 0; i < X.size(); ++i)
             {

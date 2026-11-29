@@ -1,10 +1,10 @@
 #include "pch.h"
-#include "PhysicsService.h"
+#include "PhysicsSimulation.h"
 #include "PhysicsValidation.h"
 
 #include "Backend/IPhysicsBackend.h"
 
-namespace rei::physics
+namespace rei::physics::internal
 {
     namespace
     {
@@ -19,54 +19,54 @@ namespace rei::physics
         }
     }
 
-    std::optional<BodyVelocity> PhysicsService::GetBodyVelocity(const BodyHandle body) const
+    std::optional<BodyVelocity> PhysicsSimulation::GetBodyVelocity(const BodyHandle body) const
     {
         return _backend->GetBodyVelocity(body);
     }
 
-    bool PhysicsService::SetBodyVelocity(const BodyHandle body, const BodyVelocity& velocity)
+    bool PhysicsSimulation::SetBodyVelocity(const BodyHandle body, const BodyVelocity& velocity)
     {
         if (!IsFinite(velocity.Linear) || !IsFinite(velocity.Angular)) return false;
         return _backend->SetBodyVelocity(body, velocity) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse)
+    bool PhysicsSimulation::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse)
     {
         if (!IsNonZeroAndFinite(impulse)) return false;
         return _backend->ApplyImpulse(body, impulse, std::nullopt) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse, const math::Vector3& worldPoint)
+    bool PhysicsSimulation::ApplyImpulse(const BodyHandle body, const math::Vector3& impulse, const math::Vector3& worldPoint)
     {
         if (!IsNonZeroAndFinite(impulse) || !IsFinite(worldPoint)) return false;
         return _backend->ApplyImpulse(body, impulse, worldPoint) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ApplyAngularImpulse(const BodyHandle body, const math::Vector3& impulse)
+    bool PhysicsSimulation::ApplyAngularImpulse(const BodyHandle body, const math::Vector3& impulse)
     {
         if (!IsNonZeroAndFinite(impulse)) return false;
         return _backend->ApplyAngularImpulse(body, impulse) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds)
+    bool PhysicsSimulation::ApplyForce(const BodyHandle body, const math::Vector3& force, const f32 durationSeconds)
     {
         if (!IsValidTimedVector(force, durationSeconds)) return false;
         return _backend->ApplyForce(body, force, durationSeconds, std::nullopt) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ApplyForce(const BodyHandle body, const math::Vector3& force, const math::Vector3& worldPoint, const f32 durationSeconds)
+    bool PhysicsSimulation::ApplyForce(const BodyHandle body, const math::Vector3& force, const math::Vector3& worldPoint, const f32 durationSeconds)
     {
         if (!IsValidTimedVector(force, durationSeconds) || !IsFinite(worldPoint)) return false;
         return _backend->ApplyForce(body, force, durationSeconds, worldPoint) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ApplyTorque(const BodyHandle body, const math::Vector3& torque, const f32 durationSeconds)
+    bool PhysicsSimulation::ApplyTorque(const BodyHandle body, const math::Vector3& torque, const f32 durationSeconds)
     {
         if (!IsValidTimedVector(torque, durationSeconds)) return false;
         return _backend->ApplyTorque(body, torque, durationSeconds) == internal::BodyOperationStatus::Success;
     }
 
-    bool PhysicsService::ResetBodyMotion(const BodyHandle body)
+    bool PhysicsSimulation::ResetBodyMotion(const BodyHandle body)
     {
         return _backend->ResetBodyMotion(body) == internal::BodyOperationStatus::Success;
     }

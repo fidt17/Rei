@@ -7,7 +7,7 @@
 #include "Common/Transform/TransformChangedTag.h"
 #include "Engine/Engine.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/Collider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -27,7 +27,7 @@ namespace rei::physics
         return material;
     }
 
-    void SyncCollidersSystem::SynchronizeStandalone(PhysicsService& physics, const ecs::Entity entity,
+    void SyncCollidersSystem::SynchronizeStandalone(internal::PhysicsSimulation& physics, const ecs::Entity entity,
         const Collider& collider, Body& body, bool changed)
     {
         if (!collider.IsEnabled())
@@ -131,7 +131,7 @@ namespace rei::physics
         return {root, entry->second.Handle};
     }
 
-    bool SyncCollidersSystem::SynchronizeAttachment(PhysicsService& physics, Body& body,
+    bool SyncCollidersSystem::SynchronizeAttachment(internal::PhysicsSimulation& physics, Body& body,
         const TriggerAttachment& attachment, const BodyTransform& pose) const
     {
         if (attachment.Parent == BodyHandle{})
@@ -152,7 +152,7 @@ namespace rei::physics
         return true;
     }
 
-    bool SyncCollidersSystem::ApplyBodyPose(PhysicsService& physics, const Body& body, const BodyTransform& pose)
+    bool SyncCollidersSystem::ApplyBodyPose(internal::PhysicsSimulation& physics, const Body& body, const BodyTransform& pose)
     {
         if (body.Motion == BodyMotion::Kinematic && GetEngine().IsPlaymode()) return physics.SetKinematicTarget(body.Handle, pose);
         return physics.SetBodyTransform(body.Handle, pose);
@@ -173,7 +173,7 @@ namespace rei::physics
         return true;
     }
 
-    void SyncCollidersSystem::RemoveBody(PhysicsService& physics, Body& body)
+    void SyncCollidersSystem::RemoveBody(internal::PhysicsSimulation& physics, Body& body)
     {
         if (body.Handle == BodyHandle{}) return;
         physics.RemoveBody(body.Handle);
@@ -182,7 +182,7 @@ namespace rei::physics
         body.MotionProperties = {};
     }
 
-    void SyncCollidersSystem::SynchronizeMotionProperties(PhysicsService& physics, Body& body, const BodyMotionProperties& properties)
+    void SyncCollidersSystem::SynchronizeMotionProperties(internal::PhysicsSimulation& physics, Body& body, const BodyMotionProperties& properties)
     {
         if (body.Motion != BodyMotion::Dynamic || body.Handle == BodyHandle{} || body.MotionProperties == properties) return;
         if (physics.SetBodyMotionProperties(body.Handle, properties)) body.MotionProperties = properties;

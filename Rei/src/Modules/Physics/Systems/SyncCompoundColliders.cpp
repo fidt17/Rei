@@ -6,7 +6,7 @@
 #include "Common/Transform/TransformChangedTag.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/Components/ColliderChangedTag.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/Collider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -81,7 +81,7 @@ namespace rei::physics
         }
     }
 
-    void SyncCollidersSystem::SynchronizeCompound(PhysicsService& physics, const ecs::Entity entity, const CompoundGroup& group, Body& body)
+    void SyncCollidersSystem::SynchronizeCompound(internal::PhysicsSimulation& physics, const ecs::Entity entity, const CompoundGroup& group, Body& body)
     {
         const auto& settings = GET(entity, PhysicsBody);
         const auto motion = settings.GetMotion();
@@ -153,7 +153,7 @@ namespace rei::physics
         return false;
     }
 
-    void SyncCollidersSystem::BuildCompoundGeometry(PhysicsService& physics, const CompoundGroup& group,
+    void SyncCollidersSystem::BuildCompoundGeometry(internal::PhysicsSimulation& physics, const CompoundGroup& group,
         const BodyHandle handle, const BodyTransform& pose, CompoundGeometry& geometry) const
     {
         auto& context = physics.GetSyncContext();

@@ -3,7 +3,7 @@
 
 #include "glm/gtc/matrix_transform.hpp"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
@@ -11,7 +11,7 @@ namespace rei::render
 {
     std::optional<glm::mat4> GetRenderOffset(const Transform& transform)
     {
-        const auto* physics = Services::GetInstance()->TryGetPhysics();
+        const auto* physics = physics::internal::TryGetPhysicsSimulation();
         if (!physics || !physics->HasRenderPoses()) return std::nullopt;
 
         ECS_WORLD(GetInternalWorld());

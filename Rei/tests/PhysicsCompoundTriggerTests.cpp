@@ -3,17 +3,19 @@
 
 #include <chrono>
 
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Attached trigger follows a moving compound without exerting contact forces", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     constexpr glm::quat rotation{1, 0, 0, 0};
     const BoxShape box{{0.4f, 0.4f, 0.4f}, {}};
     const auto carrier = physics.AddBody({}, CompoundShape{{{box, {-1, 0, 0}, rotation, 1}}}, BodyMotion::Dynamic);
@@ -68,7 +70,7 @@ TEST_CASE("Attached trigger follows a moving compound without exerting contact f
 
 TEST_CASE("Attached triggers ignore their carrier and sibling sensors", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics({.Gravity = {}});
+    PhysicsSimulation physics({.Gravity = {}});
     const BoxShape box{{0.5f, 0.5f, 0.5f}, {}};
     const auto carrier = physics.AddBody({}, box, BodyMotion::Dynamic);
     const auto first = physics.AddBody({}, box, BodyMotion::Static, {}, 0, {}, true);
@@ -123,7 +125,7 @@ TEST_CASE("A root box can give way to its first child trigger in one frame", "[n
                 }))
             }));
         });
-        engine.BeforeStartAction = [] { REQUIRE(GetPhysics().Configure({.Gravity = {}}, "")); };
+        engine.BeforeStartAction = [] { REQUIRE(GetPhysicsSimulation().Configure({.Gravity = {}}, "")); };
         engine.App->StartAction = [&]
         {
             ECS_WORLD(GetInternalWorld());
@@ -136,7 +138,7 @@ TEST_CASE("A root box can give way to its first child trigger in one frame", "[n
         engine.OnEngineThread([&]
         {
             ECS_WORLD(GetInternalWorld());
-            const auto hit = GetPhysics().Raycast({{0, -2, 0}, {0, 1, 0}}, 4);
+            const auto hit = GetPhysicsSimulation().Raycast({{0, -2, 0}, {0, 1, 0}}, 4);
             REQUIRE(hit);
             REQUIRE(hit->Entity == entity(ROOT));
             carrier = hit->Body;
@@ -164,7 +166,7 @@ TEST_CASE("A root box can give way to its first child trigger in one frame", "[n
         engine.OnEngineThread([&]
         {
             ECS_WORLD(GetInternalWorld());
-            REQUIRE(GetPhysics().GetDynamicBodyHandle(entity(ROOT)) == carrier);
+            REQUIRE(GetPhysicsSimulation().GetDynamicBodyHandle(entity(ROOT)) == carrier);
             auto& body = GET(entity(ROOT), PhysicsBody);
             const auto velocity = body.GetVelocity();
             REQUIRE(velocity);
@@ -174,7 +176,7 @@ TEST_CASE("A root box can give way to its first child trigger in one frame", "[n
         waitForEvents(2);
         engine.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             const std::vector expected{std::pair{entity(GATE), true}, std::pair{entity(GATE), false}};
             CHECK(events == expected);
             const auto pose = physics.GetBodyTransform(carrier);

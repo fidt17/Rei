@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "support/NativeEngineFixture.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -8,10 +8,11 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Compound contact pairs survive reordering and end separately on child removal", "[native][physics-service][physics-compound]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr glm::quat rotation{1, 0, 0, 0};
     const CompoundChild left{BoxShape{{0.5f, 0.5f, 1}, {}}, {-0.75f, -0.5f, 0}, rotation, 11};
     const CompoundChild right{BoxShape{{0.5f, 0.5f, 1}, {}}, {0.75f, -0.5f, 0}, rotation, 22};

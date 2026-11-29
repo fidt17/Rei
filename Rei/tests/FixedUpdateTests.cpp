@@ -3,12 +3,13 @@
 
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
 
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Update and FixedUpdate skip default callbacks and respect live handlers", "[native][physics-step][isolated]")
 {
@@ -23,7 +24,7 @@ TEST_CASE("Update and FixedUpdate skip default callbacks and respect live handle
         fixture.StartStage();
         fixture.DeleteStartEvents();
 
-        PhysicsService physics;
+        PhysicsSimulation physics;
         PhysicsStepSystem system(fixture.World);
         profiling::ProfilingService profiler;
         REQUIRE(profiler.Register(profiling::markers::ALL));
@@ -89,7 +90,7 @@ TEST_CASE("FixedUpdate applies the same force at different frame rates", "[nativ
 
         const auto simulate = [&](const i32 frameRate)
         {
-            PhysicsService physics({.Gravity = {}});
+            PhysicsSimulation physics({.Gravity = {}});
             PhysicsStepSystem system(fixture.World);
             const auto body = physics.AddBody({}, BoxShape{{0.5f, 0.5f, 0.5f}}, BodyMotion::Dynamic, {}, 0, 1.0f);
             REQUIRE(body != BodyHandle{});

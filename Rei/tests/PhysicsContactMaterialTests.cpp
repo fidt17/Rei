@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "support/PhysicsSceneTestSupport.h"
 #include "Engine/Services.h"
 #include "rei_behaviours/physics/BoxCollider.h"
@@ -7,12 +7,14 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Contact friction changes sliding on a slope", "[native][physics-service][physics-material]")
 {
     const auto slideDistance = [](const f32 boxFriction, const f32 rampFriction)
     {
-        PhysicsService physics;
+        PhysicsSimulation physics;
         const auto slope = glm::angleAxis(0.22f, glm::vec3(0, 0, 1));
         const auto ramp = physics.AddBox({.Rotation = slope}, {10, 0.5f, 3}, {}, BodyMotion::Static, PhysicsMaterialProperties{.Friction = rampFriction});
         REQUIRE(ramp != BodyHandle{});
@@ -69,13 +71,13 @@ TEST_CASE("Scene physics materials change bounce without replacing bodies", "[na
         const auto bodyAt = [](const f32 x)
         {
             CAPTURE(x);
-            const auto hit = GetPhysics().Raycast({{x, 6, 0}, {0, -1, 0}}, 7.0f);
+            const auto hit = GetPhysicsSimulation().Raycast({{x, 6, 0}, {0, -1, 0}}, 7.0f);
             REQUIRE(hit.has_value());
             return hit->Body;
         };
         const auto measureBounce = [](const BodyHandle body, const BodyHandle other = {})
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             f32 peak = 0;
             bool reachedFloor = false;
             for (i32 step = 0; step < 100; ++step)
@@ -114,16 +116,16 @@ TEST_CASE("Scene physics materials change bounce without replacing bodies", "[na
         fixture.OnEngineThread([&]
         {
             CHECK(bodyAt(-3) == control);
-            REQUIRE(GetPhysics().SetBodyTransform(control, {.Position = {-3, 3, 0}}));
+            REQUIRE(GetPhysicsSimulation().SetBodyTransform(control, {.Position = {-3, 3, 0}}));
             CHECK(measureBounce(control) > 1.6f);
             REQUIRE(GetAssetManager().TrySetLoadedAssetData(bounceId, SerializedField("_bounciness", 0.0f)));
         });
         fixture.WaitForNextFrames(2);
         fixture.OnEngineThread([&]
         {
-            for (i32 step = 0; step < 120; ++step) REQUIRE(GetPhysics().Step(1.0f / 60.0f));
+            for (i32 step = 0; step < 120; ++step) REQUIRE(GetPhysicsSimulation().Step(1.0f / 60.0f));
             CHECK(bodyAt(-3) == control);
-            REQUIRE(GetPhysics().SetBodyTransform(control, {.Position = {-3, 3, 0}}));
+            REQUIRE(GetPhysicsSimulation().SetBodyTransform(control, {.Position = {-3, 3, 0}}));
             CHECK(measureBounce(control) < 0.67f);
         });
         fixture.Stop();

@@ -1,13 +1,18 @@
 #include "pch.h"
 #include "Services.h"
 
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 namespace rei
 {
     Services* Services::_instance = nullptr;
 
-    physics::PhysicsService& Services::GetPhysics() const
+    const physics::PhysicsService& Services::GetPhysics() const
+    {
+        return GetPhysicsSimulation().GetPublicService();
+    }
+
+    physics::internal::PhysicsSimulation& Services::GetPhysicsSimulation() const
     {
         REI_THROW_IF(_engine == nullptr || _physics == nullptr, "Physics service is unavailable")
         return *_physics;

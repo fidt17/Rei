@@ -12,6 +12,12 @@ namespace rei::window
 namespace rei
 {
     namespace physics { class PhysicsService; }
+    namespace physics::internal
+    {
+        class PhysicsSimulation;
+        PhysicsSimulation& GetPhysicsSimulation();
+        const PhysicsSimulation* TryGetPhysicsSimulation();
+    }
     namespace profiling { class ProfilingService; }
 
     namespace common::diagnostics
@@ -55,9 +61,7 @@ namespace rei
         void SetTime(const std::shared_ptr<time::TimeService>& value) { _time = value; }
         REI_API const time::TimeService& GetTime() const { return *_time; }
 
-        void SetPhysics(const std::shared_ptr<physics::PhysicsService>& value) { _physics = value; }
-        REI_API physics::PhysicsService& GetPhysics() const;
-        const physics::PhysicsService* TryGetPhysics() const { return _engine ? _physics.get() : nullptr; }
+        REI_API const physics::PhysicsService& GetPhysics() const;
 
         void SetInternalWorld(const std::shared_ptr<ecs::World>& world) { _internalWorld = world; }
         REI_API std::shared_ptr<ecs::World> GetInternalWorld() const { return _internalWorld; }
@@ -95,6 +99,14 @@ namespace rei
         Services() = default;
         static Services* _instance;
 
+        friend class internal::engine::Engine;
+        friend physics::internal::PhysicsSimulation& physics::internal::GetPhysicsSimulation();
+        friend const physics::internal::PhysicsSimulation* physics::internal::TryGetPhysicsSimulation();
+
+        void SetPhysicsSimulation(const std::shared_ptr<physics::internal::PhysicsSimulation>& value) { _physics = value; }
+        physics::internal::PhysicsSimulation& GetPhysicsSimulation() const;
+        const physics::internal::PhysicsSimulation* TryGetPhysicsSimulation() const { return _engine ? _physics.get() : nullptr; }
+
         internal::engine::Engine* _engine = nullptr;
         std::shared_ptr<time::TimeService> _time;
         std::shared_ptr<ecs::World> _internalWorld;
@@ -107,11 +119,11 @@ namespace rei
         std::shared_ptr<common::diagnostics::DiagnosticsService> _diagnostics;
         std::shared_ptr<profiling::ProfilingService> _profiler;
         std::shared_ptr<render::Gizmos> _gizmos;
-        std::shared_ptr<physics::PhysicsService> _physics;
+        std::shared_ptr<physics::internal::PhysicsSimulation> _physics;
     };
 
     inline const time::TimeService& GetTime() { return Services::GetInstance()->GetTime(); }
-    inline physics::PhysicsService& GetPhysics() { return Services::GetInstance()->GetPhysics(); }
+    inline const physics::PhysicsService& GetPhysics() { return Services::GetInstance()->GetPhysics(); }
     inline internal::engine::Engine& GetEngine() { return Services::GetInstance()->GetEngine(); }
     inline std::shared_ptr<ecs::World> GetInternalWorld() { return Services::GetInstance()->GetInternalWorld(); }
     inline EntityManager& GetEntityManager() { return Services::GetInstance()->GetEntityManager(); }

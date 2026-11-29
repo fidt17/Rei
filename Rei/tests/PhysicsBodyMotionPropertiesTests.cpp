@@ -4,18 +4,20 @@
 
 #include <limits>
 
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("Gravity factor wakes a resting body and reverses gravity", "[native][physics-service][physics-motion-properties]")
 {
     constexpr auto step = 1.0f / 60.0f;
-    PhysicsService physics({.Gravity = {0, -10, 0}});
+    PhysicsSimulation physics({.Gravity = {0, -10, 0}});
     const auto body = physics.AddBox({}, {0.5f, 0.5f, 0.5f}, BodyMotion::Dynamic);
     REQUIRE(body != BodyHandle{});
     const auto stationary = physics.AddBox({.Position = {5, 0, 0}}, {0.5f, 0.5f, 0.5f}, BodyMotion::Static);
@@ -75,7 +77,7 @@ TEST_CASE("PhysicsBody motion settings update an existing compound body during P
         BodyHandle control, compound;
         fixture.OnEngineThread([&]
         {
-            auto& physics = GetPhysics();
+            auto& physics = GetPhysicsSimulation();
             auto& entities = GetEntityManager();
             const auto root = entities.GetBySceneId(COMPOUND);
             control = physics.GetSyncContext().GetDynamicHandle(entities.GetBySceneId(CONTROL));
@@ -100,7 +102,7 @@ TEST_CASE("PhysicsBody motion settings update an existing compound body during P
             fixture.WaitForNextFrames(3);
             fixture.OnEngineThread([&]
             {
-                auto& physics = GetPhysics();
+                auto& physics = GetPhysicsSimulation();
                 const auto root = GetEntityManager().GetBySceneId(COMPOUND);
                 REQUIRE(physics.GetSyncContext().GetDynamicHandle(root) == compound);
                 const auto first = physics.GetBodyVelocity(control);
@@ -131,10 +133,10 @@ TEST_CASE("PhysicsBody motion settings update an existing compound body during P
         {
             ECS_WORLD(GetInternalWorld());
             const auto root = GetEntityManager().GetBySceneId(COMPOUND);
-            CHECK(GetPhysics().GetDynamicBodyHandle(root) == BodyHandle{});
-            CHECK_FALSE(GetPhysics().GetBodyTransform(compound));
+            CHECK(GetPhysicsSimulation().GetDynamicBodyHandle(root) == BodyHandle{});
+            CHECK_FALSE(GetPhysicsSimulation().GetBodyTransform(compound));
             const auto center = GET(root, Transform).GetWorldPosition();
-            const auto hit = GetPhysics().Raycast({center + math::Vector3{0, 0, -3}, {0, 0, 1}}, 6);
+            const auto hit = GetPhysicsSimulation().Raycast({center + math::Vector3{0, 0, -3}, {0, 0, 1}}, 6);
             REQUIRE(hit);
             CHECK(hit->Entity == GetEntityManager().GetBySceneId(CHILD));
         });
@@ -144,7 +146,7 @@ TEST_CASE("PhysicsBody motion settings update an existing compound body during P
 
 TEST_CASE("Axis locks filter existing velocity and survive mass and shape edits", "[native][physics-service][physics-motion-properties]")
 {
-    PhysicsService physics({.Gravity = {0, -10, 0}});
+    PhysicsSimulation physics({.Gravity = {0, -10, 0}});
     const auto body = physics.AddBox({}, {0.5f, 0.5f, 0.5f}, BodyMotion::Dynamic);
     REQUIRE(body != BodyHandle{});
     REQUIRE(physics.SetBodyVelocity(body, {{3, 2, 4}, {1, 2, 3}}));

@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "support/NativeEngineFixture.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
 
@@ -9,11 +9,13 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::PhysicsSimulation;
 
 TEST_CASE("A kinematic target advances across fixed steps and stops once reached", "[native][physics-kinematic]")
 {
     constexpr f32 STEP = 0.1f;
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const BodyTransform start{};
     const auto platform = physics.AddBox(start, {0.2f, 0.2f, 0.2f}, BodyMotion::Kinematic);
     const auto sensor = physics.AddBody({.Position = {2, 0, 0}}, BoxShape{{0.2f, 0.2f, 0.2f}, {}},
@@ -61,7 +63,7 @@ TEST_CASE("A kinematic target advances across fixed steps and stops once reached
 
 TEST_CASE("Friction carries a dynamic body on a kinematic platform", "[native][physics-kinematic]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const PhysicsMaterialProperties grip{.Friction = 1.0f};
     const auto platform = physics.AddBody({}, BoxShape{{2, 0.25f, 1.5f}, {}}, BodyMotion::Kinematic, grip);
     const auto cargo = physics.AddBody({.Position = {0, 0.80f, 0}}, BoxShape{{0.5f, 0.5f, 0.5f}, {}}, BodyMotion::Dynamic, grip);
@@ -123,8 +125,8 @@ TEST_CASE("A kinematic PhysicsBody follows its authored transform and restores i
             CHECK(GET(cargo, PhysicsBody).GetMotion() == BodyMotion::Dynamic);
             CHECK(GET(platform, PhysicsBody).GetMotion() == BodyMotion::Kinematic);
             CHECK_FALSE(GET(platform, PhysicsBody).ApplyImpulse({0, 100, 0}));
-            CHECK(GetPhysics().GetSyncContext().GetDynamicHandle(platform) == BodyHandle{});
-            const auto floorHit = GetPhysics().Raycast({{0, -2.0f, 0}, {0, 1, 0}}, 3);
+            CHECK(GetPhysicsSimulation().GetSyncContext().GetDynamicHandle(platform) == BodyHandle{});
+            const auto floorHit = GetPhysicsSimulation().Raycast({{0, -2.0f, 0}, {0, 1, 0}}, 3);
             REQUIRE(floorHit);
             REQUIRE(floorHit->Entity == platform);
             deckHandle = floorHit->Body;
@@ -135,7 +137,7 @@ TEST_CASE("A kinematic PhysicsBody follows its authored transform and restores i
         do
         {
             engine.WaitForNextFrames(2);
-            engine.OnEngineThread([&] { nativeDeck = GetPhysics().GetBodyTransform(deckHandle); });
+            engine.OnEngineThread([&] { nativeDeck = GetPhysicsSimulation().GetBodyTransform(deckHandle); });
         } while (nativeDeck && std::abs(nativeDeck->Position.x - 1.35f) > 0.01f && std::chrono::steady_clock::now() < deadline);
         REQUIRE(nativeDeck);
         CHECK(nativeDeck->Position.x == Catch::Approx(1.35f).margin(0.01f));
@@ -145,7 +147,7 @@ TEST_CASE("A kinematic PhysicsBody follows its authored transform and restores i
             const auto platform = manager.GetBySceneId(PLATFORM);
             ECS_WORLD(GetInternalWorld());
             CHECK(GET(platform, Transform).GetWorldPosition().x == Catch::Approx(1.35f));
-            const auto hit = GetPhysics().Raycast({{1.35f, -2.0f, 0}, {0, 1, 0}}, 3);
+            const auto hit = GetPhysicsSimulation().Raycast({{1.35f, -2.0f, 0}, {0, 1, 0}}, 3);
             REQUIRE(hit);
             CHECK(hit->Entity == platform);
 
@@ -161,7 +163,7 @@ TEST_CASE("A kinematic PhysicsBody follows its authored transform and restores i
             const auto saved = manager.GetBehaviourRegistry().GetBehaviourData(platform, BODY);
             CHECK(saved.at("_kinematic") == false);
             CHECK(saved.at("_motion") == static_cast<i32>(BodyMotion::Static));
-            CHECK(GetPhysics().GetSyncContext().GetDynamicHandle(platform) == BodyHandle{});
+            CHECK(GetPhysicsSimulation().GetSyncContext().GetDynamicHandle(platform) == BodyHandle{});
         });
         engine.Stop();
     }, 35000, 1536);

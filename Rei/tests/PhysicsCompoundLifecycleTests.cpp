@@ -4,7 +4,7 @@
 #include <glm/gtc/constants.hpp>
 
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
 #include "rei_behaviours/transformation/Transform.h"
@@ -12,6 +12,8 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+using rei::physics::internal::GetPhysicsSimulation;
+using rei::physics::internal::SimulationCastHit;
 
 TEST_CASE("Compound collider lifecycle keeps live query identities and follows kinematic transforms", "[native][physics-compound][engine-integration][isolated]")
 {
@@ -23,7 +25,7 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         NativeEngineFixture engine(rei::internal::engine::PlayMode, "compound-lifecycle", PrepareScene);
         engine.BeforeStartAction = []
         {
-            REQUIRE(GetPhysics().Configure({.Gravity = {}}, R"({"layers":[],"disabled":[]})"));
+            REQUIRE(GetPhysicsSimulation().Configure({.Gravity = {}}, R"({"layers":[],"disabled":[]})"));
         };
         std::vector<std::string> startupLogs;
         engine.App->StartAction = [&] { startupLogs = common::logging::GetRecentLogEntriesSnapshot(); };
@@ -59,12 +61,12 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         };
 
         const auto entity = [](const i32 id) { return GetEntityManager().GetBySceneId(id); };
-        const auto find = [](const ecs::Entity target) -> std::optional<RaycastHit>
+        const auto find = [](const ecs::Entity target) -> std::optional<SimulationCastHit>
         {
             ECS_WORLD(GetInternalWorld());
             if (!IS_ALIVE(target)) return {};
             const auto position = GET(target, Transform).GetWorldPosition();
-            const auto hits = GetPhysics().RaycastAll({position + math::Vector3{0, 0, -3}, {0, 0, 1}}, 6);
+            const auto hits = GetPhysicsSimulation().RaycastAll({position + math::Vector3{0, 0, -3}, {0, 0, 1}}, 6);
             for (const auto& hit : hits)
                 if (hit.Entity == target) return hit;
             return {};
@@ -103,7 +105,7 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         {
             ECS_WORLD(GetInternalWorld());
             CHECK(find(added)->Body == first);
-            const auto velocity = GetPhysics().GetBodyVelocity(first);
+            const auto velocity = GetPhysicsSimulation().GetBodyVelocity(first);
             REQUIRE(velocity);
             CHECK(velocity->Linear.z == Catch::Approx(1.0f).margin(0.08f));
             GET(added, Transform).SetParent(entity(SECOND));
@@ -139,7 +141,7 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         });
         waitUntil("remove last kinematic solid", [&]
         {
-            return GetPhysics().GetBodyTransform(second).has_value() && !find(entity(KINEMATIC_SOLID)) && find(entity(SENSOR)).has_value() &&
+            return GetPhysicsSimulation().GetBodyTransform(second).has_value() && !find(entity(KINEMATIC_SOLID)) && find(entity(SENSOR)).has_value() &&
                 exited == std::vector{entity(SENSOR)};
         });
         engine.OnEngineThread([&]
@@ -149,7 +151,7 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         });
         waitUntil("move kinematic body with only a sensor", [&]
         {
-            const auto pose = GetPhysics().GetBodyTransform(second);
+            const auto pose = GetPhysicsSimulation().GetBodyTransform(second);
             const auto hit = find(entity(SENSOR));
             return pose && pose->Position.x > 19.9f && hit && hit->Position.x > 19.9f &&
                 exited == std::vector{entity(SENSOR), entity(SENSOR)};
@@ -164,7 +166,7 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
         });
         waitUntil("attach sensor back to first body", [&]
         {
-            return !GetPhysics().GetBodyTransform(second) && entered.size() == 3 && entered.back() == entity(FIRST_TARGET);
+            return !GetPhysicsSimulation().GetBodyTransform(second) && entered.size() == 3 && entered.back() == entity(FIRST_TARGET);
         });
         engine.OnEngineThread([&] { GetEntityManager().DeleteBehaviour(entity(SENSOR), BOX); });
         waitUntil("delete active sensor", [&] { return !find(entity(SENSOR)) && exited.size() == 3 && exited.back() == entity(SENSOR); });
@@ -173,7 +175,7 @@ TEST_CASE("Compound collider lifecycle keeps live query identities and follows k
             CHECK(find(entity(SOLID))->Body == first);
             GetEntityManager().DeleteBehaviour(entity(SOLID), BOX);
         });
-        waitUntil("remove last dynamic solid", [&] { return !GetPhysics().GetBodyTransform(first); });
+        waitUntil("remove last dynamic solid", [&] { return !GetPhysicsSimulation().GetBodyTransform(first); });
         engine.Stop();
     }, 35000, 1536);
 }

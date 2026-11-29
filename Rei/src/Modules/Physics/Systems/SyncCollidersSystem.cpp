@@ -7,7 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 #include "rei_behaviours/physics/BoxCollider.h"
 #include "rei_behaviours/physics/CapsuleCollider.h"
 #include "rei_behaviours/physics/PhysicsBody.h"
@@ -37,7 +37,7 @@ namespace rei::physics
         if (_boxes->Entities().empty() && _spheres->Entities().empty() && _capsules->Entities().empty() && _bodies.empty()) return;
 
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_COLLIDERS.Id);
-        auto& physics = GetPhysics();
+        auto& physics = internal::GetPhysicsSimulation();
         const bool isPlay = GetEngine().IsPlaymode();
         CollectColliderGroups();
         const auto retired = RetireMissingBodies(physics);
@@ -89,7 +89,7 @@ namespace rei::physics
         FinalizeCompoundGroups();
     }
 
-    SyncCollidersSystem::RetiredBodies SyncCollidersSystem::RetireMissingBodies(PhysicsService& physics)
+    SyncCollidersSystem::RetiredBodies SyncCollidersSystem::RetireMissingBodies(internal::PhysicsSimulation& physics)
     {
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_RETIRE_BODIES.Id);
         RetiredBodies retired;
@@ -113,7 +113,7 @@ namespace rei::physics
     }
 
     template <typename Update>
-    bool SyncCollidersSystem::SynchronizeBody(PhysicsService& physics, const ecs::Entity entity, const bool removed,
+    bool SyncCollidersSystem::SynchronizeBody(internal::PhysicsSimulation& physics, const ecs::Entity entity, const bool removed,
         const bool isPlay, const Update& update)
     {
         const auto [entry, added] = _bodies.try_emplace(entity);
@@ -126,7 +126,7 @@ namespace rei::physics
         return previousHandle != handle || (handle != BodyHandle{} && previousDepth != body.Depth);
     }
 
-    void SyncCollidersSystem::SynchronizeInterpolation(PhysicsService& physics, const ecs::Entity entity,
+    void SyncCollidersSystem::SynchronizeInterpolation(internal::PhysicsSimulation& physics, const ecs::Entity entity,
         const Body& body, const bool isPlay) const
     {
         // Retiring a replaced body removes its interpolation entry.
@@ -135,7 +135,7 @@ namespace rei::physics
         physics.SetBodyInterpolation(entity, body.Handle, enabled);
     }
 
-    bool SyncCollidersSystem::SynchronizeBodies(PhysicsService& physics, const bool removed, const bool isPlay)
+    bool SyncCollidersSystem::SynchronizeBodies(internal::PhysicsSimulation& physics, const bool removed, const bool isPlay)
     {
         REI_PROFILE_SCOPE(profiling::markers::PHYSICS_SYNC_BODIES.Id);
         bool dynamicBodiesChanged = false;
@@ -156,7 +156,7 @@ namespace rei::physics
         return dynamicBodiesChanged;
     }
 
-    void SyncCollidersSystem::RefreshDynamicBodies(PhysicsService& physics)
+    void SyncCollidersSystem::RefreshDynamicBodies(internal::PhysicsSimulation& physics)
     {
         auto& context = physics.GetSyncContext();
         context.ClearDynamicBodies();

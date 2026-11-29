@@ -2,17 +2,19 @@
 
 #include "catch_amalgamated.hpp"
 #include "glm/gtc/constants.hpp"
-#include "Modules/Physics/PhysicsService.h"
+#include "Modules/Physics/PhysicsSimulation.h"
 
 #include <algorithm>
 #include <limits>
 
 using namespace rei;
 using namespace rei::physics;
+using rei::physics::internal::PhysicsSimulation;
+using rei::physics::internal::SimulationOverlapHit;
 
 TEST_CASE("CapsuleCast fits an opening upright and hits its edge when turned", "[native][physics-service][physics-capsulecast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Door Frame"}],"disabled":[]})"));
     const auto right = physics.AddBox({.Position = {0.95f, 0, 0}}, {0.3f, 1.5f, 0.2f}, BodyMotion::Static, 8);
     const auto left = physics.AddBox({.Position = {-1.05f, 0, 0}}, {0.3f, 1.5f, 0.2f}, BodyMotion::Static, 8);
@@ -42,7 +44,7 @@ TEST_CASE("CapsuleCast fits an opening upright and hits its edge when turned", "
 
 TEST_CASE("CapsuleCast honors Ignore Raycast and handles overlaps and invalid input", "[native][physics-service][physics-capsulecast]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     constexpr auto ignored = CollisionLayerConfiguration::IGNORE_RAYCAST_LAYER;
     const auto body = physics.AddBox({}, {1, 1, 1}, BodyMotion::Static, ignored);
     REQUIRE(body != BodyHandle{});
@@ -72,7 +74,7 @@ TEST_CASE("CapsuleCast honors Ignore Raycast and handles overlaps and invalid in
 
 TEST_CASE("OverlapCapsule finds intersecting colliders once and filters by layer name", "[native][physics-service][physics-capsuleoverlap]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     REQUIRE(physics.ConfigureCollisionLayers(R"({"layers":[{"id":8,"name":"Door Frame"}],"disabled":[[0,8]]})"));
     const auto right = physics.AddBox({.Position = {0.95f, 0, 0}}, {0.3f, 1.5f, 0.2f}, BodyMotion::Static, 8);
     const auto ignoredTrigger = physics.AddBody({.Position = {-0.95f, 0, 0}}, BoxShape{{0.3f, 1.5f, 0.2f}, {}},
@@ -87,8 +89,8 @@ TEST_CASE("OverlapCapsule finds intersecting colliders once and filters by layer
     CHECK(physics.OverlapCapsule({}, 0.4f, 1.6f, upright).empty());
     const auto all = physics.OverlapCapsule({}, 0.4f, 1.6f, sideways);
     REQUIRE(all.size() == 2);
-    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == ignoredTrigger; }));
-    CHECK(std::ranges::any_of(all, [&](const OverlapHit& hit) { return hit.Body == right && hit.Entity == frame; }));
+    CHECK(std::ranges::any_of(all, [&](const SimulationOverlapHit& hit) { return hit.Body == ignoredTrigger; }));
+    CHECK(std::ranges::any_of(all, [&](const SimulationOverlapHit& hit) { return hit.Body == right && hit.Entity == frame; }));
 
     const auto frameOnly = physics.OverlapCapsule({}, 0.4f, 1.6f, sideways, {"Door Frame", "Door Frame", "Unknown"});
     REQUIRE(frameOnly.size() == 1);
@@ -103,7 +105,7 @@ TEST_CASE("OverlapCapsule finds intersecting colliders once and filters by layer
 
 TEST_CASE("OverlapCapsule treats diameter height as a sphere and rejects invalid inputs", "[native][physics-service][physics-capsuleoverlap]")
 {
-    PhysicsService physics;
+    PhysicsSimulation physics;
     const auto body = physics.AddBox({.Position = {0, 0.55f, 0}}, {0.1f, 0.1f, 0.1f}, BodyMotion::Static);
     REQUIRE(body != BodyHandle{});
     constexpr glm::quat upright{1, 0, 0, 0};

@@ -112,7 +112,8 @@ TEST_CASE("Box collider face drag updates raycasts and records one undo action",
             CHECK(fixedHit->Distance == Catch::Approx(2).margin(0.03f));
             const auto movingHit = GetPhysics().Raycast({desiredFace + right * 2, -right}, 8);
             REQUIRE(movingHit.has_value());
-            CHECK(movingHit->Body == fixedHit->Body);
+            CHECK(fixedHit->Entity == entity);
+            CHECK(movingHit->Entity == entity);
             CHECK(movingHit->Distance == Catch::Approx(3.5f - localDelta * scale.x).margin(0.03f));
         };
 
