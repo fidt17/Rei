@@ -1,4 +1,5 @@
-﻿using System.Windows.Input;
+using System;
+using System.Windows.Input;
 using Avalonia.Threading;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Enums;
@@ -9,7 +10,6 @@ using ReiEditor.Models.ProjectManagement.Deletion;
 using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Utils;
 using ReiEditor.ViewModels.Common;
-using ReiEditor.ViewModels.Controls;
 
 namespace ReiEditor.ViewModels.Windows.ProjectManagement;
 
@@ -18,7 +18,18 @@ public class ProjectsListElementViewModel : BaseViewModel
 	public ICommand OpenProjectCommand { get; }
 	
 	public Project Project { get; }
-	public ContextMenuViewModel ContextMenu { get; } = new();
+	public ICommand RevealInFileExplorerCommand { get; }
+    public ICommand RemoveFromListCommand { get; }
+    public ICommand DeleteProjectCommand { get; }
+    public string LastModified
+    {
+        get
+        {
+            var date = Project.LastEditTime;
+            if (date == default) return "—";
+            return (date.Kind == DateTimeKind.Utc ? date.ToLocalTime() : date).ToString("d");
+        }
+    }
 
 	private readonly IFileExplorerProvider _fileExplorerProvider;
 	private readonly IProjectDeletionService _projectDeletionService;
@@ -39,13 +50,16 @@ public class ProjectsListElementViewModel : BaseViewModel
 		_bookmarkedProjectsService = bookmarkedProjectsService;
 		
 		Project = project;
-		ContextMenu.AddOption(new ContextMenuOption("Reveal in File Explorer", RevealInFileExplorer));
-		ContextMenu.AddOption(new ContextMenuOption("Delete Project", DeleteProject));
+		RevealInFileExplorerCommand = new RelayCommand(RevealInFileExplorer);
+		RemoveFromListCommand = new RelayCommand(RemoveFromList);
+		DeleteProjectCommand = new RelayCommand(DeleteProject);
 
 		OpenProjectCommand = new RelayCommand(() => activeProjectService.OpenProject(Project));
 	}
 
 	private void RevealInFileExplorer() => _fileExplorerProvider.OpenDirectory(Project.GetDirectoryPath());
+
+    private void RemoveFromList() => _bookmarkedProjectsService.RemoveProject(Project);
 
 	private void DeleteProject()
 	{
@@ -60,7 +74,7 @@ public class ProjectsListElementViewModel : BaseViewModel
 			if (result == ButtonResult.Yes)
 			{
 				_projectDeletionService.DeleteProject(Project);
-				_bookmarkedProjectsService.RemoveProject(Project);
+				RemoveFromList();
 			}
 		});
 	}

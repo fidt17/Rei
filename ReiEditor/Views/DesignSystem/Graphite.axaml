@@ -1,0 +1,184 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="GraphitePalette.axaml" />
+                <ResourceInclude Source="Metrics.axaml" />
+                <ResourceInclude Source="Motion.axaml" />
+                <ResourceInclude Source="Branding.axaml" />
+                <ResourceInclude Source="Icons.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <ControlTheme x:Key="Rei.Button" TargetType="Button">
+                <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+                <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+                <Setter Property="CornerRadius" Value="{DynamicResource Rei.ControlRadius}" />
+                <Setter Property="MinHeight" Value="{DynamicResource Rei.ControlHeight}" />
+                <Setter Property="Padding" Value="{DynamicResource Rei.ControlPadding}" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Background="{TemplateBinding Background}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          RecognizesAccessKey="True"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}"
+                                          CornerRadius="{TemplateBinding CornerRadius}"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^.invalid">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Rei.Danger}" />
+                </Style>
+                <Style Selector="^.quiet">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+                <Style Selector="^.primary">
+                    <Setter Property="Background" Value="{DynamicResource Rei.Accent}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Rei.OnAccent}" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+                <Style Selector="^.danger">
+                    <Setter Property="Background" Value="{DynamicResource Rei.Danger}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Rei.OnDanger}" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+                <Style Selector="^:pointerover:not(.primary):not(.danger)">
+                    <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+                </Style>
+                <Style Selector="^:pressed:not(.primary):not(.danger)">
+                    <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
+                </Style>
+                <Style Selector="^.primary:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource Rei.AccentHover}" />
+                </Style>
+                <Style Selector="^.primary:pressed">
+                    <Setter Property="Background" Value="{DynamicResource Rei.AccentPressed}" />
+                </Style>
+                <Style Selector="^.danger:pointerover">
+                    <Setter Property="Opacity" Value="0.88" />
+                </Style>
+                <Style Selector="^.danger:pressed">
+                    <Setter Property="Opacity" Value="0.76" />
+                </Style>
+                <Style Selector="^:focus-visible">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+                </Style>
+                <Style Selector="^.primary:focus-visible">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Rei.OnAccent}" />
+                </Style>
+                <Style Selector="^.danger:focus-visible">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Rei.OnDanger}" />
+                </Style>
+                <Style Selector="^.invalid:focus-visible">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Rei.Danger}" />
+                </Style>
+                <Style Selector="^:disabled">
+                    <Setter Property="Opacity" Value="0.45" />
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <Style Selector="Window.rei">
+        <Setter Property="Background" Value="{DynamicResource Rei.Canvas}" />
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+        <Setter Property="FontSize" Value="{DynamicResource Rei.BodySize}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Rei.Font.Body}" />
+        <Setter Property="UseLayoutRounding" Value="{DynamicResource Rei.LayoutRounding}" />
+    </Style>
+
+    <Style Selector="Button.rei">
+        <Setter Property="Theme" Value="{StaticResource Rei.Button}" />
+    </Style>
+
+    <Style Selector="TextBlock.rei-title">
+        <Setter Property="FontSize" Value="{DynamicResource Rei.TitleSize}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Rei.Font.Heading}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.rei-muted">
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Muted}" />
+    </Style>
+
+    <Style Selector="TextBlock.rei-error">
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Danger}" />
+    </Style>
+
+    <Style Selector="Button.rei.rei-soft">
+        <Setter Property="MinHeight" Value="{DynamicResource Rei.SoftHeight}" />
+        <Setter Property="Height" Value="{DynamicResource Rei.SoftHeight}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.SoftRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource Rei.SoftButtonPadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource Rei.BodySize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style Selector="Button.rei-caption">
+        <Setter Property="Width" Value="{DynamicResource Rei.CaptionButtonWidth}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="Button.rei-caption.close:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Rei.DangerCaptionHover}" />
+    </Style>
+
+    <Style Selector="Button.rei-caption.close:pressed">
+        <Setter Property="Background" Value="{DynamicResource Rei.DangerCaptionPressed}" />
+    </Style>
+
+    <Style Selector="Border.rei-subheader">
+        <Setter Property="Background" Value="{DynamicResource Rei.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,6" />
+    </Style>
+
+    <Style Selector="Border.rei-content-column">
+        <Setter Property="Padding" Value="{DynamicResource Rei.ContentColumnPadding}" />
+        <Style Selector="^.constrained">
+            <Setter Property="MaxWidth" Value="{DynamicResource Rei.ContentColumnMaxWidth}" />
+        </Style>
+    </Style>
+
+    <Style Selector="Window.rei TextBlock:not(.rei-muted):not(.rei-error)">
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+    </Style>
+
+    <Style Selector="Window.rei-motion Button.rei /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{StaticResource Rei.Motion.Hover}" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.rei-action-footer">
+        <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16,7" />
+    </Style>
+
+    <StyleInclude Source="IconButton.axaml" />
+    <StyleInclude Source="TextField.axaml" />
+    <StyleInclude Source="FieldRow.axaml" />
+    <StyleInclude Source="PageHeader.axaml" />
+    <StyleInclude Source="ProjectMenu.axaml" />
+    <StyleInclude Source="Keycap.axaml" />
+    <StyleInclude Source="ToolTip.axaml" />
+</Styles>

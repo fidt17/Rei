@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Rei.Canvas" Color="#181818" />
+    <SolidColorBrush x:Key="Rei.Header" Color="#151515" />
+    <SolidColorBrush x:Key="Rei.Surface" Color="#1B1B1B" />
+    <SolidColorBrush x:Key="Rei.Elevated" Color="#232323" />
+    <SolidColorBrush x:Key="Rei.Hover" Color="#303030" />
+    <SolidColorBrush x:Key="Rei.Pressed" Color="#393939" />
+    <SolidColorBrush x:Key="Rei.Selected" Color="#292929" />
+    <SolidColorBrush x:Key="Rei.Border" Color="#2D2D2D" />
+    <SolidColorBrush x:Key="Rei.InputBorder" Color="#696864" />
+    <SolidColorBrush x:Key="Rei.Text" Color="#F0EFEC" />
+    <SolidColorBrush x:Key="Rei.Muted" Color="#AEABA7" />
+
+    <Color x:Key="Rei.AccentColor">#E7E6E2</Color>
+    <SolidColorBrush x:Key="Rei.Accent" Color="{StaticResource Rei.AccentColor}" />
+    <SolidColorBrush x:Key="Rei.AccentHover" Color="#F5F4F0" />
+    <SolidColorBrush x:Key="Rei.AccentPressed" Color="#CECDC8" />
+    <SolidColorBrush x:Key="Rei.OnAccent" Color="#181818" />
+    <SolidColorBrush x:Key="Rei.Focus" Color="{StaticResource Rei.AccentColor}" />
+
+    <SolidColorBrush x:Key="Rei.Success" Color="#A6C9A3" />
+    <SolidColorBrush x:Key="Rei.Warning" Color="#E7C284" />
+    <Color x:Key="Rei.DangerColor">#E87879</Color>
+    <SolidColorBrush x:Key="Rei.Danger" Color="{StaticResource Rei.DangerColor}" />
+    <SolidColorBrush x:Key="Rei.DangerTint" Color="{StaticResource Rei.DangerColor}" Opacity="0.07" />
+    <SolidColorBrush x:Key="Rei.DangerCaptionHover" Color="{StaticResource Rei.DangerColor}" Opacity="0.56" />
+    <SolidColorBrush x:Key="Rei.DangerCaptionPressed" Color="{StaticResource Rei.DangerColor}" Opacity="0.44" />
+    <SolidColorBrush x:Key="Rei.OnDanger" Color="#2A1716" />
+    <SolidColorBrush x:Key="Rei.Scrim" Color="#99000000" />
+
+</ResourceDictionary>

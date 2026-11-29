@@ -1,0 +1,35 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="TextBox.rei-text-field">
+        <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource Rei.InputPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+        <Setter Property="FontSize" Value="{DynamicResource Rei.BodySize}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Rei.Text}" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="TextBox.rei-text-field /template/ Border#PART_BorderElement">
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+        <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+        <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+    </Style>
+    <Style Selector="TextBox.rei-text-field:pointerover:not(:disabled) /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
+    </Style>
+    <Style Selector="TextBox.rei-text-field:focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+    </Style>
+    <Style Selector="TextBox.rei-text-field.invalid /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Danger}" />
+    </Style>
+    <Style Selector="TextBox.rei-text-field.invalid:focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource Rei.DangerTint}" />
+    </Style>
+    <Style Selector="TextBox.rei-text-field:disabled">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+</Styles>

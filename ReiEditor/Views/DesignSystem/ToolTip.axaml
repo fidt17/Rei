@@ -1,0 +1,38 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        xmlns:converters="using:Avalonia.Data.Converters">
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ui:ReiToolTip}" TargetType="ui:ReiToolTip">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="{DynamicResource Rei.Font.Body}" />
+            <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                       VerticalAlignment="Center" />
+                            <ContentControl Name="ShortcutCap" Theme="{DynamicResource Rei.Keycap}" VerticalAlignment="Center"
+                                            Content="{TemplateBinding Shortcut}"
+                                            IsVisible="{TemplateBinding Shortcut, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector=":is(Control).rei-tooltip-target">
+        <Setter Property="ToolTip.Placement" Value="Bottom" />
+        <Setter Property="ToolTip.VerticalOffset" Value="6" />
+        <Setter Property="ToolTip.ShowDelay" Value="450" />
+    </Style>
+</Styles>

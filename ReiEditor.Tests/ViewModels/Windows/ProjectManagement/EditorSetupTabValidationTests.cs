@@ -9,7 +9,7 @@ namespace ReiEditor.Tests.ViewModels.Windows.ProjectManagement;
 public sealed class EditorSetupTabValidationTests
 {
     /// <summary>Configures mutable editor validation values and raises configuration events.</summary>
-    private sealed class TestEditorSettingsService : IEditorSettingsService
+    internal sealed class TestEditorSettingsService : IEditorSettingsService
     {
         public event Action<bool>? EditorConfigurationChangedEvent;
         public event Action? ConfigurationSetEvent;

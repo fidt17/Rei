@@ -1,0 +1,33 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls">
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ui:ReiFieldRow}" TargetType="ui:ReiFieldRow">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto">
+                        <ContentPresenter Name="FieldLabel" Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center"
+                                          Margin="0,0,10,0" />
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.with-message:not(.stacked) /template/ ContentPresenter#FieldLabel">
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Margin" Value="0,7,10,0" />
+            </Style>
+            <Style Selector="^.stacked /template/ ContentPresenter#FieldLabel">
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <Setter Property="Margin" Value="0" />
+            </Style>
+            <Style Selector="^.stacked /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <Setter Property="Margin" Value="0,6,0,0" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+</Styles>

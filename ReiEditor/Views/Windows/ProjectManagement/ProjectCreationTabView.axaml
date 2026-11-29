@@ -1,84 +1,55 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:projectManagement="clr-namespace:ReiEditor.ViewModels.Windows.ProjectManagement"
-             mc:Ignorable="d"
+             xmlns:vm="using:ReiEditor.ViewModels.Windows.ProjectManagement"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              x:Class="ReiEditor.Views.Windows.ProjectManagement.ProjectCreationTabView"
-             x:DataType="projectManagement:ProjectCreationTabViewModel"
-             d:DesignWidth="550" d:DesignHeight="450"
-             Background="{StaticResource Dark_0}">
+             x:DataType="vm:ProjectCreationTabViewModel">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <ui:ReiPageHeader Header="Create project">
+            <Button Classes="rei rei-soft quiet" Content="Back to projects"
+                    Command="{Binding CancelProjectCreationCommand}" />
+        </ui:ReiPageHeader>
 
-    <Design.DataContext>
-        <projectManagement:ProjectCreationTabViewModel />
-    </Design.DataContext>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="{DynamicResource Rei.ContentColumnPadding}" Spacing="{DynamicResource Rei.SpaceMedium}">
+                <ui:ReiFieldRow Header="Project name">
+                    <TextBox Name="ProjectNameTextBox" Classes="rei-text-field rei-tooltip-target"
+                             Classes.invalid="{Binding !Notifications.ProjectNameValid}" Text="{Binding ProjectName}">
+                        <ToolTip.Tip>
+                            <ui:ReiToolTip Content="Project name" />
+                        </ToolTip.Tip>
+                    </TextBox>
+                </ui:ReiFieldRow>
 
-    <Grid RowDefinitions="Auto, *">
+                <ui:ReiFieldRow Header="Location">
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <TextBlock Classes="rei-muted rei-tooltip-target" Text="{Binding ProjectPath}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <ToolTip.Tip>
+                                <ui:ReiToolTip Content="{Binding ProjectPath}" />
+                            </ToolTip.Tip>
+                        </TextBlock>
+                        <Button Grid.Column="2" Classes="rei rei-soft rei-tooltip-target" Classes.invalid="{Binding !Notifications.ProjectPathValid}"
+                                Content="Browse…" Command="{Binding SelectProjectLocationCommand}">
+                            <ToolTip.Tip>
+                                <ui:ReiToolTip Content="Browse for project location" />
+                            </ToolTip.Tip>
+                        </Button>
+                    </Grid>
+                </ui:ReiFieldRow>
 
-        <!-- Header -->
-        <Grid Grid.Row="0" Margin="20">
-            <TextBlock Text="New Project" Classes="h1" />
-        </Grid>
+                <TextBlock Text="Project creation failed" Classes="rei-error"
+                           IsVisible="{Binding Notifications.ProjectCreationFailed}" />
+            </StackPanel>
+        </ScrollViewer>
 
-        <!-- Configuration -->
-        <Border Grid.Row="1" Classes="Window" Margin="0">
-            <Border Classes="WindowContent">
-                <Grid RowDefinitions="Auto, *, Auto"
-                      Margin="20">
-
-                    <StackPanel Grid.Row="1"
-                                Spacing="10">
-
-                        <!-- Project Name -->
-                        <StackPanel Spacing="5">
-                            <TextBlock Text="Project name" Classes="h4" />
-                            <TextBox Name="ProjectNameTextBox"
-                                     Classes.valid="{Binding Notifications.ProjectNameValid}"
-                                     Text="{Binding ProjectName}">
-                                <TextBox.Styles>
-                                    <Style Selector="TextBox:not(.valid) /template/ Border#PART_BorderElement">
-                                        <Setter Property="BorderBrush" Value="{StaticResource Error}" />
-                                    </Style>
-                                </TextBox.Styles>
-                            </TextBox>
-                        </StackPanel>
-
-                        <!-- Location -->
-                        <StackPanel Spacing="5">
-                            <TextBlock Text="Location" Classes="h4" />
-                            <Button Command="{Binding SelectProjectLocationCommand}"
-                                    Classes.valid="{Binding Notifications.ProjectPathValid}"
-                                    HorizontalAlignment="Stretch">
-                                <Button.Styles>
-                                    <Style Selector="Button:not(.valid) /template/ ContentPresenter">
-                                        <Setter Property="BorderBrush" Value="{StaticResource Error}" />
-                                    </Style>
-                                </Button.Styles>
-
-                                <TextBlock
-                                    Text="{Binding ProjectPath}" />
-                            </Button>
-                        </StackPanel>
-
-                    </StackPanel>
-
-                    <!-- Controls -->
-                    <StackPanel Grid.Row="2">
-
-                        <TextBlock Text="Project creation failed" Classes="h4" Foreground="{StaticResource Error}"
-                                   IsVisible="{Binding Notifications.ProjectCreationFailed}"
-                                   HorizontalAlignment="Center"
-                                   Margin="40" />
-
-                        <StackPanel Orientation="Horizontal" Spacing="10"
-                                    HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                            <Button Command="{Binding CancelProjectCreationCommand}">Cancel</Button>
-                            <Button Command="{Binding CreateProjectCommand}">Create project</Button>
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
-
-            </Border>
+        <Border Grid.Row="2" Classes="rei-action-footer">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Rei.SpaceSmall}">
+                <Button Name="CancelCreationButton" Classes="rei rei-soft quiet" Content="Cancel"
+                        Command="{Binding CancelProjectCreationCommand}" />
+                <Button Name="CreateProjectButton" Classes="rei rei-soft primary" Content="Create project"
+                        Command="{Binding CreateProjectCommand}" />
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>

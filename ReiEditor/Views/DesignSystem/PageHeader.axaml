@@ -1,0 +1,28 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls">
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ui:ReiPageHeader}" TargetType="ui:ReiPageHeader">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{DynamicResource Rei.Header}" BorderBrush="{DynamicResource Rei.Border}"
+                            BorderThickness="0,0,0,1">
+                        <Border Name="HeaderColumn" Classes="rei-content-column">
+                            <Grid ColumnDefinitions="*,12,Auto" MinHeight="34">
+                                <ContentPresenter Name="Heading" Content="{TemplateBinding Header}"
+                                                  ContentTemplate="{TemplateBinding HeaderTemplate}" FontSize="{DynamicResource Rei.PageHeadingSize}"
+                                                  FontFamily="{DynamicResource Rei.Font.Heading}"
+                                                  FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="2" Name="PART_ContentPresenter" VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            </Grid>
+                        </Border>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.aligned /template/ Border#HeaderColumn">
+                <Setter Property="MaxWidth" Value="{DynamicResource Rei.ContentColumnMaxWidth}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+</Styles>

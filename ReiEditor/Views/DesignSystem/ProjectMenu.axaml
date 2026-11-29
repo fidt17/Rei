@@ -1,0 +1,65 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.ProjectMenu.Panel" TargetType="MenuFlyoutPresenter">
+            <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="ProjectMenuFrame" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.ProjectMenu.Inset" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource Rei.ProjectMenu.Panel}">
+            <Setter Property="Width" Value="232" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.PopupRadius}" />
+            <Setter Property="Padding" Value="4" />
+        </ControlTheme>
+
+        <ControlTheme x:Key="Rei.ProjectMenu.Item" TargetType="MenuItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="Highlight" Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ContentPresenter Content="{TemplateBinding Icon}" VerticalAlignment="Center" />
+                            <TextBlock Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover, ^:selected, ^:focus-visible">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+            </Style>
+            <Style Selector="^.destructive">
+                <Setter Property="Foreground" Value="{DynamicResource Rei.Danger}" />
+            </Style>
+            <Style Selector="^.destructive:pointerover, ^.destructive:selected, ^.destructive:focus-visible">
+                <Setter Property="Background" Value="{DynamicResource Rei.DangerTint}" />
+            </Style>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.ProjectMenu.ItemInset" TargetType="MenuItem" BasedOn="{StaticResource Rei.ProjectMenu.Item}">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="8,0" />
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.ProjectMenu.Divider" TargetType="Separator">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{DynamicResource Rei.Border}" Height="1" Margin="8,3" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
+</Styles>

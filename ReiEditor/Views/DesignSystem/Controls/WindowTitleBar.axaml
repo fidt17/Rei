@@ -1,0 +1,30 @@
+<UserControl x:CompileBindings="False" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ReiEditor.Views.DesignSystem.Controls.WindowTitleBar"
+             Height="{DynamicResource Rei.WindowHeaderHeight}" FlowDirection="LeftToRight">
+    <Border Background="{DynamicResource Rei.Header}"
+            BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+            <Border x:Name="DragRegion" Grid.ColumnSpan="3" Background="Transparent"
+                    PointerPressed="DragRegionPressed" />
+            <ContentControl x:Name="IdentityHost" IsHitTestVisible="False" Margin="13,0,12,0"
+                            VerticalContentAlignment="Center" />
+            <ContentControl Grid.Column="1" x:Name="ToolsHost" Margin="0,0,6,0"
+                            VerticalContentAlignment="Center" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button x:Name="MinimizeButton" Classes="rei quiet rei-caption" Click="Minimize">
+                    <Path Width="12" Height="12" Data="M 1,6 H 11" StrokeThickness="1"
+                          Stroke="{DynamicResource Rei.Text}" />
+                </Button>
+                <Button x:Name="MaximizeButton" Classes="rei quiet rei-caption" Click="ToggleMaximize">
+                    <Path x:Name="MaximizeIcon" Width="12" Height="12" Data="M 2,2 H 10 V 10 H 2 Z"
+                          StrokeThickness="1" Stroke="{DynamicResource Rei.Text}" />
+                </Button>
+                <Button x:Name="CloseButton" Classes="rei quiet rei-caption close" Click="Close">
+                    <Path Width="12" Height="12" Data="M 2,2 L 10,10 M 10,2 L 2,10" StrokeThickness="1"
+                          Stroke="{DynamicResource Rei.Text}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

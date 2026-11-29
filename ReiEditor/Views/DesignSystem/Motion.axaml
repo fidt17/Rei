@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System" xmlns:easing="using:Avalonia.Animation.Easings">
+    <sys:TimeSpan x:Key="Rei.Motion.Hover">00:00:00.100</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.Checkmark">00:00:00.110</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.Switch">00:00:00.140</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.Disclosure">00:00:00.150</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.BusyRing">00:00:01</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.BusyDots">00:00:01.200</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.BusyDotsSecondDelay">00:00:00.400</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.BusyDotsThirdDelay">00:00:00.800</sys:TimeSpan>
+    <easing:CubicEaseOut x:Key="Rei.Motion.EaseOut" />
+</ResourceDictionary>

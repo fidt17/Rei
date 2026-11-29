@@ -1,0 +1,47 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <FontFamily x:Key="Rei.Font.Body">avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
+    <StaticResource x:Key="Rei.Font.Heading" ResourceKey="Rei.Font.Body" />
+    <FontFamily x:Key="Rei.Font.Mono">Consolas</FontFamily>
+    <x:Double x:Key="Rei.BodySize">13</x:Double>
+    <x:Double x:Key="Rei.TitleSize">29</x:Double>
+    <x:Double x:Key="Rei.PageHeadingSize">20</x:Double>
+
+    <Thickness x:Key="Rei.PagePadding">24</Thickness>
+    <Thickness x:Key="Rei.PanelPadding">16</Thickness>
+    <Thickness x:Key="Rei.Inset">8</Thickness>
+    <Thickness x:Key="Rei.ControlPadding">12,6</Thickness>
+    <Thickness x:Key="Rei.ContentColumnPadding">16,12</Thickness>
+    <x:Double x:Key="Rei.ContentColumnMaxWidth">520</x:Double>
+    <x:Double x:Key="Rei.SpaceSmall">8</x:Double>
+    <x:Double x:Key="Rei.SpaceMedium">12</x:Double>
+
+    <x:Boolean x:Key="Rei.LayoutRounding">True</x:Boolean>
+    <Thickness x:Key="Rei.Stroke">1</Thickness>
+    <x:Double x:Key="Rei.DividerSize">1</x:Double>
+    <CornerRadius x:Key="Rei.ControlRadius">7</CornerRadius>
+    <CornerRadius x:Key="Rei.CompactRadius">6</CornerRadius>
+    <CornerRadius x:Key="Rei.SmallRadius">4</CornerRadius>
+    <CornerRadius x:Key="Rei.PanelRadius">8</CornerRadius>
+    <CornerRadius x:Key="Rei.PopupRadius">8</CornerRadius>
+
+    <x:Double x:Key="Rei.ControlHeight">34</x:Double>
+    <x:Double x:Key="Rei.InputHeight">30</x:Double>
+    <Thickness x:Key="Rei.InputPadding">9,0</Thickness>
+    <Thickness x:Key="Rei.DropdownPadding">10,0</Thickness>
+    <x:Double x:Key="Rei.SoftHeight">34</x:Double>
+    <CornerRadius x:Key="Rei.SoftRadius">8</CornerRadius>
+    <Thickness x:Key="Rei.SoftButtonPadding">14,0</Thickness>
+    <Thickness x:Key="Rei.SoftInputPadding">12,0</Thickness>
+    <x:Double x:Key="Rei.IconSize">16</x:Double>
+    <x:Double x:Key="Rei.IconButtonSize">30</x:Double>
+
+    <x:Double x:Key="Rei.WindowHeaderHeight">36</x:Double>
+    <x:Double x:Key="Rei.CaptionButtonWidth">44</x:Double>
+    <x:Double x:Key="Rei.PanelHeaderHeight">38</x:Double>
+    <x:Double x:Key="Rei.SectionHeaderHeight">32</x:Double>
+    <Thickness x:Key="Rei.SectionBodyPadding">12,8,12,12</Thickness>
+    <x:Double x:Key="Rei.Density.CompactGap">6</x:Double>
+    <Thickness x:Key="Rei.Density.CompactSectionPadding">12,4,12,8</Thickness>
+    <x:Double x:Key="Rei.Density.ComfortableGap">14</x:Double>
+    <Thickness x:Key="Rei.Density.ComfortableSectionPadding">16,10,16,16</Thickness>
+</ResourceDictionary>

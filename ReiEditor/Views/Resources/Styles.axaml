@@ -88,7 +88,7 @@
     </Style>
 
     <!-- Button Styles -->
-    <Style Selector="Button">
+    <Style Selector="Button:not(.rei)">
         <Setter Property="Cursor" Value="Hand" />
 
         <Setter Property="Background" Value="{StaticResource Dark_3}" />
@@ -97,14 +97,14 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button:not(.rei):pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{StaticResource Dark_3}" />
         <Setter Property="Foreground" Value="{StaticResource White}" />
         <Setter Property="BorderBrush" Value="{StaticResource Gray_4}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button:not(.rei):disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{StaticResource Dark_3}" />
         <Setter Property="Foreground" Value="{StaticResource Gray_0}" />
         <Setter Property="BorderBrush" Value="{StaticResource Gray_0}" />

@@ -1,4 +1,5 @@
-﻿using ReiEditor.Models.Services.Logging.Loggers;
+using ReiEditor.Models.Services.Logging.Loggers;
+using ReiEditor.Utils;
 using ReiEditor.Utils.Factory;
 using ReiEditor.ViewModels.Common;
 
@@ -7,6 +8,7 @@ namespace ReiEditor.ViewModels.Windows.ProjectManagement;
 public class ProjectManagementWindowViewModel : BaseViewModel
 {
 	public NavigationStore ActiveTab { get; } = new();
+    public RelayCommand OpenEditorSetupCommand { get; }
 
 	private readonly ILogger<ProjectManagementWindowViewModel> _logger;
 	private readonly IFactory<ProjectsListTabViewModel> _projectsListViewModelFactory;
@@ -14,7 +16,7 @@ public class ProjectManagementWindowViewModel : BaseViewModel
 	private readonly IFactory<EditorSetupTabViewModel> _editorSetupTabViewModel;
 
 #pragma warning disable CS8618
-	public ProjectManagementWindowViewModel() { }
+	public ProjectManagementWindowViewModel() => OpenEditorSetupCommand = new();
 #pragma warning restore CS8618
 
 	public ProjectManagementWindowViewModel(
@@ -29,6 +31,8 @@ public class ProjectManagementWindowViewModel : BaseViewModel
 		_editorSetupTabViewModel = editorSetupTabViewModel;
 
 		ActiveTab.LogOnNavigate(_logger);
+        OpenEditorSetupCommand = new(OpenEditorSetupTab, () => ActiveTab.ViewModel is ProjectsListTabViewModel);
+        ActiveTab.ChangedEvent += OpenEditorSetupCommand.InvokeCanExecuteChanged;
 	}
 
 	public void OpenEditorSetupTab()

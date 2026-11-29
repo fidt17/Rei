@@ -1,72 +1,61 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:projectManagement="clr-namespace:ReiEditor.ViewModels.Windows.ProjectManagement"
-             xmlns:contextMenu="clr-namespace:ReiEditor.Views.Controls.ContextMenu"
-             mc:Ignorable="d"
-             d:DesignWidth="400"
+             xmlns:vm="using:ReiEditor.ViewModels.Windows.ProjectManagement"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              x:Class="ReiEditor.Views.Windows.ProjectManagement.ProjectsListElementView"
-             x:DataType="projectManagement:ProjectsListElementViewModel">
-    <Design.DataContext>
-        <projectManagement:ProjectsListElementViewModel />
-    </Design.DataContext>
-
-    <Grid>
-        <Button
-            HorizontalAlignment="Stretch"
-            Command="{Binding OpenProjectCommand}">
-
-            <Button.Effect>
-                <DropShadowEffect BlurRadius="10" Opacity="0.2" />
-            </Button.Effect>
-
-            <Grid ColumnDefinitions="*, 160">
-
-                <StackPanel Grid.Column="0"
-                            MinWidth="300">
-                    <TextBlock Text="{Binding Project.ProjectName}" FontWeight="Black" />
-                    <TextBlock Text="{Binding Project.ProjectFilePath}"
-                               Margin="0,5,0,0"
-                               Foreground="{StaticResource Gray_3}" />
+             x:DataType="vm:ProjectsListElementViewModel">
+    <Border BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="*,132,36" MinHeight="52">
+            <Button Name="OpenProjectButton" Classes="rei quiet" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" Margin="4,3,12,3" Padding="8,4"
+                    AutomationProperties.Name="{Binding Project.ProjectName, StringFormat='Open {0}'}"
+                    Command="{Binding OpenProjectCommand}">
+                <StackPanel Spacing="2" Classes="rei-tooltip-target">
+                    <ToolTip.Tip>
+                        <ui:ReiToolTip Content="{Binding Project.ProjectFilePath}" />
+                    </ToolTip.Tip>
+                    <TextBlock Text="{Binding Project.ProjectName}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Project.ProjectFilePath}" Classes="rei-muted"
+                               FontSize="12" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-
-                <!--
-                <TextBlock Grid.Column="1"
-                           Margin="0,0,20,0"
-                           HorizontalAlignment="Right"
-                           Text="{Binding Project.LastEditTime}"
-                           Foreground="{StaticResource Gray_3}"
-                           VerticalAlignment="Bottom" />
-                           -->
-
-                <!-- Context Menu Button -->
-                <Button
-                    Grid.Column="1"
-                    HorizontalAlignment="Right"
-                    x:Name="ContextMenuButton"
-                    Classes="Clear"
-                    ToolTip.Tip="Project options">
-                    <Button.Styles>
-                        <Style Selector="Button">
-                            <Setter Property="AutomationProperties.Name" Value="Project options" />
-                        </Style>
-                        <Style Selector="Button Image">
-                            <Setter Property="Opacity" Value="0.55" />
-                        </Style>
-                        <Style Selector="Button#ContextMenuButton:pointerover Image">
-                            <Setter Property="Opacity" Value="1" />
-                        </Style>
-                    </Button.Styles>
-                    <Button.Flyout>
-                        <Flyout FlyoutPresenterClasses="Clear">
-                            <contextMenu:ContextMenuView DataContext="{Binding ContextMenu}" />
-                        </Flyout>
-                    </Button.Flyout>
-
-                    <Image Classes="EditorIcon" RenderOptions.BitmapInterpolationMode="HighQuality" Source="/Assets/Icons/Lucide/ellipsis-vertical.png" />
-                </Button>
-            </Grid>
-        </Button>
-    </Grid>
+            </Button>
+            <TextBlock Name="LastModified" Grid.Column="1" Text="{Binding LastModified}" Classes="rei-muted"
+                       FontSize="12" VerticalAlignment="Center" />
+            <Button Name="ContextMenuButton" Grid.Column="2" Classes="rei rei-icon-button quiet rei-tooltip-target"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding Project.ProjectName, StringFormat='Actions for {0}'}">
+                <ToolTip.Tip>
+                    <ui:ReiToolTip Content="Project actions" />
+                </ToolTip.Tip>
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight" VerticalOffset="4"
+                                FlyoutPresenterTheme="{StaticResource Rei.ProjectMenu.Inset}">
+                        <MenuItem Header="Reveal in File Explorer" Command="{Binding RevealInFileExplorerCommand}"
+                                  Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                            <MenuItem.Icon>
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Rei.Muted}"
+                                          Data="M 2,4 H 6 L 8,6 H 14 V 13 H 2 Z M 3,5 V 12 H 13 V 7 H 7.6 L 5.6,5 Z" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Remove from list" Command="{Binding RemoveFromListCommand}"
+                                  Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                            <MenuItem.Icon>
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Rei.Muted}"
+                                          Data="{StaticResource Rei.Icon.ListMinus}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator Theme="{StaticResource Rei.ProjectMenu.Divider}" />
+                        <MenuItem Header="Delete project…" Classes="destructive" Command="{Binding DeleteProjectCommand}"
+                                  Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                            <MenuItem.Icon>
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Rei.Danger}"
+                                          Data="M 2,4 H 14 V 5 H 2 Z M 6,2 H 10 V 3 H 6 Z M 4,6 H 5 V 13 H 11 V 6 H 12 V 14 H 4 Z M 7,6 H 8 V 11 H 7 Z M 9,6 H 10 V 11 H 9 Z" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+                <PathIcon Data="M 2,7 H 4 V 9 H 2 Z M 7,7 H 9 V 9 H 7 Z M 12,7 H 14 V 9 H 12 Z" />
+            </Button>
+        </Grid>
+    </Border>
 </UserControl>
