@@ -42,6 +42,12 @@
     <x:Double x:Key="Rei.WindowHeaderHeight">36</x:Double>
     <x:Double x:Key="Rei.CaptionButtonWidth">44</x:Double>
     <x:Double x:Key="Rei.PanelHeaderHeight">38</x:Double>
+    <Thickness x:Key="Rei.PanelHeaderPadding">10,0</Thickness>
+    <Thickness x:Key="Rei.TreePadding">4</Thickness>
+    <x:Double x:Key="Rei.TreeRowHeight">26</x:Double>
+    <x:Double x:Key="Rei.TreeRenameHeight">24</x:Double>
+    <Thickness x:Key="Rei.TreeIndent">14,0,0,0</Thickness>
+    <Thickness x:Key="Rei.TreeGuideOffset">10,0,0,0</Thickness>
     <x:Double x:Key="Rei.SectionHeaderHeight">32</x:Double>
     <Thickness x:Key="Rei.SectionBodyPadding">12,8,12,12</Thickness>
     <x:Double x:Key="Rei.Density.CompactGap">6</x:Double>

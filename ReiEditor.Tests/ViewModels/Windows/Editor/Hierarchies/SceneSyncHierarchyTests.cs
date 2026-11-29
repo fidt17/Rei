@@ -2,8 +2,12 @@ using System.Collections.Specialized;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.Themes.Fluent;
 using Avalonia.VisualTree;
@@ -20,11 +24,13 @@ using ReiEditor.Models.Services.Scenes;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.Utils.Factory;
+using ReiEditor.ViewModels.Windows.Editor.Commands.Entities;
 using ReiEditor.ViewModels.Windows.Editor.Hierarchies;
 using ReiEditor.ViewModels.Windows.Editor.Hierarchies.Services;
 using ReiEditor.ViewModels.Windows.Editor.Monitor;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Components;
+using ReiEditor.Views.DesignSystem.Controls;
 using ReiEditor.Views.Windows.Editor.Hierarchies;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Hierarchies;
@@ -181,15 +187,167 @@ public sealed class SceneSyncHierarchyTests
     }
 
     [AvaloniaFact]
+    public void GraphiteHierarchyKeepsDisclosureSelectionAndContextMenuAccessible()
+    {
+        using var fixture = new Fixture();
+        fixture.Send([State(1), State(2, parent: 1)], snapshot: true, selected: []);
+        var scenes = new TestSceneManagementService();
+        scenes.Scene.Value = fixture.Scene;
+        var selection = new SelectionService(fixture.Api);
+        using var vm = new HierarchyWindowViewModel(
+            fixture.Scene.Hierarchy, selection,
+            new Factory<HierarchyNodeViewModel>(args => new((HierarchyNode<GameEntity>)args[0], new Rename(), new Actions(), selection)),
+            new Factory<CreateSceneEntityCommand>(_ => new(scenes, null!)), new Actions(), null!);
+        var app = Application.Current!;
+        var theme = new FluentTheme();
+        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(theme);
+        app.Styles.Add(legacy);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        var window = new Window { Width = 250, Height = 280 };
+        try
+        {
+            var panel = new HierarchyWindow { DataContext = vm };
+            window.Content = panel;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var header = Assert.Single(panel.GetVisualDescendants().OfType<ReiPanelHeader>());
+            Assert.Equal(38, header.Bounds.Height);
+            Assert.Equal("Hierarchy", Assert.Single(header.GetVisualDescendants().OfType<TextBlock>()).Text);
+            var parent = Views(panel)[1];
+            var row = parent.FindControl<Border>("RootBorder")!;
+            var disclosure = Assert.Single(row.GetVisualDescendants().OfType<ToggleButton>());
+            var chevron = Assert.Single(disclosure.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>(), path => path.Name == "Chevron");
+            Assert.Equal(26, row.Bounds.Height);
+            Assert.Equal(1, chevron.RenderTransform!.Value.M11, 5);
+            Assert.DoesNotContain(Views(panel), item => item.Key == 2 && item.Value.IsEffectivelyVisible);
+            var guide = Assert.Single(parent.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("rei-tree-guide"));
+            Assert.False(guide.IsEffectivelyVisible);
+
+            Click(disclosure, MouseButton.Left);
+            var child = Views(panel)[2];
+            Assert.True(child.IsEffectivelyVisible);
+            Assert.True(guide.IsEffectivelyVisible);
+            Assert.False(guide.IsHitTestVisible);
+            Assert.Equal(14, child.TranslatePoint(default, parent)!.Value.X);
+            Assert.Equal(0, chevron.RenderTransform!.Value.M11, 5);
+            Assert.False(vm.Nodes[0].Selected.Value);
+
+            Click(row, MouseButton.Left);
+            Assert.True(vm.Nodes[0].Selected.Value);
+            window.MouseMove(new Point(200, 200));
+            Assert.Equal(Color.Parse("#232323"), Assert.IsAssignableFrom<ISolidColorBrush>(row.Background).Color);
+            row.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Left });
+            Assert.False(child.IsEffectivelyVisible);
+            row.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Right });
+            Assert.True(child.IsEffectivelyVisible);
+
+            Click(row, MouseButton.Right);
+            var menu = Assert.IsType<MenuFlyout>(FlyoutBase.GetAttachedFlyout(row));
+            Assert.True(menu.IsOpen);
+            var commands = menu.Items.OfType<MenuItem>().ToArray();
+            Assert.Equal(new[] { "New Child Entity", "Rename", "Duplicate", "Delete" }, commands.Select(item => item.Header));
+            Assert.Same(vm.Nodes[0].CreateChildEntityCommand, commands[0].Command);
+            Assert.Same(vm.Nodes[0].StartRenameCommand, commands[1].Command);
+            Assert.Equal(Key.F2, commands[1].InputGesture!.Key);
+            Assert.Contains("destructive", commands[3].Classes);
+            Assert.InRange(commands[1].Bounds.Width, 146, 212);
+            Assert.False(Part<ContentControl>(commands[0], "ShortcutCap").IsVisible);
+            Assert.Equal(new[] { "F2", "Ctrl+D", "Delete" }, commands.Skip(1).Select(item =>
+            {
+                var cap = Part<ContentControl>(item, "ShortcutCap");
+                Assert.True(cap.IsEffectivelyVisible);
+                return Assert.Single(cap.GetVisualDescendants().OfType<TextBlock>()).Text;
+            }));
+            Click(commands[1], MouseButton.Left);
+            Assert.False(menu.IsOpen);
+            var editor = parent.FindControl<TextBox>("NameTextBox")!;
+            Assert.True(editor.IsFocused);
+            Assert.Equal(26, row.Bounds.Height);
+            editor.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+
+            var panelBody = panel.FindControl<Border>("RootBorder")!;
+            Click(panelBody, MouseButton.Right);
+            var rootMenu = Assert.IsType<MenuFlyout>(FlyoutBase.GetAttachedFlyout(panelBody));
+            Assert.True(rootMenu.IsOpen);
+            var create = Assert.IsType<MenuItem>(Assert.Single(rootMenu.Items));
+            Assert.Equal("New Entity", create.Header);
+            Assert.Same(vm.CreateRootEntityCommand, create.Command);
+            rootMenu.Hide();
+
+            var scroll = panel.GetControl<ScrollViewer>("HierarchyScrollViewer");
+            var bar = Assert.Single(scroll.GetVisualDescendants().OfType<ScrollBar>(),
+                candidate => candidate.Name == "PART_VerticalScrollBar" && candidate.TemplatedParent == scroll);
+            Assert.False(bar.IsVisible);
+            fixture.Send(Enumerable.Range(3, 80).Select(id => State(id, order: id)).ToArray(), selected: []);
+            window.UpdateLayout();
+            Assert.True(bar.IsVisible);
+            var thumb = Part<Thumb>(bar, "ReiScrollThumb");
+            Assert.Equal(12, thumb.Bounds.Width);
+            Assert.Equal(4, Part<Border>(thumb, "ThumbFill").Bounds.Width);
+            Assert.True(thumb.Bounds.Height >= 24);
+
+            var wheelPoint = scroll.TranslatePoint(new Point(40, 80), window)!.Value;
+            window.MouseWheel(wheelPoint, new Vector(0, -1));
+            Assert.True(scroll.Offset.Y > 0);
+            scroll.Offset = default;
+            window.UpdateLayout();
+
+            var start = thumb.TranslatePoint(new Point(2, thumb.Bounds.Height / 2), window)!.Value;
+            var end = start + new Vector(0, 28);
+            window.MouseMove(start);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end);
+            window.MouseUp(end, MouseButton.Left);
+            Assert.True(scroll.Offset.Y > 0);
+            Assert.Equal(scroll.Offset.Y, bar.Value);
+
+            scroll.Offset = default;
+            window.UpdateLayout();
+            var trackPoint = bar.TranslatePoint(new Point(2, bar.Bounds.Height - 8), window)!.Value;
+            window.MouseDown(trackPoint, MouseButton.Left);
+            window.MouseUp(trackPoint, MouseButton.Left);
+            Assert.True(scroll.Offset.Y > 0);
+        }
+        finally
+        {
+            window.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(legacy);
+            app.Styles.Remove(theme);
+        }
+
+        void Click(Control target, MouseButton button)
+        {
+            var surface = TopLevel.GetTopLevel(target)!;
+            var center = new Point(target.Bounds.Width / 2, target.Bounds.Height / 2);
+            var point = target.TranslatePoint(center, surface)!.Value;
+            surface.MouseMove(point);
+            surface.MouseDown(point, button);
+            surface.MouseUp(point, button);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        static T Part<T>(Control control, string name) where T : Control =>
+            Assert.Single(control.GetVisualDescendants().OfType<T>(), part => part.Name == name);
+    }
+
+    [AvaloniaFact]
     public void ReparentAndReorderReusePhysicalViewsAndTheirCommandSubscriptions()
     {
         using var fixture = new Fixture();
         fixture.Send([State(1), State(2, order: 1), State(3, 1), State(4, 3)], snapshot: true);
         foreach (var node in fixture.Nodes.GetAllNodes()) node.Expanded.Value = true;
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         var theme = new FluentTheme();
         Application.Current!.Styles.Add(theme);
         Application.Current.Styles.Add(styles);
+        Application.Current.Styles.Add(graphite);
+        Application.Current.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var items = new ItemsControl { ItemsSource = fixture.Nodes.Nodes, ItemTemplate = new HierarchyNodeTemplate() };
         var window = new Window { Content = items, Width = 400, Height = 500 };
         try
@@ -212,6 +370,8 @@ public sealed class SceneSyncHierarchyTests
         finally
         {
             window.Close();
+            Application.Current.Resources.Remove("Rei.Font.Body");
+            Application.Current.Styles.Remove(graphite);
             Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }

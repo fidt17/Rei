@@ -94,7 +94,6 @@ public partial class HierarchyWindow : UserControl
         if (DataContext is not HierarchyWindowViewModel vm) return;
 
         _vm = vm;
-        _vm.RootContextMenu.AnyCommandExecutedEvent += HandleAnyRootContextMenuCommandExecuted;
         _vm.ScrollToEntityRequested += HandleScrollToEntityRequested;
     }
 
@@ -102,15 +101,8 @@ public partial class HierarchyWindow : UserControl
     {
         if (_vm == null) return;
 
-        _vm.RootContextMenu.AnyCommandExecutedEvent -= HandleAnyRootContextMenuCommandExecuted;
         _vm.ScrollToEntityRequested -= HandleScrollToEntityRequested;
         _vm = null;
-    }
-
-    private void HandleAnyRootContextMenuCommandExecuted()
-    {
-        var flyout = FlyoutBase.GetAttachedFlyout(RootBorder);
-        flyout?.Hide();
     }
 
     private void HandleScrollToEntityRequested(int entityId)

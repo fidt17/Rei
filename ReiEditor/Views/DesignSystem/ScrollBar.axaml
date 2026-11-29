@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.ScrollPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.ScrollThumb" TargetType="Thumb">
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent">
+                        <Border Name="ThumbFill" Width="4" HorizontalAlignment="Center" CornerRadius="2"
+                                Background="{TemplateBinding Background}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.Muted}" />
+            </Style>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.VerticalScrollBar" TargetType="ScrollBar">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True"
+                           Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                           ViewportSize="{TemplateBinding ViewportSize}" Value="{TemplateBinding Value, Mode=TwoWay}">
+                        <Track.DecreaseButton>
+                            <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource Rei.ScrollPage}" />
+                        </Track.DecreaseButton>
+                        <Track.IncreaseButton>
+                            <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Rei.ScrollPage}" />
+                        </Track.IncreaseButton>
+                        <Thumb Name="ReiScrollThumb" Theme="{StaticResource Rei.ScrollThumb}" />
+                    </Track>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="ScrollViewer.rei-scroll">
+        <Setter Property="AllowAutoHide" Value="False" />
+    </Style>
+    <Style Selector="ScrollViewer.rei-scroll /template/ ScrollBar#PART_VerticalScrollBar">
+        <Setter Property="Theme" Value="{StaticResource Rei.VerticalScrollBar}" />
+    </Style>
+</Styles>

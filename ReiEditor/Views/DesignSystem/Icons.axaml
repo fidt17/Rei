@@ -19,4 +19,8 @@
     <StreamGeometry x:Key="Rei.Icon.Diagnostics">M 1,8 H 4 L 6,3 L 9,11 L 11,7 H 15 V 9 H 12 L 9,15 L 6,7 L 5,10 H 1 Z</StreamGeometry>
     <StreamGeometry x:Key="Rei.Icon.Folder">F0 M 1,4 H 6 L 8,6 H 15 V 13 H 1 Z M 3,6 V 11 H 13 V 8 H 7 L 5,6 Z</StreamGeometry>
     <StreamGeometry x:Key="Rei.Icon.More">M 2,7 H 4 V 9 H 2 Z M 7,7 H 9 V 9 H 7 Z M 12,7 H 14 V 9 H 12 Z</StreamGeometry>
+    <StreamGeometry x:Key="Rei.Icon.Plus">M 7,2 H 9 V 7 H 14 V 9 H 9 V 14 H 7 V 9 H 2 V 7 H 7 Z</StreamGeometry>
+    <StreamGeometry x:Key="Rei.Icon.Rename">F0 M 2,11 L 11,2 L 14,5 L 5,14 H 2 Z M 4,11.6 V 12 H 4.5 L 11.5,5 L 11,4.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="Rei.Icon.Duplicate">F0 M 2,2 H 10 V 4 H 4 V 10 H 2 Z M 6,6 H 14 V 14 H 6 Z M 7.5,7.5 V 12.5 H 12.5 V 7.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="Rei.Icon.Trash">M 2,4 H 14 V 5 H 2 Z M 6,2 H 10 V 3 H 6 Z M 4,6 H 5 V 13 H 11 V 6 H 12 V 14 H 4 Z M 7,6 H 8 V 11 H 7 Z M 9,6 H 10 V 11 H 9 Z</StreamGeometry>
 </ResourceDictionary>

@@ -2,13 +2,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:converters="using:Avalonia.Data.Converters">
     <Styles.Resources>
-        <ControlTheme x:Key="Rei.ProjectMenu.Panel" TargetType="MenuFlyoutPresenter">
+        <ControlTheme x:Key="Rei.Menu.Inset" TargetType="MenuFlyoutPresenter">
             <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="MinWidth" Value="156" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.PopupRadius}" />
+            <Setter Property="Padding" Value="4" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Name="ProjectMenuFrame" Background="{TemplateBinding Background}"
+                    <Border Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
                         <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -16,17 +19,18 @@
                 </ControlTemplate>
             </Setter>
         </ControlTheme>
-        <ControlTheme x:Key="Rei.ProjectMenu.Inset" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource Rei.ProjectMenu.Panel}">
+        <ControlTheme x:Key="Rei.Menu.Wide" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource Rei.Menu.Inset}">
             <Setter Property="Width" Value="232" />
-            <Setter Property="CornerRadius" Value="{DynamicResource Rei.PopupRadius}" />
-            <Setter Property="Padding" Value="4" />
         </ControlTheme>
 
-        <ControlTheme x:Key="Rei.ProjectMenu.Item" TargetType="MenuItem">
+        <ControlTheme x:Key="Rei.Menu.Item" TargetType="MenuItem">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Focusable" Value="True" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="8,0" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Name="Highlight" Background="{TemplateBinding Background}"
@@ -35,7 +39,7 @@
                             <ContentPresenter Content="{TemplateBinding Icon}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
                                        VerticalAlignment="Center" />
-                            <ContentControl Grid.Column="3" Margin="8,0,0,0" Theme="{DynamicResource Rei.Keycap}" VerticalAlignment="Center"
+                            <ContentControl Name="ShortcutCap" Grid.Column="3" Margin="8,0,0,0" Theme="{DynamicResource Rei.Keycap}" VerticalAlignment="Center"
                                             Content="{TemplateBinding InputGesture}"
                                             IsVisible="{TemplateBinding InputGesture, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
                         </Grid>
@@ -55,12 +59,7 @@
                 <Setter Property="Background" Value="{DynamicResource Rei.DangerTint}" />
             </Style>
         </ControlTheme>
-        <ControlTheme x:Key="Rei.ProjectMenu.ItemInset" TargetType="MenuItem" BasedOn="{StaticResource Rei.ProjectMenu.Item}">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Padding" Value="8,0" />
-        </ControlTheme>
-        <ControlTheme x:Key="Rei.ProjectMenu.Divider" TargetType="Separator">
+        <ControlTheme x:Key="Rei.Menu.Divider" TargetType="Separator">
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Background="{DynamicResource Rei.Border}" Height="1" Margin="8,3" />

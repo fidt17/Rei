@@ -184,8 +184,11 @@
     <StyleInclude Source="TextField.axaml" />
     <StyleInclude Source="FieldRow.axaml" />
     <StyleInclude Source="PageHeader.axaml" />
-    <StyleInclude Source="ProjectMenu.axaml" />
+    <StyleInclude Source="PanelHeader.axaml" />
+    <StyleInclude Source="TreeRow.axaml" />
+    <StyleInclude Source="Menu.axaml" />
     <StyleInclude Source="Keycap.axaml" />
     <StyleInclude Source="ToolTip.axaml" />
     <StyleInclude Source="Progress.axaml" />
+    <StyleInclude Source="ScrollBar.axaml" />
 </Styles>

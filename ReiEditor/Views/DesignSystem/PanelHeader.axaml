@@ -1,0 +1,25 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls">
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ui:ReiPanelHeader}" TargetType="ui:ReiPanelHeader">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border MinHeight="{DynamicResource Rei.PanelHeaderHeight}" Padding="{DynamicResource Rei.PanelHeaderPadding}"
+                            Background="{DynamicResource Rei.Header}" BorderBrush="{DynamicResource Rei.Border}"
+                            BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <ContentPresenter Name="Heading" Content="{TemplateBinding Header}"
+                                              ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                              Foreground="{TemplateBinding Foreground}" FontFamily="{DynamicResource Rei.Font.Body}"
+                                              FontSize="{DynamicResource Rei.BodySize}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <ContentPresenter Grid.Column="1" Name="PART_ContentPresenter" VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+</Styles>

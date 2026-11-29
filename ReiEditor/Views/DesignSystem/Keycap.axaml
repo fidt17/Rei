@@ -11,7 +11,8 @@
                 <ControlTemplate>
                     <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
                             CornerRadius="{TemplateBinding CornerRadius}">
-                        <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0}'}"
+                                   Foreground="{TemplateBinding Foreground}"
                                    VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>

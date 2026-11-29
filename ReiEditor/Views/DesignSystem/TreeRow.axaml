@@ -1,0 +1,67 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.TreeDisclosure" TargetType="ToggleButton">
+            <Setter Property="AutomationProperties.Name" Value="Expand or collapse" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Muted}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Rei.SmallRadius}"
+                            Margin="0,2">
+                        <Path Name="Chevron" Data="M 1,1 L 4,4 L 1,7" Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="1.4" IsHitTestVisible="False"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Path#Chevron">
+                <Setter Property="RenderTransform" Value="rotate(0deg)" />
+            </Style>
+            <Style Selector="^:checked /template/ Path#Chevron">
+                <Setter Property="RenderTransform" Value="rotate(90deg)" />
+            </Style>
+            <Style Selector="^:pointerover, ^:focus-visible">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="Window.rei-motion ToggleButton.rei-tree-disclosure /template/ Path#Chevron">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Rei.Motion.Disclosure}"
+                                               Easing="{StaticResource Rei.Motion.EaseOut}" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.rei-tree-guide">
+        <Setter Property="Background" Value="{DynamicResource Rei.Border}" />
+        <Setter Property="Width" Value="{DynamicResource Rei.DividerSize}" />
+        <Setter Property="Margin" Value="{DynamicResource Rei.TreeGuideOffset}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="Border.rei-tree-row">
+        <Setter Property="MinHeight" Value="{DynamicResource Rei.TreeRowHeight}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.SmallRadius}" />
+        <Style Selector="^.selected">
+            <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+        </Style>
+        <Style Selector="^:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+        </Style>
+    </Style>
+</Styles>

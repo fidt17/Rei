@@ -43,7 +43,6 @@ public partial class HierarchyNode : UserControl
     {
         if (_vm == null) return;
         _vm.StartRenameCommand.ExecutedEvent -= EnableNameTextBox;
-        _vm.ContextMenu.AnyCommandExecutedEvent -= HandleAnyContextMenuCommandExecuted;
     }
 
     private void HandleDataContextChangedEvent(object? sender, EventArgs e)
@@ -53,7 +52,6 @@ public partial class HierarchyNode : UserControl
         if (_vm == null) return;
 
         _vm.StartRenameCommand.ExecutedEvent += EnableNameTextBox;
-        _vm.ContextMenu.AnyCommandExecutedEvent += HandleAnyContextMenuCommandExecuted;
     }
 
     private void EnableNameTextBox()
@@ -66,9 +64,14 @@ public partial class HierarchyNode : UserControl
     private void RootBorder_OnKeyDown(object? obj, KeyEventArgs e)
     {
         if (_vm == null) return;
-        if (!_vm.Selected.Value) return;
+        if (!_vm.Selected.Value || NameTextBox.IsFocused) return;
 
-        if (e.Key == Key.Delete)
+        if (e.KeyModifiers == KeyModifiers.None && (e.Key is Key.Left or Key.Right) && _vm.ChildNodes.Count > 0)
+        {
+            _vm.Expanded.Value = e.Key == Key.Right;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete)
         {
             _vm.DeleteCommand.Execute(null);
             e.Handled = true;
@@ -186,12 +189,6 @@ public partial class HierarchyNode : UserControl
         RootBorder.Focus();
         FlyoutBase.ShowAttachedFlyout(RootBorder);
         e.Handled = true;
-    }
-
-    private void HandleAnyContextMenuCommandExecuted()
-    {
-        var flyout = FlyoutBase.GetAttachedFlyout(RootBorder);
-        flyout?.Hide();
     }
 
     private void RootBorder_OnDragEnter(object? sender, DragEventArgs e)

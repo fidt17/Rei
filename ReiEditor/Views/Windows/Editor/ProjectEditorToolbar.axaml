@@ -50,30 +50,30 @@
                     <ToolTip.Tip><ui:ReiToolTip Content="More actions" /></ToolTip.Tip>
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight" VerticalOffset="4"
-                                    FlyoutPresenterTheme="{StaticResource Rei.ProjectMenu.Inset}">
+                                    FlyoutPresenterTheme="{StaticResource Rei.Menu.Wide}">
                             <MenuItem Name="BuildMenuItem" Header="Build" InputGesture="Ctrl+B" IsVisible="False"
-                                      Theme="{StaticResource Rei.ProjectMenu.ItemInset}" Command="{Binding BuildProjectCommand}">
+                                      Theme="{StaticResource Rei.Menu.Item}" Command="{Binding BuildProjectCommand}">
                                 <MenuItem.Icon><PathIcon Width="14" Height="14" Data="{StaticResource Rei.Icon.Build}" /></MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="Import" InputGesture="Ctrl+I" Command="{Binding ImportEngineResourcesCommand}"
-                                      Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                                      Theme="{StaticResource Rei.Menu.Item}">
                                 <MenuItem.Icon><PathIcon Width="14" Height="14" Data="{StaticResource Rei.Icon.Import}" /></MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="Diagnostics" Command="{Binding OpenDiagnosticsCommand}"
-                                      Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                                      Theme="{StaticResource Rei.Menu.Item}">
                                 <MenuItem.Icon><PathIcon Width="14" Height="14" Data="{StaticResource Rei.Icon.Diagnostics}" /></MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="Release" Command="{Binding OpenBuildProjectWindowCommand}"
-                                      Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                                      Theme="{StaticResource Rei.Menu.Item}">
                                 <MenuItem.Icon><PathIcon Width="14" Height="14" Data="{StaticResource Rei.Icon.Release}" /></MenuItem.Icon>
                             </MenuItem>
-                            <Separator Theme="{StaticResource Rei.ProjectMenu.Divider}" />
+                            <Separator Theme="{StaticResource Rei.Menu.Divider}" />
                             <MenuItem Header="Project settings" Command="{Binding OpenProjectSettingsCommand}"
-                                      Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                                      Theme="{StaticResource Rei.Menu.Item}">
                                 <MenuItem.Icon><PathIcon Width="14" Height="14" Data="{StaticResource Rei.Icon.Folder}" /></MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="Editor settings" Command="{Binding OpenSettingsCommand}"
-                                      Theme="{StaticResource Rei.ProjectMenu.ItemInset}">
+                                      Theme="{StaticResource Rei.Menu.Item}">
                                 <MenuItem.Icon>
                                     <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource Rei.Text}"
                                           StrokeThickness="1" StrokeJoin="Round" Data="{StaticResource Rei.Icon.Settings}" />

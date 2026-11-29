@@ -14,12 +14,12 @@ using ReiEditor.Utils;
 using ReiEditor.Utils.Common;
 using ReiEditor.Utils.Factory;
 using ReiEditor.ViewModels.Common;
-using ReiEditor.ViewModels.Controls;
 
 namespace ReiEditor.ViewModels.Windows.Editor.Hierarchies;
 
 public class HierarchyNodeViewModel : BaseViewModel, IEntitySelectable
 {
+    public ICommand CreateChildEntityCommand { get; }
     public RelayCommand StartRenameCommand { get; } = new();
     public ICommand ConfirmRenameCommand { get; }
     public ICommand DuplicateCommand { get; }
@@ -34,7 +34,6 @@ public class HierarchyNodeViewModel : BaseViewModel, IEntitySelectable
     public ObservableField<bool> Expanded { get; } = new(false);
 
     public ObservableCollection<HierarchyNodeViewModel> ChildNodes { get; } = new();
-    public ContextMenuViewModel ContextMenu { get; } = new();
 
     public HierarchyNode<GameEntity> Node { get; }
     
@@ -68,10 +67,7 @@ public class HierarchyNodeViewModel : BaseViewModel, IEntitySelectable
 
         StartRenameCommand = new RelayCommand(StartRename);
         ConfirmRenameCommand = ReactiveCommand.CreateFromTask<string>(ConfirmRename);
-        ContextMenu.AddOption(new ContextMenuOption("New Entity", () => _createChildEntityRequestedAction?.Invoke(this)));
-        ContextMenu.AddOption(new ContextMenuOption("Rename", () => StartRenameCommand.Execute(null)));
-        ContextMenu.AddOption(new ContextMenuOption("Duplicate", () => DuplicateCommand.Execute(null)));
-        ContextMenu.AddOption(new ContextMenuOption("Delete", Delete));
+        CreateChildEntityCommand = new RelayCommand(() => _createChildEntityRequestedAction?.Invoke(this));
         
         _selectionService.RegisterSelectable(this);
     }

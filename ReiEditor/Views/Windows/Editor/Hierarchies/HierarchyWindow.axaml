@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:contextMenu="clr-namespace:ReiEditor.Views.Controls.ContextMenu"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:hierarchies="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Hierarchies"
              xmlns:hierarchies1="clr-namespace:ReiEditor.Views.Windows.Editor.Hierarchies"
              mc:Ignorable="d"
@@ -13,19 +13,10 @@
         <hierarchies:HierarchyWindowViewModel />
     </Design.DataContext>
 
-    <Border Classes="Window">
-        <Grid RowDefinitions="Auto, *">
-
-            <!-- Header -->
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Hierarchy "
-                           VerticalAlignment="Center"
-                           Classes="h5" Foreground="white" />
-
-                <TextBlock Text="{Binding SceneName.Value}"
-                           VerticalAlignment="Center"
-                           Classes="h5" Foreground="white" />
-            </StackPanel>
+    <Border Background="{DynamicResource Rei.Canvas}" BorderBrush="{DynamicResource Rei.Border}"
+            BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*">
+            <ui:ReiPanelHeader Header="Hierarchy" />
 
             <!-- Content -->
             <Border Grid.Row="1" 
@@ -33,17 +24,24 @@
                     PointerPressed="HierarchyContentBorder_OnPointerPressed"
                     KeyDown="RootBorder_OnKeyDown"
                     Focusable="True"
-                    Classes="WindowContent">
+                    Background="Transparent">
                 <FlyoutBase.AttachedFlyout>
-                    <Flyout Placement="Pointer" FlyoutPresenterClasses="Clear">
-                        <contextMenu:ContextMenuView DataContext="{Binding RootContextMenu}" />
-                    </Flyout>
+                    <MenuFlyout Placement="Pointer" FlyoutPresenterTheme="{StaticResource Rei.Menu.Inset}">
+                        <MenuItem Header="New Entity" Command="{Binding CreateRootEntityCommand}"
+                                  Theme="{StaticResource Rei.Menu.Item}">
+                            <MenuItem.Icon>
+                                <PathIcon Width="14" Height="14" Foreground="{DynamicResource Rei.Muted}"
+                                          Data="{StaticResource Rei.Icon.Plus}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
                 </FlyoutBase.AttachedFlyout>
-                <ScrollViewer x:Name="HierarchyScrollViewer"
+                <ScrollViewer x:Name="HierarchyScrollViewer" Classes="rei-scroll"
                               Background="Transparent"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl
+                        Margin="{DynamicResource Rei.TreePadding}"
                         ItemsSource="{Binding Nodes}">
                         <ItemsControl.ItemTemplate>
                             <hierarchies1:HierarchyNodeTemplate />

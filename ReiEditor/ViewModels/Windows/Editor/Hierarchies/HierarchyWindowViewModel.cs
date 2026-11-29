@@ -12,7 +12,6 @@ using ReiEditor.Models.Services.Hierarchies;
 using ReiEditor.Utils.Common;
 using ReiEditor.Utils.Factory;
 using ReiEditor.ViewModels.Common;
-using ReiEditor.ViewModels.Controls;
 using ReiEditor.ViewModels.Windows.Editor.Commands.Entities;
 using ReiEditor.ViewModels.Windows.Editor.Hierarchies.Services;
 
@@ -27,7 +26,7 @@ public class HierarchyWindowViewModel : BaseViewModel
     public ObservableField<string> SceneName { get; } = new("Scene Name");
     public ObservableCollection<HierarchyNodeViewModel> Nodes => _nodeCollectionController.Nodes;
 
-    public ContextMenuViewModel RootContextMenu { get; } = new();
+    public ICommand CreateRootEntityCommand { get; }
 
     private readonly ISelectionService _selectionService;
     private readonly CreateSceneEntityCommand _createSceneEntityCommand;
@@ -70,7 +69,7 @@ public class HierarchyWindowViewModel : BaseViewModel
         SetHierarchy(hierarchy);
 
         ResetSelectionCommand = ReactiveCommand.Create(_selectionHandler.ResetSelection);
-        RootContextMenu.AddOption(new ContextMenuOption("New Entity", ExecuteCreateNewEntityContextMenu));
+        CreateRootEntityCommand = ReactiveCommand.CreateFromTask(() => CreateEntityAndStartRename(null));
         _selectedEntityActionService.RenameEntityRequested += _focusController.HandleRenameEntityRequested;
         _selectionService.SelectionChanged.Subscribe(_selectionHandler.HandleSelectionChanged);
         _selectionService.ActiveSelection.Subscribe(_focusController.HandleActiveSelectionChanged);
@@ -102,11 +101,6 @@ public class HierarchyWindowViewModel : BaseViewModel
             _selectionHandler.HandleNodeSelectionRequested,
             _selectionHandler.HandleNodeContextMenuSelectionRequested,
             ExecuteCreateChildEntityContextMenu);
-    }
-
-    private async void ExecuteCreateNewEntityContextMenu()
-    {
-        await CreateEntityAndStartRename(null);
     }
 
     private async void ExecuteCreateChildEntityContextMenu(HierarchyNodeViewModel parentNode)
