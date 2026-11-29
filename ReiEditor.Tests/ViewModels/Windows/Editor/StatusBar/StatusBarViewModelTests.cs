@@ -1,9 +1,17 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Models.EditorApp.EditorProcedures;
 using ReiEditor.Utils.Common.Procedures;
 using ReiEditor.ViewModels.Windows.Editor.StatusBar;
+using ReiEditor.Views.Windows.Editor.StatusBar;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.StatusBar;
 
@@ -131,16 +139,19 @@ public sealed class StatusBarViewModelTests
         var first = new Procedure("Load");
         service.TrackProcedure(first);
         Assert.Equal("Load...", vm.ActiveProcedureText);
+        Assert.Null(vm.Progress);
         var allChangesOnUi = true;
         vm.PropertyChanged += (_, _) => allChangesOnUi &= Dispatcher.UIThread.CheckAccess();
         await Task.Run(() => first.ReportProgress(0.37));
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Assert.Equal("Load... 37%", vm.ActiveProcedureText);
+        Assert.Equal(0.37, vm.Progress);
         var second = new Procedure("Other");
         service.TrackProcedure(second);
         await Task.Run(() => first.ReportProgress(0.9999));
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Assert.Equal("Other...", vm.ActiveProcedureText);
+        Assert.Null(vm.Progress);
         second.Complete();
         Assert.Equal("Load... 99%", vm.ActiveProcedureText);
         first.ReportProgress(1);
@@ -149,5 +160,71 @@ public sealed class StatusBarViewModelTests
         first.Complete();
         Assert.Equal("Load... 100%", vm.ActiveProcedureText);
         Assert.True(allChangesOnUi);
+    }
+
+    [AvaloniaFact]
+    public void StatusBarKeepsItsHeightAndShowsProgressOnlyWhenKnown()
+    {
+        var service = new EditorProceduresService();
+        using var viewModel = new StatusBarViewModel(service);
+        var app = Application.Current!;
+        var fluent = new FluentTheme();
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml")
+        };
+        app.Styles.Add(fluent);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        Window? window = null;
+        try
+        {
+            var statusBar = new StatusBarView { DataContext = viewModel, VerticalAlignment = VerticalAlignment.Bottom };
+            window = new Window { Width = 640, Height = 220, Content = statusBar };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var ready = statusBar.GetControl<TextBlock>("ReadyStatus");
+            var progress = statusBar.GetControl<ProgressBar>("OperationProgress");
+            var spinner = statusBar.GetControl<ContentControl>("OperationSpinner");
+            var idleBounds = statusBar.Bounds;
+            Assert.Equal(34, idleBounds.Height);
+            Assert.True(ready.IsEffectivelyVisible);
+            Assert.False(progress.IsEffectivelyVisible);
+            Assert.False(spinner.IsEffectivelyVisible);
+
+            var task = new Procedure("Importing assets");
+            service.TrackProcedure(task);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(ready.IsEffectivelyVisible);
+            Assert.True(spinner.IsEffectivelyVisible);
+            Assert.False(progress.IsEffectivelyVisible);
+            Assert.Equal(idleBounds, statusBar.Bounds);
+
+            task.ReportProgress(0.62);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(spinner.IsEffectivelyVisible);
+            Assert.True(progress.IsEffectivelyVisible);
+            Assert.Equal(0.62, progress.Value);
+            Assert.Equal(idleBounds.Width, progress.Bounds.Width);
+            var indicator = Assert.Single(progress.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_Indicator");
+            Assert.InRange(indicator.Bounds.Width, idleBounds.Width * 0.62 - 1, idleBounds.Width * 0.62 + 1);
+            Assert.Equal(Color.Parse("#E7E6E2"), Assert.IsAssignableFrom<ISolidColorBrush>(progress.Foreground).Color);
+            Assert.Equal(idleBounds, statusBar.Bounds);
+
+            task.Complete();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(ready.IsEffectivelyVisible);
+            Assert.False(progress.IsEffectivelyVisible);
+            Assert.False(spinner.IsEffectivelyVisible);
+            Assert.Equal(idleBounds, statusBar.Bounds);
+        }
+        finally
+        {
+            window?.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(fluent);
+        }
     }
 }

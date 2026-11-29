@@ -6,6 +6,7 @@
     <sys:TimeSpan x:Key="Rei.Motion.Switch">00:00:00.140</sys:TimeSpan>
     <sys:TimeSpan x:Key="Rei.Motion.Disclosure">00:00:00.150</sys:TimeSpan>
     <sys:TimeSpan x:Key="Rei.Motion.BusyRing">00:00:01</sys:TimeSpan>
+    <sys:TimeSpan x:Key="Rei.Motion.Progress">00:00:00.120</sys:TimeSpan>
     <sys:TimeSpan x:Key="Rei.Motion.BusyDots">00:00:01.200</sys:TimeSpan>
     <sys:TimeSpan x:Key="Rei.Motion.BusyDotsSecondDelay">00:00:00.400</sys:TimeSpan>
     <sys:TimeSpan x:Key="Rei.Motion.BusyDotsThirdDelay">00:00:00.800</sys:TimeSpan>

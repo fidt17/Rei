@@ -22,6 +22,13 @@ public class StatusBarViewModel : BaseViewModel
         private set => SetField(ref _activeProcedureText, value);
     }
 
+    public double? Progress
+    {
+        get => _progress;
+        private set => SetField(ref _progress, value);
+    }
+
+    private double? _progress;
     private bool _showStatusBar;
     private string _activeProcedureText = "";
     private readonly IEditorProceduresService? _editorProceduresService;
@@ -74,6 +81,7 @@ public class StatusBarViewModel : BaseViewModel
         var procedure = _editorProceduresService?.ActiveProcedures.LastOrDefault();
         ShowStatusBar = procedure != null;
         var progress = procedure?.Progress;
+        Progress = progress;
         var percent = progress >= 1 ? 100 : Math.Min(99, (int)Math.Round((progress ?? 0) * 100));
         ActiveProcedureText = procedure == null ? "" : procedure.Name + "..." + (progress.HasValue ? $" {percent}%" : "");
     }

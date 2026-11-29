@@ -187,4 +187,5 @@
     <StyleInclude Source="ProjectMenu.axaml" />
     <StyleInclude Source="Keycap.axaml" />
     <StyleInclude Source="ToolTip.axaml" />
+    <StyleInclude Source="Progress.axaml" />
 </Styles>

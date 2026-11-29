@@ -1,32 +1,28 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:statusBar="clr-namespace:ReiEditor.ViewModels.Windows.Editor.StatusBar"
-             xmlns:effects="clr-namespace:ReiEditor.Views.Controls.Effects"
-             mc:Ignorable="d" d:DesignWidth="800"
+             xmlns:data="using:Avalonia.Data.Converters"
+             xmlns:vm="using:ReiEditor.ViewModels.Windows.Editor.StatusBar"
              x:Class="ReiEditor.Views.Windows.Editor.StatusBar.StatusBarView"
-             x:DataType="statusBar:StatusBarViewModel">
-
-    <Design.DataContext>
-        <statusBar:StatusBarViewModel />
-    </Design.DataContext>
-
-    <Border Classes="Window" VerticalAlignment="Center"
-            Margin="2,0, 2,0">
-        <StackPanel Orientation="Horizontal"
-                    Spacing="10">
-            <effects:RingSpinner
-                Width="14"
-                Height="14"
-                Thickness="4"
-                StokeDashArray="1"
-                SpinnerColor="{StaticResource White}" 
-                IsVisible="{Binding ShowStatusBar}" />
-
-            <TextBlock 
-                IsVisible="{Binding ShowStatusBar}"
-                Classes="h5" Text="{Binding ActiveProcedureText}" />
-        </StackPanel>
-    </Border>
+             x:DataType="vm:StatusBarViewModel"
+             FontFamily="{DynamicResource Rei.Font.Body}" FontSize="{DynamicResource Rei.BodySize}">
+    <Grid RowDefinitions="Auto,Auto" Background="{DynamicResource Rei.Header}">
+        <Border Height="{DynamicResource Rei.StatusProgressHeight}" Background="{DynamicResource Rei.Border}">
+            <ProgressBar Name="OperationProgress" Classes="rei-progress"
+                         Height="{DynamicResource Rei.StatusProgressHeight}" CornerRadius="0" Maximum="1"
+                         IsVisible="{Binding Progress, Converter={x:Static data:ObjectConverters.IsNotNull}}"
+                         Value="{Binding Progress, Mode=OneWay, TargetNullValue=0}" />
+        </Border>
+        <Grid Grid.Row="1" Height="{DynamicResource Rei.StatusBarHeight}" Margin="12,0">
+            <TextBlock Name="ReadyStatus" Text="Ready" Foreground="{DynamicResource Rei.Muted}"
+                       VerticalAlignment="Center" IsVisible="{Binding !ShowStatusBar, FallbackValue=True}" />
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowStatusBar, FallbackValue=False}">
+                <ContentControl Name="OperationSpinner" Classes="rei-busy-ring"
+                                Theme="{StaticResource Rei.BusyRing}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                IsVisible="{Binding ShowStatusBar}" />
+                <TextBlock Grid.Column="1" Text="{Binding ActiveProcedureText}" Foreground="{DynamicResource Rei.Text}"
+                           FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Grid>
+    </Grid>
 </UserControl>
