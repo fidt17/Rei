@@ -20,15 +20,16 @@ namespace rei::behaviour
         REI_PROFILE_SCOPE(profiling::markers::BEHAVIOURS.Id);
         FOR(e, _f)
         {
-            // here we make a copy for cases when new behaviours would be added during update loop
-            const auto behaviours = GET(e, BehaviourCollection).Behaviours;
+            if (!IS_ALIVE(e) || !HAS(e, BehaviourCollection)) continue;
+            const auto behaviours = GET(e, BehaviourCollection).Updates;
             for (const auto behaviourId : behaviours)
             {
+                if (!IS_ALIVE(e)) break;
+                if (!_entityManager->HasBehaviour(e, behaviourId)) continue;
                 auto& behaviour = _entityManager->GetBehaviour(e, behaviourId);
-                if (behaviour.IsEnabled())
-                {
-                    behaviour.Update();
-                }
+                if (!behaviour.IsEnabled()) continue;
+                REI_PROFILE_SCOPE(profiling::markers::BEHAVIOUR_CALLBACK.Id);
+                behaviour.Update();
             }
         }
     }

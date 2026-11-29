@@ -3,6 +3,7 @@
 
 #include <array>
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Editor/Components/SelectedTag.h"
 #include "glad/glad.h"
 #include "glm/detail/type_quat.hpp"
@@ -22,12 +23,21 @@ void rei::render::Gizmos::Render(const bool drawSelectedBehaviours)
 {
     if (drawSelectedBehaviours)
     {
+        REI_PROFILE_SCOPE(profiling::markers::GIZMOS_SELECTED.Id);
         ECS_WORLD(GetInternalWorld());
         const auto selected = FILTER(editor::SelectedTag, BehaviourCollection);
-        const auto& registry = GetEntityManager().GetBehaviourRegistry();
+        const auto& entities = GetEntityManager();
         FOR(entity, selected)
         {
-            for (const auto id : GET(entity, BehaviourCollection).Behaviours) registry.GetBehaviour(entity, id).OnGizmosSelected();
+            if (!IS_ALIVE(entity) || !HAS(entity, BehaviourCollection)) continue;
+            const auto behaviours = GET(entity, BehaviourCollection).SelectedGizmos;
+            for (const auto id : behaviours)
+            {
+                if (!IS_ALIVE(entity)) break;
+                if (!entities.HasBehaviour(entity, id)) continue;
+                REI_PROFILE_SCOPE(profiling::markers::GIZMO_SELECTION_CALLBACK.Id);
+                entities.GetBehaviour(entity, id).OnGizmosSelected();
+            }
         }
     }
 

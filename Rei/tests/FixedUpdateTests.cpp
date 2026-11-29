@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "support/NativeEngineFixture.h"
 
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Physics/PhysicsService.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
@@ -8,6 +9,67 @@
 using namespace rei;
 using namespace rei::physics;
 using namespace rei::tests;
+
+TEST_CASE("Update and FixedUpdate skip default callbacks and respect live handlers", "[native][physics-step][isolated]")
+{
+    Isolated([]
+    {
+        BehaviourFixture fixture;
+        const auto entity = fixture.Entity(1);
+        fixture.Registry->Del<Transform>(entity);
+        fixture.Add(entity, PROBE_TRANSFORM);
+        fixture.Add(entity, PROBE_A);
+        fixture.Add(entity, PROBE_B);
+        fixture.StartStage();
+        fixture.DeleteStartEvents();
+
+        PhysicsService physics;
+        PhysicsStepSystem system(fixture.World);
+        profiling::ProfilingService profiler;
+        REQUIRE(profiler.Register(profiling::markers::ALL));
+        REQUIRE(std::string_view(profiler.RequestCapture(1).Status) == "queued");
+        profiler.BeginFrame();
+
+        fixture.UpdateStage();
+        CHECK(fixture.Count(PROBE_A, "Update") == 1);
+        CHECK(fixture.Count(PROBE_B, "Update") == 1);
+
+        std::vector<i32> called;
+        bool removeNextHandler = false;
+        fixture.Events->FixedAction = [&](const i32 id, const ecs::Entity, const f32)
+        {
+            called.push_back(id);
+            if (id == PROBE_A && removeNextHandler)
+                fixture.Manager->GetBehaviourRegistry().DeleteBehaviour(entity, PROBE_B);
+        };
+        system.Advance(physics, 1.0 / 60);
+        removeNextHandler = true;
+        system.Advance(physics, 1.0 / 60);
+        removeNextHandler = false;
+        fixture.Add(entity, PROBE_B);
+        system.Advance(physics, 1.0 / 60);
+        fixture.StartStage();
+        fixture.DeleteStartEvents();
+        system.Advance(physics, 1.0 / 60);
+        fixture.Events->FixedAction = {};
+
+        profiler.EndFrame();
+        profiler.BeginFrame();
+        const auto snapshot = profiler.CopySnapshot(profiling::SnapshotView::LastCapture);
+        REQUIRE(snapshot.InvalidFrames == 0);
+        const auto metrics = std::span(snapshot.Metrics).first(snapshot.MetricCount);
+        const auto calls = [&](const u64 id)
+        {
+            const auto metric = std::ranges::find(metrics, id, &profiling::Metric::Id);
+            REQUIRE(metric != metrics.end());
+            return metric->Calls;
+        };
+        const std::vector expected{PROBE_A, PROBE_B, PROBE_A, PROBE_A, PROBE_A, PROBE_B};
+        CHECK(called == expected);
+        CHECK(calls(profiling::markers::BEHAVIOUR_CALLBACK.Id) == 2);
+        CHECK(calls(profiling::markers::FIXED_BEHAVIOUR_CALLBACK.Id) == expected.size());
+    });
+}
 
 TEST_CASE("FixedUpdate applies the same force at different frame rates", "[native][physics-step][isolated]")
 {

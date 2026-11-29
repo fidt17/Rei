@@ -1,9 +1,11 @@
 ﻿#pragma once
+#include <concepts>
 #include <typeindex>
 #include <vector>
 
 #include "Engine/Services.h"
 #include "Modules/Assets/Core/AssetDependency.h"
+#include "Modules/Behaviour/Behaviour.h"
 #include "Modules/Behaviour/Components/BehaviourCollection.h"
 #include "Modules/Scenes/SceneEntity.h"
 
@@ -41,7 +43,9 @@ namespace rei
                         setFromJsonFunc(e, data);
                     }
 
-                    GET(e, BehaviourCollection).Behaviours.push_back(id);
+                    auto& behaviours = GET(e, BehaviourCollection);
+                    behaviours.Behaviours.push_back(id);
+                    ForEachCallback<T>(behaviours, [id](auto& ids) { ids.push_back(id); });
 
                     return t;
                 }
@@ -57,6 +61,7 @@ namespace rei
                     behavioursCollection.Behaviours.erase(
                         std::remove(behavioursCollection.Behaviours.begin(), behavioursCollection.Behaviours.end(), id),
                         behavioursCollection.Behaviours.end());
+                    ForEachCallback<T>(behavioursCollection, [id](auto& ids) { std::erase(ids, id); });
                 }
             });
 
@@ -164,6 +169,18 @@ namespace rei
         }
 
     private:
+        template <typename T, typename Action>
+        static void ForEachCallback(BehaviourCollection& collection, Action action)
+        {
+            // Keep callbacks whose declaration is overloaded or inaccessible to the registry.
+            if constexpr (!requires { { &T::Update } -> std::same_as<decltype(&Behaviour::Update)>; })
+                action(collection.Updates);
+            if constexpr (!requires { { &T::FixedUpdate } -> std::same_as<decltype(&Behaviour::FixedUpdate)>; })
+                action(collection.FixedUpdates);
+            if constexpr (!requires { { &T::OnGizmosSelected } -> std::same_as<decltype(&Behaviour::OnGizmosSelected)>; })
+                action(collection.SelectedGizmos);
+        }
+
         std::unordered_map<i32, std::function<Behaviour&(ecs::Entity, const nlohmann::json&)>> _addMethods{};
         std::unordered_map<i32, std::function<void(ecs::Entity)>> _deleteMethods{};
         std::unordered_map<i32, std::function<Behaviour&(ecs::Entity)>> _getMethods{};

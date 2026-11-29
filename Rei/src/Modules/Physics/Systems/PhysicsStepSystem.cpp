@@ -56,7 +56,7 @@ namespace rei::physics
         for (const auto entity : activeEntities)
         {
             if (!IS_ALIVE(entity) || !HAS(entity, ActiveTag) || !HAS(entity, BehaviourCollection)) continue;
-            const auto behaviours = GET(entity, BehaviourCollection).Behaviours;
+            const auto behaviours = GET(entity, BehaviourCollection).FixedUpdates;
             for (const auto id : behaviours)
             {
                 if (!IS_ALIVE(entity) || !HAS(entity, ActiveTag)) break;

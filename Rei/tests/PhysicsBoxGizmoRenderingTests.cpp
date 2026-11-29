@@ -2,6 +2,7 @@
 #include "Modules/Physics/PhysicsService.h"
 #include "support/PhysicsGizmoTestSupport.h"
 #include "support/PhysicsSceneTestSupport.h"
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Engine/Services.h"
 #include "Modules/Editor/Components/SelectedTag.h"
 #include "Modules/Render/Mesh/VertexObjects/CubeVertexObject.h"
@@ -58,6 +59,18 @@ TEST_CASE("Selected BoxCollider draws a green frame in the editor viewport", "[n
             Refresh();
         });
         const auto selected = Capture(engine);
+        engine.OnEngineThread([]
+        {
+            REQUIRE(std::string_view(GetProfiler().RequestCapture(3).Status) == "queued");
+        });
+        engine.WaitForNextFrames(5);
+        const auto profile = GetProfiler().CopySnapshot(profiling::SnapshotView::LastCapture);
+        REQUIRE(profile.FrameCount == 3);
+        REQUIRE(profile.InvalidFrames == 0);
+        const auto metrics = std::span(profile.Metrics).first(profile.MetricCount);
+        const auto callbacks = std::ranges::find(metrics, profiling::markers::GIZMO_SELECTION_CALLBACK.Id, &profiling::Metric::Id);
+        REQUIRE(callbacks != metrics.end());
+        CHECK(callbacks->Calls == 3);
         engine.OnEngineThread([&]
         {
             GetEntityManager().GetBehaviourRegistry().SetBehaviourData(box, BOX_COLLIDER_ID,

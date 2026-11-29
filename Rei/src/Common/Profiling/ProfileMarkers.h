@@ -6,6 +6,7 @@ namespace rei::profiling::markers
     inline constexpr auto WINDOW = MakeScope("Rei.Window.Input");
     inline constexpr auto UPDATE = MakeScope("Rei.Update");
     inline constexpr auto BEHAVIOURS = MakeScope("Rei.Behaviours.Update");
+    inline constexpr auto BEHAVIOUR_CALLBACK = MakeScope("Rei.Behaviours.Update.Callback");
     inline constexpr auto FIXED_BEHAVIOURS = MakeScope("Rei.Behaviours.FixedUpdate");
     inline constexpr auto FIXED_BEHAVIOUR_CALLBACK = MakeScope("Rei.Behaviours.FixedUpdate.Callback");
     inline constexpr auto APP = MakeScope("Rei.App.Update");
@@ -38,6 +39,8 @@ namespace rei::profiling::markers
     inline constexpr auto MODEL_MATRIX = MakeScope("Rei.Render.ModelMatrix");
     inline constexpr auto MESH_SUBMIT = MakeScope("Rei.Render.Mesh.Submit");
     inline constexpr auto HELPERS = MakeScope("Rei.Render.Helpers");
+    inline constexpr auto GIZMOS_SELECTED = MakeScope("Rei.Render.Gizmos.Selected");
+    inline constexpr auto GIZMO_SELECTION_CALLBACK = MakeScope("Rei.Render.Gizmos.Selected.Callback");
     inline constexpr auto OUTPUT = MakeScope("Rei.Render.Output");
     inline constexpr auto OUTLINE_COMPOSITE = MakeScope("Rei.Render.Outline.Composite");
     inline constexpr auto UI = MakeScope("Rei.UI.Render");
@@ -84,8 +87,10 @@ namespace rei::profiling::markers
     inline constexpr auto PICK_SELECTION_CANDIDATES = MakeCounter("Rei.Picking.SelectionCandidates");
     inline constexpr auto TASK_COUNT = MakeCounter("Rei.Tasks.Count");
 
-    inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, FIXED_BEHAVIOURS, FIXED_BEHAVIOUR_CALLBACK, APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
-        RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, LIGHTING_APPLY, OBJECT_DATA, MODEL_MATRIX, MESH_SUBMIT, HELPERS, OUTPUT, OUTLINE_COMPOSITE,
+    inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, BEHAVIOUR_CALLBACK, FIXED_BEHAVIOURS, FIXED_BEHAVIOUR_CALLBACK,
+        APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
+        RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, LIGHTING_APPLY, OBJECT_DATA, MODEL_MATRIX, MESH_SUBMIT,
+        HELPERS, GIZMOS_SELECTED, GIZMO_SELECTION_CALLBACK, OUTPUT, OUTLINE_COMPOSITE,
         UI, UI_COLLECT, UI_IMAGE, UI_TEXT, UI_TEXT_LAYOUT, UI_TEXT_MEASURE, UI_TEXT_GEOMETRY, UI_TEXT_SUBMIT,
         MATERIAL, MATERIAL_TEXTURES, MATERIAL_PROPERTIES, MATERIAL_FALLBACK_TEXTURES, OVERLAY, CAPTURE, SWAP, SCENE_LOAD, SCENE_SYNC,
         PHYSICS_SYNC_COLLIDERS, PHYSICS_COLLECT_COLLIDERS, PHYSICS_RETIRE_BODIES, PHYSICS_SYNC_BODIES,
