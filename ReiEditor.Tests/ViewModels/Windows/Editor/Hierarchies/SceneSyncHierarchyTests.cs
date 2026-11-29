@@ -32,6 +32,7 @@ using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Components;
 using ReiEditor.Views.DesignSystem.Controls;
 using ReiEditor.Views.Windows.Editor.Hierarchies;
+using ReiEditor.Views.Windows.Editor.Monitor;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Hierarchies;
 
@@ -139,6 +140,46 @@ public sealed class SceneSyncHierarchyTests
             Monitor.Dispose();
             Selection.SelectionChanged.Unsubscribe(_highlights.HandleSelectionChanged);
             Nodes.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MonitorEmptyMessageDisappearsWhenAnEntityIsSelected()
+    {
+        using var fixture = new Fixture();
+        var app = Application.Current!;
+        var theme = new FluentTheme();
+        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(theme);
+        app.Styles.Add(legacy);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        var window = new Window { Width = 320, Height = 420 };
+        try
+        {
+            var monitor = new MonitorWindow { DataContext = fixture.Monitor };
+            window.Content = monitor;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var empty = monitor.GetControl<TextBlock>("EmptyMonitor");
+            Assert.True(empty.IsEffectivelyVisible);
+
+            fixture.Send([State(1)], snapshot: true, selected: [1]);
+            window.UpdateLayout();
+            Assert.False(empty.IsEffectivelyVisible);
+            Assert.Contains(monitor.GetVisualDescendants().OfType<ReiFieldRow>(), row => Equals(row.Header, "Name"));
+
+            fixture.Send([], removed: [1], selected: []);
+            Assert.True(empty.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(legacy);
+            app.Styles.Remove(theme);
         }
     }
 

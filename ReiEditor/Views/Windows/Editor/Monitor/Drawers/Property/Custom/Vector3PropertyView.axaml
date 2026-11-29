@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -18,58 +18,30 @@
         <Grid ColumnDefinitions="Auto, *">
             <TextBlock
                 Grid.Column="0"
-                Width="110"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <StackPanel Orientation="Horizontal"
-                        Grid.Column="1">
+            <Grid Grid.Column="1" ColumnDefinitions="*,6,*,6,*">
+                <Grid ColumnDefinitions="14,*">
+                    <TextBlock VerticalAlignment="Center" FontSize="14" Classes="rei-muted" Text="X" />
+                    <textBoxes:ReiTextBox Grid.Column="1" Classes="rei-inspector-input"
+                                         IsFloat="True" VerticalAlignment="Center" Text="{Binding X, Mode=TwoWay}" />
+                </Grid>
 
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock
-                        Margin="0,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="X" />
-                    <textBoxes:ReiTextBox
-                        IsFloat="True"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        Text="{Binding X, Mode=TwoWay}" />
-                </StackPanel>
+                <Grid Grid.Column="2" ColumnDefinitions="14,*">
+                    <TextBlock VerticalAlignment="Center" FontSize="14" Classes="rei-muted" Text="Y" />
+                    <textBoxes:ReiTextBox Grid.Column="1" Classes="rei-inspector-input"
+                                         IsFloat="True" VerticalAlignment="Center" Text="{Binding Y, Mode=TwoWay}" />
+                </Grid>
 
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock
-                        Margin="5,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="Y" />
-                    <textBoxes:ReiTextBox
-                        IsFloat="True"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        Text="{Binding Y, Mode=TwoWay}" />
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock
-                        Margin="5,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="Z" />
-                    <textBoxes:ReiTextBox
-                        IsFloat="True"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        Text="{Binding Z, Mode=TwoWay}" />
-                </StackPanel>
-
-            </StackPanel>
+                <Grid Grid.Column="4" ColumnDefinitions="14,*">
+                    <TextBlock VerticalAlignment="Center" FontSize="14" Classes="rei-muted" Text="Z" />
+                    <textBoxes:ReiTextBox Grid.Column="1" Classes="rei-inspector-input"
+                                         IsFloat="True" VerticalAlignment="Center" Text="{Binding Z, Mode=TwoWay}" />
+                </Grid>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

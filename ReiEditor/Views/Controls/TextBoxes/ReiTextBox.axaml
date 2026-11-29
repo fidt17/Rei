@@ -10,11 +10,16 @@
         <x:Double x:Key="TextControlThemeMinHeight">10</x:Double>
     </UserControl.Resources>
 
+    <UserControl.Styles>
+        <Style Selector="textBoxes|ReiTextBox:not(.rei-inspector-input) > TextBox">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="5,0,0,0" />
+        </Style>
+    </UserControl.Styles>
+
     <TextBox
-        Padding="5,0,0,0"
         VerticalContentAlignment="Center"
         LostFocus="InputElement_OnLostFocus"
-        Height="24"
         Text="{Binding TextInternal, RelativeSource={RelativeSource AncestorType=textBoxes:ReiTextBox}, Mode=TwoWay}">
         <TextBox.KeyBindings>
             <KeyBinding Command="{Binding LoseFocus, RelativeSource={RelativeSource AncestorType=textBoxes:ReiTextBox}}" Gesture="Escape" />

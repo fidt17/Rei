@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+             x:Class="ReiEditor.Views.DesignSystem.Controls.ReiTexturePreviewButton">
+    <UserControl.Resources>
+        <DrawingBrush x:Key="TextureCheckerboard" TileMode="Tile" Stretch="None" DestinationRect="0,0,12,12">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="{DynamicResource Rei.Elevated}" Geometry="M 0,0 H 12 V 12 H 0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource Rei.Hover}" Geometry="M 0,0 H 6 V 6 H 0 Z M 6,6 H 12 V 12 H 6 Z" />
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+    <Button Name="PreviewButton" Classes="rei quiet rei-tooltip-target" Width="42" Height="{DynamicResource Rei.InputHeight}" MinHeight="0" Padding="2"
+            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+        <ToolTip.Tip>
+            <ui:ReiToolTip Content="Enlarge texture" />
+        </ToolTip.Tip>
+        <Border CornerRadius="4" ClipToBounds="True" Background="{StaticResource TextureCheckerboard}">
+            <Image Name="Thumbnail" Stretch="Uniform" />
+        </Border>
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="4" FlyoutPresenterClasses="rei-popover">
+                <StackPanel Width="320" Spacing="6">
+                    <Border Background="{StaticResource TextureCheckerboard}" Height="300" CornerRadius="4" ClipToBounds="True">
+                        <Image Name="PreviewImage" Stretch="Uniform" />
+                    </Border>
+                    <TextBlock Name="Description" Classes="rei-muted" TextWrapping="Wrap" />
+                </StackPanel>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

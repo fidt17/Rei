@@ -16,13 +16,12 @@
         <Grid ColumnDefinitions="Auto, *">
             <TextBlock
                 Grid.Column="0"
-                Width="120"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <CheckBox Grid.Column="1" HorizontalAlignment="Left"
+            <CheckBox Grid.Column="1" HorizontalAlignment="Left" Classes="rei-inspector-checkbox"
                       Cursor="Hand"
                       IsChecked="{Binding Value, Mode=TwoWay}" />
         </Grid>

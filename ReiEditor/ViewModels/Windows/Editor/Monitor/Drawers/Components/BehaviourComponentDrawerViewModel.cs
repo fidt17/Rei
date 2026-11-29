@@ -156,13 +156,22 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
     private ContextMenuViewModel SetupContextMenu(BehaviourAssetInfo behaviourInfo)
     {
         var contextMenu = new ContextMenuViewModel();
-        contextMenu.AddOption(new ContextMenuOption("Show in project", () => ShowInProject(behaviourInfo)));
-        contextMenu.AddOption(new ContextMenuOption("Edit", () => EditBehaviourSource(behaviourInfo)));
+        if (BehaviourComponent.Id == _behaviourRegistry.GetIdByName(EngineBehavioursConstants.TRANSFORM)) return contextMenu;
+
+        if (!behaviourInfo.IsEngineBehaviour)
+        {
+            contextMenu.AddOption(new ContextMenuOption("Show script in project", () => ShowInProject(behaviourInfo)) { IconKey = "Rei.Icon.Folder" });
+            contextMenu.AddOption(new ContextMenuOption("Edit script", () => EditBehaviourSource(behaviourInfo)) { IconKey = "Rei.Icon.Rename" });
+        }
         contextMenu.AddOption(new ContextMenuOption(
             "Delete Component",
             DeleteComponent,
             () => !_behaviourComponentsService.TryGetRequiringComponent(_entity, BehaviourComponent.Id, out _),
-            () => GetDeleteComponentToolTip(behaviourInfo)));
+            () => GetDeleteComponentToolTip(behaviourInfo))
+        {
+            IconKey = "Rei.Icon.Trash",
+            IsDestructive = true
+        });
 
         return contextMenu;
     }

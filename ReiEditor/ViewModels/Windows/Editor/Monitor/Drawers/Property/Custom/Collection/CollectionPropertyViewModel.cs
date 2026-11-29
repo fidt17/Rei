@@ -187,15 +187,32 @@ public class CollectionPropertyViewModel : BaseViewModel
         return true;
     }
 
+    public bool MoveItem(CollectionItemViewModel item, int destination)
+    {
+        if (_disposed || _property.Value is not List<SerializedProperty> items || destination < 0 || destination >= items.Count) return false;
+        var source = items.IndexOf(item.Property);
+        if (source < 0 || source == destination) return false;
+
+        var updatedItems = _commitProperty == null ? items : new List<SerializedProperty>(items);
+        updatedItems.RemoveAt(source);
+        updatedItems.Insert(destination, item.Property);
+        CommitOrder(updatedItems);
+        return true;
+    }
+
     private void RemoveItem(SerializedProperty item)
     {
         if (_property.Value is not List<SerializedProperty> items) return;
         var updatedItems = _commitProperty == null ? items : new List<SerializedProperty>(items);
         if (!updatedItems.Remove(item)) return;
+        CommitOrder(updatedItems);
+    }
 
+    private void CommitOrder(List<SerializedProperty> items)
+    {
         if (_commitProperty != null)
         {
-            _commitProperty(_property, updatedItems);
+            _commitProperty(_property, items);
             return;
         }
 

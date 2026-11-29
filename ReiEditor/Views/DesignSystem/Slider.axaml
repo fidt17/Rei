@@ -1,0 +1,85 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.SliderThumb" TargetType="Thumb">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Background" Value="{DynamicResource Rei.Accent}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.AccentHover}" />
+            </Style>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.Slider" TargetType="Slider">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="FocusFrame" Background="Transparent" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="5,0">
+                        <Grid>
+                            <Border Name="Rail" Background="{DynamicResource Rei.InputBorder}" CornerRadius="2"
+                                    Height="4" VerticalAlignment="Center" IsHitTestVisible="False" />
+                            <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                                   Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+                                <Track.DecreaseButton>
+                                    <RepeatButton Name="PART_DecreaseButton" Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate>
+                                                <Border Background="Transparent">
+                                                    <Border Name="Fill" Background="{DynamicResource Rei.Accent}" CornerRadius="2"
+                                                            Height="4" VerticalAlignment="Center" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseButton>
+                                <Track.IncreaseButton>
+                                    <RepeatButton Name="PART_IncreaseButton" Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate>
+                                                <Border Background="Transparent" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseButton>
+                                <Thumb Name="Handle" Theme="{StaticResource Rei.SliderThumb}" />
+                            </Track>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:focus-visible">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+            <Style Selector="^.wide /template/ Border#Rail">
+                <Setter Property="Height" Value="8" />
+                <Setter Property="CornerRadius" Value="4" />
+            </Style>
+            <Style Selector="^.wide /template/ Thumb#Handle">
+                <Setter Property="Width" Value="9" />
+                <Setter Property="Height" Value="18" />
+                <Setter Property="CornerRadius" Value="3" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="Slider.rei-slider[Orientation=Horizontal]">
+        <Setter Property="Theme" Value="{StaticResource Rei.Slider}" />
+    </Style>
+    <Style Selector="Slider.rei-slider.wide[Orientation=Horizontal] RepeatButton#PART_DecreaseButton /template/ Border#Fill">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+</Styles>

@@ -18,20 +18,35 @@
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Background="Transparent">
-                        <Border Name="ThumbFill" Width="4" HorizontalAlignment="Center" CornerRadius="2"
+                        <Border Name="ThumbFill" CornerRadius="2"
                                 Background="{TemplateBinding Background}" />
                     </Border>
                 </ControlTemplate>
             </Setter>
+            <Style Selector="^ /template/ Border#ThumbFill">
+                <Setter Property="Width" Value="4" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
             <Style Selector="^:pointerover">
                 <Setter Property="Background" Value="{DynamicResource Rei.Muted}" />
             </Style>
         </ControlTheme>
-        <ControlTheme x:Key="Rei.VerticalScrollBar" TargetType="ScrollBar">
+        <ControlTheme x:Key="Rei.HorizontalScrollThumb" TargetType="Thumb" BasedOn="{StaticResource Rei.ScrollThumb}">
+            <Setter Property="MinWidth" Value="24" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Style Selector="^ /template/ Border#ThumbFill">
+                <Setter Property="Width" Value="NaN" />
+                <Setter Property="Height" Value="4" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.ScrollBar" TargetType="ScrollBar">
             <Setter Property="Width" Value="12" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True"
+                    <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}"
                            Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                            ViewportSize="{TemplateBinding ViewportSize}" Value="{TemplateBinding Value, Mode=TwoWay}">
                         <Track.DecreaseButton>
@@ -40,16 +55,30 @@
                         <Track.IncreaseButton>
                             <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Rei.ScrollPage}" />
                         </Track.IncreaseButton>
-                        <Thumb Name="ReiScrollThumb" Theme="{StaticResource Rei.ScrollThumb}" />
+                        <Thumb Name="ReiScrollThumb" />
                     </Track>
                 </ControlTemplate>
             </Setter>
+            <Style Selector="^[Orientation=Vertical] /template/ Track#PART_Track">
+                <Setter Property="IsDirectionReversed" Value="True" />
+            </Style>
+            <Style Selector="^[Orientation=Vertical] /template/ Thumb#ReiScrollThumb">
+                <Setter Property="Theme" Value="{StaticResource Rei.ScrollThumb}" />
+            </Style>
+            <Style Selector="^[Orientation=Horizontal] /template/ Thumb#ReiScrollThumb">
+                <Setter Property="Theme" Value="{StaticResource Rei.HorizontalScrollThumb}" />
+            </Style>
         </ControlTheme>
     </Styles.Resources>
-    <Style Selector="ScrollViewer.rei-scroll">
+    <Style Selector="ScrollViewer.rei-scroll, TextBox.rei-scroll-text /template/ ScrollViewer#PART_ScrollViewer">
         <Setter Property="AllowAutoHide" Value="False" />
     </Style>
-    <Style Selector="ScrollViewer.rei-scroll /template/ ScrollBar#PART_VerticalScrollBar">
-        <Setter Property="Theme" Value="{StaticResource Rei.VerticalScrollBar}" />
+    <Style Selector="ScrollViewer.rei-scroll /template/ ScrollBar#PART_VerticalScrollBar, TextBox.rei-scroll-text ScrollViewer /template/ ScrollBar#PART_VerticalScrollBar">
+        <Setter Property="Theme" Value="{StaticResource Rei.ScrollBar}" />
+    </Style>
+    <Style Selector="TextBox.rei-scroll-text ScrollViewer /template/ ScrollBar#PART_HorizontalScrollBar">
+        <Setter Property="Theme" Value="{StaticResource Rei.ScrollBar}" />
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Height" Value="12" />
     </Style>
 </Styles>

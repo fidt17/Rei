@@ -10,20 +10,22 @@
         <drawers:AssetMonitorDrawerViewModel />
     </Design.DataContext>
 
-    <Border Padding="10">
+    <Border Padding="{DynamicResource Rei.InspectorPadding}">
         <Grid RowDefinitions="Auto,Auto,Auto,*">
-            <TextBlock Classes="h4" Text="{Binding AssetName}" />
+            <TextBlock Classes="rei-inspector-title" Text="{Binding AssetName}" />
             <TextBlock Grid.Row="1"
                        Text="{Binding AssetIdLabel}"
                        IsVisible="{Binding ShowAssetIdLabel}"
                        Margin="0,6,0,0"
-                       Foreground="{StaticResource Gray_2}" />
+                       Classes="rei-muted" />
             <TextBlock Grid.Row="2"
                        Text="{Binding AssetSizeLabel}"
                        IsVisible="{Binding ShowAssetSizeLabel}"
                        Margin="0,6,0,0"
-                       Foreground="{StaticResource Gray_2}" />
-            <TextBox Grid.Row="3"
+                       Classes="rei-muted" />
+            <TextBox Grid.Row="3" Classes="rei-scroll-text rei-text-field"
+                     Height="NaN" MaxHeight="320"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                      Text="{Binding FileContent}"
                      Margin="0,6,0,0"
                      IsVisible="{Binding HasFileContentPreview}"

@@ -11,14 +11,14 @@
         <components:TextComponentDrawerViewModel />
     </Design.DataContext>
 
-    <Border Classes="MonitorComponent">
+    <Border Classes="rei-inspector-section" Padding="10,8">
 
         <ItemsControl
             ItemsSource="{Binding Texts}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <TextBlock
-                        Classes="h5"
+                        Foreground="{DynamicResource Rei.Text}"
                         TextWrapping="Wrap"
                         Text="{Binding}" />
                 </DataTemplate>

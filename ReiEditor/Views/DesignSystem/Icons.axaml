@@ -23,4 +23,5 @@
     <StreamGeometry x:Key="Rei.Icon.Rename">F0 M 2,11 L 11,2 L 14,5 L 5,14 H 2 Z M 4,11.6 V 12 H 4.5 L 11.5,5 L 11,4.5 Z</StreamGeometry>
     <StreamGeometry x:Key="Rei.Icon.Duplicate">F0 M 2,2 H 10 V 4 H 4 V 10 H 2 Z M 6,6 H 14 V 14 H 6 Z M 7.5,7.5 V 12.5 H 12.5 V 7.5 Z</StreamGeometry>
     <StreamGeometry x:Key="Rei.Icon.Trash">M 2,4 H 14 V 5 H 2 Z M 6,2 H 10 V 3 H 6 Z M 4,6 H 5 V 13 H 11 V 6 H 12 V 14 H 4 Z M 7,6 H 8 V 11 H 7 Z M 9,6 H 10 V 11 H 9 Z</StreamGeometry>
+    <StreamGeometry x:Key="Rei.Icon.SelectAsset">F0 M 8,1 A 7,7 0 1 0 8,15 A 7,7 0 1 0 8,1 Z M 8,2.5 A 5.5,5.5 0 1 0 8,13.5 A 5.5,5.5 0 1 0 8,2.5 Z M 8,5 A 3,3 0 1 0 8,11 A 3,3 0 1 0 8,5 Z</StreamGeometry>
 </ResourceDictionary>

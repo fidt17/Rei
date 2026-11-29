@@ -7,6 +7,7 @@ namespace ReiEditor.Models.Services.Assets.Scripting;
 public class BehaviourAssetInfo : SerializableObjectInfo
 {
     public int BehaviourId { get; }
+    public bool IsEngineBehaviour { get; }
     public IReadOnlyList<string> RequiredComponentNames { get; }
 
     public BehaviourAssetInfo(string behaviourNamespace,
@@ -15,10 +16,11 @@ public class BehaviourAssetInfo : SerializableObjectInfo
         ObjectFile<string> source,
         Dictionary<string, SerializedPropertyData> serializedProperties,
         IReadOnlyList<string> requiredComponentNames,
-        string includePath)
+        string includePath, bool isEngineBehaviour = false)
         : base(behaviourNamespace, objectName, false, source, serializedProperties, includePath)
     {
         BehaviourId = behaviourId;
+        IsEngineBehaviour = isEngineBehaviour;
         RequiredComponentNames = requiredComponentNames;
     }
 }

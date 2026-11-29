@@ -40,6 +40,22 @@ public sealed class CollectionPropertyViewModelTests
         Assert.Equal(new object?[] { 20, 0 }, items.Select(x => x.Value).ToArray());
     }
 
+    [AvaloniaFact]
+    public void ReorderingMovesTheSelectedOccurrenceAndRejectsInvalidTargets()
+    {
+        var property = TestCollection(7, 10, 7);
+        using var vm = TestCreateViewModel(property);
+        var item = vm.Value[2];
+        Assert.False(vm.MoveItem(item, -1));
+        Assert.False(vm.MoveItem(item, 2));
+        Assert.True(vm.MoveItem(item, 1));
+
+        var items = Assert.IsType<List<SerializedProperty>>(property.Value);
+        Assert.Equal(new object?[] { 7, 7, 10 }, items.Select(x => x.Value));
+        Assert.Equal(new[] { "[0]", "[1]", "[2]" }, items.Select(x => x.Name));
+        Assert.Same(item.Property, items[1]);
+    }
+
     /// <summary>
     /// Structure notification with unchanged item references preserves wrapper and child editor instances.
     /// </summary>

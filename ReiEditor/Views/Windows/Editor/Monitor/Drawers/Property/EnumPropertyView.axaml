@@ -3,7 +3,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:property="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property"
-             xmlns:property1="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.EnumPropertyView"
              x:DataType="property:EnumPropertyViewModel">
@@ -21,16 +20,15 @@
             <TextBlock
                 x:Name="PropertyNameTextBlock"
                 Grid.Column="0"
-                Width="120"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <ComboBox
+            <ComboBox Classes="rei-dropdown"
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                Width="{Binding ComboBoxWidth, RelativeSource={RelativeSource AncestorType=property1:EnumPropertyView}}"
+                HorizontalAlignment="Stretch"
                 SelectedValue="{Binding SelectedValue, Mode=TwoWay}"
                 ItemsSource="{Binding Options}" />
         </Grid>

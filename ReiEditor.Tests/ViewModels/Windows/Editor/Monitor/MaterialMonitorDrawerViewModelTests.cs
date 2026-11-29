@@ -410,6 +410,7 @@ public sealed class MaterialMonitorDrawerViewModelTests
         void AssertState(float strength, float alpha, string id)
         {
             Assert.Equal((strength, 0f, 0f, 0f, alpha, id), (number.Value, color.R, color.G, color.B, color.A, texture.SelectedAssetId));
+            Assert.Equal(id == "paint" ? "C:/Assets/paint.png" : null, texture.SelectedTexturePreviewPath);
             var properties = JObject.FromObject(material.Properties);
             Assert.Equal(strength, properties["strength"]!.Value<float>());
             Assert.Equal(alpha, properties["tint"]?["a"]?.Value<float>() ?? 1f);

@@ -1,0 +1,119 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:textBoxes="using:ReiEditor.Views.Controls.TextBoxes">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.SectionDisclosure" TargetType="ToggleButton">
+            <Setter Property="MinHeight" Value="{DynamicResource Rei.SectionHeaderHeight}" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.SmallRadius}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid ColumnDefinitions="12,8,*">
+                            <Path Name="Chevron" Data="M 1,1 L 5,5 L 1,9" StrokeThickness="1.3" StrokeLineCap="Round"
+                                  StrokeJoin="Round" Stroke="{DynamicResource Rei.Muted}" IsHitTestVisible="False"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter Grid.Column="2" Content="{TemplateBinding Content}"
+                                              Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Path#Chevron">
+                <Setter Property="RenderTransform" Value="rotate(0deg)" />
+            </Style>
+            <Style Selector="^:checked /template/ Path#Chevron">
+                <Setter Property="RenderTransform" Value="rotate(90deg)" />
+            </Style>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+            </Style>
+            <Style Selector="^:focus-visible">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="ToggleButton.rei-section-disclosure">
+        <Setter Property="Theme" Value="{StaticResource Rei.SectionDisclosure}" />
+    </Style>
+    <Style Selector="Window.rei-motion ToggleButton.rei-section-disclosure /template/ Path#Chevron">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Rei.Motion.Disclosure}"
+                                               Easing="{StaticResource Rei.Motion.EaseOut}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.rei-collection-drop-marker">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Height" Value="{DynamicResource Rei.DividerSize}" />
+        <Setter Property="Background" Value="{DynamicResource Rei.Accent}" />
+    </Style>
+    <Style Selector="Grid.drop-before > Border.rei-collection-drop-marker">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Grid.drop-after > Border.rei-collection-drop-marker">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="CheckBox.rei-inspector-checkbox">
+        <Setter Property="MinHeight" Value="{DynamicResource Rei.InputHeight}" />
+        <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+    </Style>
+    <Style Selector="Button.rei-clear">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Muted}" />
+    </Style>
+    <Style Selector="Border.rei-inspector-section">
+        <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+        <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.ControlRadius}" />
+    </Style>
+    <Style Selector="Border.rei-inspector-section-header">
+        <Setter Property="MinHeight" Value="{DynamicResource Rei.SectionHeaderHeight}" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="TextBlock.rei-inspector-title">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="textBoxes|ReiTextBox.rei-inspector-input TextBox">
+        <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource Rei.InputPadding}" />
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Rei.Text}" />
+    </Style>
+    <Style Selector="textBoxes|ReiTextBox.rei-inspector-input TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+        <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.SmallRadius}" />
+    </Style>
+    <Style Selector="textBoxes|ReiTextBox.rei-inspector-input TextBox:focus-within /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+    </Style>
+    <Style Selector="FlyoutPresenter.rei-popover">
+        <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+        <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.PopupRadius}" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+</Styles>

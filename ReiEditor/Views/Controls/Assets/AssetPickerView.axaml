@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:vm="clr-namespace:ReiEditor.ViewModels.Controls.Assets"
              xmlns:search="clr-namespace:ReiEditor.Views.Controls.SearchField"
              mc:Ignorable="d"
@@ -9,27 +10,61 @@
              x:DataType="vm:AssetPickerViewModel">
 
     <UserControl.Styles>
+        <Style Selector="Border#PickerSurface">
+            <Setter Property="Padding" Value="1" />
+        </Style>
+        <Style Selector=":is(UserControl).rei-monitor-picker Border#PickerSurface">
+            <Setter Property="Padding" Value="0" />
+        </Style>
         <Style Selector="Border.asset-name">
             <Setter Property="BorderBrush" Value="{StaticResource Gray_0}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{StaticResource Dark_3}" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Height" Value="26" />
+        </Style>
+        <Style Selector="Label#AssetLabel">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="15,0" />
         </Style>
         <Style Selector="Border.asset-name.missing">
             <Setter Property="BorderBrush" Value="{StaticResource Error}" />
         </Style>
+        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name">
+            <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+        </Style>
+        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
+        </Style>
+        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+        </Style>
+        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name.missing">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Danger}" />
+        </Style>
+        <Style Selector=":is(UserControl).rei-monitor-picker Label#AssetLabel">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="ContentTemplate">
+                <DataTemplate>
+                    <TextBlock Text="{ReflectionBinding}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Rei.Text}" />
+                </DataTemplate>
+            </Setter>
+        </Style>
     </UserControl.Styles>
 
-    <Border Padding="1"
+    <Border Name="PickerSurface"
             DragDrop.AllowDrop="True">
         <Grid ColumnDefinitions="*, Auto" VerticalAlignment="Center">
             <Border
                 x:Name="LabelBorder"
                 Classes="asset-name"
                 Grid.Column="0"
-                Height="26"
                 Margin="0,0,6,0"
                 VerticalAlignment="Center"
-                Background="{StaticResource Dark_3}"
-                CornerRadius="2"
                 Focusable="True"
                 Cursor="Hand"
                 PointerPressed="LabelBorder_OnPointerPressed"
@@ -43,52 +78,33 @@
                         <Setter Property="BorderBrush" Value="{StaticResource Gray_3}"></Setter>
                     </Style>
                 </Border.Styles>
-                <Label
-                    HorizontalContentAlignment="Center"
+                <Label Name="AssetLabel"
                     Background="{StaticResource Clear}"
                     Foreground="{StaticResource Gray_3}"
                     VerticalContentAlignment="Center"
-                    Margin="15,0"
                     Content="{Binding AssetName}" />
             </Border>
 
             <Button x:Name="SelectButton"
                     Grid.Column="1"
-                    Width="26"
-                    Height="26"
-                    Padding="0"
+                    Classes="rei quiet rei-toolbar-action icon-only rei-tooltip-target"
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
-                    IsEnabled="{Binding IsSelectionSupported}"
-                    ToolTip.Tip="Select asset">
-                <Grid Width="16" Height="16">
-                    <Ellipse
-                        Width="14"
-                        Height="14"
-                        StrokeThickness="2"
-                        Stroke="White"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
-                    <Ellipse
-                        Width="6"
-                        Height="6"
-                        StrokeThickness="2"
-                        Stroke="White"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
-                </Grid>
+                    IsEnabled="{Binding IsSelectionSupported}">
+                <ToolTip.Tip><ui:ReiToolTip Content="Select asset" /></ToolTip.Tip>
+                <PathIcon Width="14" Height="14" Data="{DynamicResource Rei.Icon.SelectAsset}" />
                 <Button.Flyout>
-                    <Flyout FlyoutPresenterClasses="Default"
+                    <Flyout FlyoutPresenterClasses="rei-popover" Placement="BottomEdgeAlignedRight" VerticalOffset="4"
                             Opened="SearchFlyout_OnOpened">
-                        <StackPanel Spacing="6">
+                        <StackPanel Width="224" Spacing="6">
                             <search:SearchFieldView
                                 x:Name="SearchFieldControl"
                                 DataContext="{Binding SearchField}" />
-                            <ScrollViewer MaxHeight="260">
+                            <ScrollViewer Classes="rei-scroll" MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl ItemsSource="{Binding SearchResults}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="vm:AssetSearchItemViewModel">
-                                            <Button
+                                            <Button Classes="rei quiet rei-toolbar-action"
                                                 HorizontalAlignment="Stretch"
                                                 HorizontalContentAlignment="Left"
                                                 Height="28"

@@ -14,7 +14,7 @@
              x:DataType="property1:PropertiesDisplayControl">
     <ItemsControl
         ItemsSource="{Binding Value, RelativeSource={RelativeSource AncestorType=property1:PropertiesDisplayControl}}"
-        Padding="10">
+        Padding="{Binding RowsPadding, RelativeSource={RelativeSource AncestorType=property1:PropertiesDisplayControl}}">
         <ItemsControl.DataTemplates>
             <DataTemplate DataType="property:PropertyHeaderViewModel">
                 <StackPanel Margin="1,12,1,6" Spacing="5">
@@ -40,7 +40,7 @@
             <DataTemplate DataType="property:CollisionLayerPropertyViewModel">
                 <Grid ColumnDefinitions="116,*" Margin="1">
                     <TextBlock Text="Layer" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                    <ComboBox Grid.Column="1" Classes="rei-dropdown" HorizontalAlignment="Stretch"
                               ItemsSource="{Binding Options}"
                               SelectedItem="{Binding Selected, Mode=TwoWay}"
                               DisplayMemberBinding="{ReflectionBinding Name}" />

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
@@ -117,12 +116,7 @@ public class TextureMonitorDrawerViewModel : BaseMonitorDrawer
     {
         try
         {
-            var previewBitmap = await Task.Run(() =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                using var stream = File.OpenRead(_assetPath);
-                return new Bitmap(stream);
-            }, cancellationToken);
+            var (previewBitmap, size) = await TexturePreviewLoader.LoadAsync(_assetPath, cancellationToken);
 
             if (cancellationToken.IsCancellationRequested)
             {
@@ -140,7 +134,7 @@ public class TextureMonitorDrawerViewModel : BaseMonitorDrawer
 
                 _previewBitmap = previewBitmap;
                 PreviewImage = _previewBitmap;
-                DimensionLabel = $"{_previewBitmap.PixelSize.Width} x {_previewBitmap.PixelSize.Height}";
+                DimensionLabel = $"{size.Width} x {size.Height}";
                 StatusText = "";
                 IsLoading = false;
             });

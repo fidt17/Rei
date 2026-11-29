@@ -30,7 +30,7 @@ public class AssetPropertyViewModel : BaseCustomPropertyViewModel
         IAssetTypeMapper assetTypeMapper,
         IProjectAssetFocusService projectAssetFocusService,
         IDataAssetTypeRegistry? dataAssetTypeRegistry = null,
-        Action<object>? commitProperty = null) : base(property)
+        Action<object>? commitProperty = null, bool showTexturePreview = false) : base(property)
     {
         if (property.Type != SerializedTypeEnum.Custom) throw new Exception($"Invalid property type. Expected {SerializedTypeEnum.Custom}. Actual {property.Type}");
 
@@ -47,7 +47,8 @@ public class AssetPropertyViewModel : BaseCustomPropertyViewModel
             assetRegistry,
             dataAssetType != null ? [FileExtensions.ASSET] : assetTypeMapper.GetExtensionsForAssetType(assetType),
             (assetId, _) => SelectAsset(assetId),
-            assetFilter: dataAssetType == null ? null : asset => asset is DataAssetInfo info && info.DataAssetTypeId == dataAssetType.TypeId);
+            assetFilter: dataAssetType == null ? null : asset => asset is DataAssetInfo info && info.DataAssetTypeId == dataAssetType.TypeId,
+            showTexturePreview: showTexturePreview);
         AssetPicker.AssetActivatedEvent += HandleAssetActivatedEvent;
 
         _isInitialized = true;

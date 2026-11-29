@@ -17,6 +17,8 @@ public class ContextMenuOption
     public bool IsSeparator { get; }
     public string? ToolTip => _toolTipFunction?.Invoke();
     public bool IsEnabled => _canExecuteFunction?.Invoke() ?? true;
+    public string? IconKey { get; init; }
+    public bool IsDestructive { get; init; }
 
     public ContextMenuOption(string text, Action? callback = null, Func<bool>? canExecuteFunction = null, Func<string?>? toolTipFunction = null)
     {
@@ -58,6 +60,10 @@ public class ContextMenuOption
     {
         if (IsSeparator) return Separator();
         if (NestedMenu != null) return new ContextMenuOption(Text, NestedMenu.Clone());
-        return new ContextMenuOption(Text, _callback, _canExecuteFunction, _toolTipFunction);
+        return new ContextMenuOption(Text, _callback, _canExecuteFunction, _toolTipFunction)
+        {
+            IconKey = IconKey,
+            IsDestructive = IsDestructive
+        };
     }
 }

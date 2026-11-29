@@ -72,6 +72,14 @@ public sealed class AssetPickerViewModel : BaseViewModel
 
     #endregion
 
+    public string? SelectedTexturePreviewPath
+    {
+        get => _selectedTexturePreviewPath;
+        private set => SetField(ref _selectedTexturePreviewPath, value);
+    }
+
+    private string? _selectedTexturePreviewPath;
+    private readonly bool _showTexturePreview;
     private readonly IAssetSearchService? _assetSearchService;
     private readonly IAssetRegistry _assetRegistry;
     private readonly IReadOnlyList<string> _allowedExtensions;
@@ -93,12 +101,14 @@ public sealed class AssetPickerViewModel : BaseViewModel
         string emptyAssetName = EmptyAssetName,
         string missingAssetName = MissingAssetName,
         MissingEntryStateFactory? missingEntryStateFactory = null,
-        Func<AssetInfo, bool>? assetFilter = null)
+        Func<AssetInfo, bool>? assetFilter = null,
+        bool showTexturePreview = false)
     {
         _assetSearchService = assetSearchService;
         _assetRegistry = assetRegistry;
         _allowedExtensions = allowedExtensions;
         _assetFilter = assetFilter;
+        _showTexturePreview = showTexturePreview;
         _onSelectedAssetChanged = onSelectedAssetChanged;
         _emptyAssetName = emptyAssetName;
         _missingAssetName = missingAssetName;
@@ -273,6 +283,7 @@ public sealed class AssetPickerViewModel : BaseViewModel
         {
             AssetName = _emptyAssetName;
             IsMissingAsset = false;
+            SelectedTexturePreviewPath = null;
             return;
         }
 
@@ -304,11 +315,13 @@ public sealed class AssetPickerViewModel : BaseViewModel
         {
             AssetName = _missingAssetName;
             IsMissingAsset = true;
+            SelectedTexturePreviewPath = null;
             return;
         }
 
         AssetName = Path.GetFileNameWithoutExtension(assetInfo.FullPath);
         IsMissingAsset = false;
+        SelectedTexturePreviewPath = _showTexturePreview ? assetInfo.FullPath : null;
     }
 
     private bool IsAllowedAsset(AssetInfo asset) =>

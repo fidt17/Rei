@@ -17,10 +17,9 @@
         <Grid ColumnDefinitions="Auto, *">
             <TextBlock
                 Grid.Column="0"
-                Width="110"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
             <StackPanel Orientation="Horizontal"
@@ -33,7 +32,7 @@
                         FontSize="14"
                         Foreground="{StaticResource Gray_4}"
                         Text="X" />
-                    <textBoxes:ReiTextBox
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input"
                         VerticalAlignment="Center"
                         MaxWidth="64"
                         Text="{Binding X, Mode=TwoWay}" />
@@ -46,7 +45,7 @@
                         FontSize="14"
                         Foreground="{StaticResource Gray_4}"
                         Text="Y" />
-                    <textBoxes:ReiTextBox
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input"
                         VerticalAlignment="Center"
                         MaxWidth="64"
                         Text="{Binding Y, Mode=TwoWay}" />

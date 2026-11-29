@@ -1,0 +1,106 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.Checkbox" TargetType="CheckBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Name="Box" VerticalAlignment="Center" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}">
+                                <Canvas Name="MarkCanvas" Width="12" Height="12" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <Path Name="Tick" Width="12" Height="12" Opacity="0" RenderTransform="scale(0.84)"
+                                          Stroke="{DynamicResource Rei.Text}" StrokeThickness="1.5"
+                                          StrokeLineCap="Round" StrokeJoin="Round"
+                                          Data="M 1.6,6.1 L 4.6,9.1 L 10.4,2.9" />
+                                    <Path Name="Dash" Width="12" Height="12" Opacity="0" RenderTransform="scale(0.84)"
+                                          Stroke="{DynamicResource Rei.Text}" StrokeThickness="1.5"
+                                          StrokeLineCap="Round" Data="M 2.3,6 H 9.7" />
+                                </Canvas>
+                            </Border>
+                            <Border Name="KeyboardRing" Margin="-2" BorderThickness="1" CornerRadius="{DynamicResource Rei.CompactRadius}"
+                                    BorderBrush="{DynamicResource Rei.Focus}" IsVisible="False" IsHitTestVisible="False"
+                                    VerticalAlignment="Center" />
+                            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
+            </Style>
+            <Style Selector="^:checked /template/ Path#Tick">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="RenderTransform" Value="scale(1)" />
+            </Style>
+            <Style Selector="^:indeterminate /template/ Path#Dash">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="RenderTransform" Value="scale(1)" />
+            </Style>
+            <Style Selector="^:checked, ^:indeterminate">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
+            </Style>
+            <Style Selector="^:not(.outline):checked, ^:not(.outline):indeterminate">
+                <Setter Property="Background" Value="{DynamicResource Rei.Accent}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Accent}" />
+            </Style>
+            <Style Selector="^:not(.outline):checked:pointerover, ^:not(.outline):indeterminate:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.AccentHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.AccentHover}" />
+            </Style>
+            <Style Selector="^:not(.outline):checked:pressed, ^:not(.outline):indeterminate:pressed">
+                <Setter Property="Background" Value="{DynamicResource Rei.AccentPressed}" />
+            </Style>
+            <Style Selector="^:not(.outline) /template/ Path#Tick, ^:not(.outline) /template/ Path#Dash">
+                <Setter Property="Stroke" Value="{DynamicResource Rei.OnAccent}" />
+            </Style>
+            <Style Selector="^:focus-visible">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+            <Style Selector="^:focus-visible /template/ Border#KeyboardRing">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="CheckBox">
+        <Setter Property="Theme" Value="{StaticResource Rei.Checkbox}" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.SmallRadius}" />
+        <Setter Property="Padding" Value="10,0,0,0" />
+    </Style>
+    <Style Selector="CheckBox /template/ Border#Box">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+    </Style>
+    <Style Selector="CheckBox /template/ Border#KeyboardRing">
+        <Setter Property="Height" Value="22" />
+    </Style>
+    <Style Selector="Window.rei-motion CheckBox:not(.outline) /template/ Path#Tick, Window.rei-motion CheckBox:not(.outline) /template/ Path#Dash">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{StaticResource Rei.Motion.Checkmark}" Easing="{StaticResource Rei.Motion.EaseOut}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Rei.Motion.Checkmark}" Easing="{StaticResource Rei.Motion.EaseOut}" />
+            </Transitions>
+        </Setter>
+    </Style>
+</Styles>

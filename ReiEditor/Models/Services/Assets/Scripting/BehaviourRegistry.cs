@@ -146,7 +146,7 @@ public class BehaviourRegistry : IBehaviourRegistry
             var properties = _sourceFilesUtility.GetBehaviourProperties(behaviourFile.Content, behaviourFile.Path);
             var requiredComponentNames = _sourceFilesUtility.GetRequiredComponentNames(behaviourFile.Content);
             RegisterBehaviour(
-                new BehaviourAssetInfo(namespaceStr, name, behaviourMeta.BehaviourId, new ObjectFile<string>(behaviourFile.Content, behaviourFile.Path), properties, requiredComponentNames, behaviourFile.Path),
+                new BehaviourAssetInfo(namespaceStr, name, behaviourMeta.BehaviourId, new ObjectFile<string>(behaviourFile.Content, behaviourFile.Path), properties, requiredComponentNames, behaviourFile.Path, behaviourFile.IsEngineBehaviour),
                 behaviours,
                 ref maxBehaviourId);
         }

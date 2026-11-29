@@ -1,15 +1,23 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:property="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property"
              x:Class="ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.RangePropertyView"
              x:DataType="property:RangePropertyViewModel">
     <Border Padding="1">
-        <Grid ColumnDefinitions="120,*,80" RowDefinitions="Auto,Auto">
-            <TextBlock VerticalAlignment="Center" FontSize="14"
-                       Foreground="{StaticResource Gray_4}" Text="{Binding PropertyName.Value}" />
-            <Slider x:Name="RangeSlider" Grid.Column="1" Margin="0,0,6,0"
-                    VerticalAlignment="Center" ToolTip.Tip="{Binding Range.Label}" />
-            <TextBox x:Name="RangeInput" Grid.Column="2" Height="24" Padding="5,0,0,0"
+        <Grid RowDefinitions="Auto,Auto">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="112" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="52" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Classes="rei-muted" TextTrimming="CharacterEllipsis"
+                       Text="{Binding PropertyName.Value}" />
+            <Slider x:Name="RangeSlider" Grid.Column="1" Margin="0,0,6,0" Classes="rei-slider rei-tooltip-target"
+                    VerticalAlignment="Center">
+                <ToolTip.Tip><ui:ReiToolTip Content="{Binding Range.Label}" /></ToolTip.Tip>
+            </Slider>
+            <TextBox x:Name="RangeInput" Grid.Column="2" Classes="rei-text-field" MinWidth="0"
                      VerticalContentAlignment="Center" Text="{Binding InputText, Mode=TwoWay}"
                      KeyDown="InputKeyDown" LostFocus="InputLostFocus" />
             <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" FontSize="11"

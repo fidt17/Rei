@@ -253,7 +253,7 @@
 
     <!-- ComboBox Styles -->
 
-    <Style Selector="ComboBox">
+    <Style Selector="ComboBox:not(.rei-dropdown)">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Background" Value="{StaticResource Dark_3}" />
         <Setter Property="Foreground" Value="{StaticResource White}" />

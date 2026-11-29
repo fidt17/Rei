@@ -2,9 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:components="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Components"
-             xmlns:buttons="clr-namespace:ReiEditor.Views.Controls.Buttons"
-             xmlns:contextMenu="clr-namespace:ReiEditor.Views.Controls.ContextMenu"
              xmlns:property="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
              xmlns:customProperty="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.Custom"
              mc:Ignorable="d" d:DesignWidth="300"
@@ -14,73 +13,17 @@
         <components:BehaviourComponentDrawerViewModel />
     </Design.DataContext>
 
-    <Border Classes="MonitorComponent">
+    <Border Classes="rei-inspector-section">
         <Grid RowDefinitions="Auto, *">
             <!-- Header -->
-            <Border Height="30" VerticalAlignment="Top"
-                    Background="{StaticResource Dark_4}"
-                    Padding="0,5,0,5">
-                <Grid ColumnDefinitions="*, Auto">
-
-                    <Border
-                        Background="{StaticResource Clear}"
-                        Cursor="Hand">
-                        <Grid ColumnDefinitions="Auto, *">
-                            <!-- Expand Toggle -->
-                            <buttons:HorizontalExpandToggle
-                                Grid.Column="0"
-                                IsVisible="True"
-                                VerticalAlignment="Top"
-                                IsChecked="{Binding Expanded.Value}" />
-
-                            <!-- Name Label -->
-                            <TextBlock
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Text="{Binding Name}"
-                                Classes="h4" />
-
-                            <Button
-                                Classes="Clear"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="2"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Stretch"
-                                Command="{Binding SwitchExpandState}" />
-
-                        </Grid>
-                    </Border>
-
-                    <!-- Context Menu Button -->
-                    <Button
-                        Grid.Column="1"
-                        Padding="3"
-                        Width="26"
-                        Height="30"
-                        Margin="0,0,5,0"
-                        Classes="Clear"
-                        ToolTip.Tip="Component options">
-                        <Button.Styles>
-                            <Style Selector="Button">
-                                <Setter Property="AutomationProperties.Name" Value="Component options" />
-                            </Style>
-                            <Style Selector="Button Image">
-                                <Setter Property="Opacity" Value="0.55" />
-                            </Style>
-                            <Style Selector="Button:pointerover Image">
-                                <Setter Property="Opacity" Value="1" />
-                            </Style>
-                        </Button.Styles>
-                        <Button.Flyout>
-                            <Flyout FlyoutPresenterClasses="Clear">
-                                <contextMenu:ContextMenuView DataContext="{Binding ContextMenu}" />
-                            </Flyout>
-                        </Button.Flyout>
-
-                        <Image
-                            Classes="EditorIcon" RenderOptions.BitmapInterpolationMode="HighQuality"
-                            VerticalAlignment="Center"
-                            Source="/Assets/Icons/Lucide/ellipsis-vertical.png" />
+            <Border Classes="rei-inspector-section-header" Padding="0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <ToggleButton Name="ComponentDisclosure" Classes="rei-section-disclosure"
+                                  IsChecked="{Binding Expanded.Value, Mode=TwoWay}" Content="{Binding Name}" />
+                    <Button Name="ComponentOptions" Grid.Column="1" Margin="0,2,4,2"
+                            Classes="rei quiet rei-toolbar-action icon-only rei-tooltip-target">
+                        <ToolTip.Tip><ui:ReiToolTip Content="Component options" /></ToolTip.Tip>
+                        <PathIcon Width="14" Height="14" Data="{DynamicResource Rei.Icon.More}" />
                     </Button>
                 </Grid>
             </Border>
@@ -94,7 +37,7 @@
                     <property:PropertiesDisplayControl Value="{Binding Properties}"
                                                        ClipToBounds="{Binding HasEditableColliderShape}" />
                     <ToggleButton Grid.Column="1"
-                                  Classes="EditorIconButton"
+                                  Classes="EditorIconButton rei-tooltip-target"
                                   Width="28"
                                   Height="28"
                                   Margin="0,0,12,0"
@@ -104,8 +47,8 @@
                                   BorderThickness="1"
                                   IsVisible="{Binding HasEditableColliderShape}"
                                   IsEnabled="{Binding CanEditColliderShape}"
-                                  IsChecked="{Binding IsEditingColliderShape, Mode=TwoWay}"
-                                  ToolTip.Tip="Edit collider shape in the viewport">
+                                  IsChecked="{Binding IsEditingColliderShape, Mode=TwoWay}">
+                        <ToolTip.Tip><ui:ReiToolTip Content="Edit collider shape in the viewport" /></ToolTip.Tip>
                         <ToggleButton.Styles>
                             <Style Selector="ToggleButton">
                                 <Setter Property="AutomationProperties.Name" Value="Edit collider shape" />
@@ -114,8 +57,8 @@
                                 <Setter Property="BorderBrush" Value="{StaticResource Gray_4}" />
                             </Style>
                             <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
-                                <Setter Property="Background" Value="#254437" />
-                                <Setter Property="BorderBrush" Value="#68D68C" />
+                                <Setter Property="Background" Value="{DynamicResource Rei.Selected}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
                             </Style>
                         </ToggleButton.Styles>
                         <Image Classes="EditorIcon" Width="16" Height="16"

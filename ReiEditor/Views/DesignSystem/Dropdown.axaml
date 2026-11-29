@@ -1,0 +1,116 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.DropdownItem" TargetType="ComboBoxItem">
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="7,0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                        <Grid ColumnDefinitions="*,18">
+                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              VerticalContentAlignment="Center" />
+                            <Path Grid.Column="1" Name="SelectionMark" Data="M 1,5 L 4,8 L 10,2"
+                                  Stroke="{DynamicResource Rei.Text}" StrokeThickness="1.4"
+                                  VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="False" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:selected">
+                <Setter Property="Background" Value="{DynamicResource Rei.Selected}" />
+            </Style>
+            <Style Selector="^:selected /template/ Path#SelectionMark">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:pointerover, ^:focus">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+        <ControlTheme x:Key="Rei.Dropdown" TargetType="ComboBox">
+            <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource Rei.DropdownPadding}" />
+            <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="{DynamicResource Rei.BodySize}" />
+            <Setter Property="MaxDropDownHeight" Value="200" />
+            <Setter Property="ItemContainerTheme" Value="{StaticResource Rei.DropdownItem}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid ColumnDefinitions="*,16">
+                                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding ItemTemplate}"
+                                                  VerticalContentAlignment="Center" />
+                                <Path Grid.Column="1" Name="Chevron" Data="M 1,2 L 5,6 L 9,2"
+                                      Stroke="{DynamicResource Rei.Muted}" StrokeThickness="1.25"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <Popup Name="PART_Popup" Placement="Bottom" IsLightDismissEnabled="True"
+                               PlacementTarget="{ReflectionBinding RelativeSource={RelativeSource TemplatedParent}}"
+                               IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}">
+                            <Border Name="MenuFrame" Background="{DynamicResource Rei.Elevated}"
+                                    BorderBrush="{DynamicResource Rei.InputBorder}" BorderThickness="1"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Width="{ReflectionBinding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
+            </Style>
+            <Style Selector="^:focus-within, ^:dropdownopen">
+                <Setter Property="Background" Value="{DynamicResource Rei.Elevated}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.5" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="ComboBox.rei-dropdown">
+        <Setter Property="Theme" Value="{StaticResource Rei.Dropdown}" />
+    </Style>
+    <Style Selector="ComboBox.rei-dropdown /template/ Popup#PART_Popup">
+        <Setter Property="VerticalOffset" Value="2" />
+    </Style>
+    <Style Selector="ComboBox.rei-dropdown /template/ Border#MenuFrame">
+        <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="ComboBox.rei-dropdown ComboBoxItem">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Rei.SmallRadius}" />
+    </Style>
+    <Style Selector="ComboBox.rei-dropdown /template/ Path#Chevron">
+        <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="ComboBox.rei-dropdown:dropdownopen /template/ Path#Chevron">
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    </Style>
+    <Style Selector="Window.rei-motion ComboBox.rei-dropdown /template/ Path#Chevron">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{StaticResource Rei.Motion.Disclosure}" Easing="{StaticResource Rei.Motion.EaseOut}" />
+            </Transitions>
+        </Setter>
+    </Style>
+</Styles>

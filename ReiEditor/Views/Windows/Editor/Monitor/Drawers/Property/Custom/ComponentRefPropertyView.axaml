@@ -16,13 +16,12 @@
         <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
             <TextBlock
                 Grid.Column="0"
-                Width="120"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <assets:AssetPickerView
+            <assets:AssetPickerView Classes="rei-monitor-picker"
                 Grid.Column="1"
                 DataContext="{Binding Picker}" />
         </Grid>

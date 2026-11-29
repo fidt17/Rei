@@ -2,8 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:property1="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
-             xmlns:buttons="clr-namespace:ReiEditor.Views.Controls.Buttons"
              xmlns:custom="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom"
              xmlns:collection="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom.Collection"
              mc:Ignorable="d"
@@ -14,41 +14,15 @@
         <collection:CollectionPropertyViewModel />
     </Design.DataContext>
 
-    <Border Classes="MonitorComponent">
+    <Border Classes="rei-inspector-section">
         <Grid RowDefinitions="Auto, *">
-            <Border MinHeight="34"
-                    VerticalAlignment="Top"
-                    Background="{StaticResource Dark_4}"
-                    Cursor="Hand"
-                    Padding="0">
-                <Grid ColumnDefinitions="Auto, Auto, *, Auto">
-                    <buttons:HorizontalExpandToggle
-                        Grid.Column="0"
-                        IsVisible="True"
-                        VerticalAlignment="Center"
-                        IsChecked="{Binding Expanded.Value}" />
-
-                    <TextBlock
-                        Grid.Column="1"
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Center"
-                        Text="{Binding PropertyName.Value}"
-                        Classes="h4" />
-
-                    <TextBlock
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="{Binding Count, StringFormat='({0})'}" />
-
-                    <Button
-                        Classes="Clear"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="3"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        Command="{Binding ToggleExpandedCommand}" />
-                </Grid>
+            <Border Classes="rei-inspector-section-header" Padding="0">
+                <ToggleButton Classes="rei-section-disclosure" IsChecked="{Binding Expanded.Value, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding PropertyName.Value}" />
+                        <TextBlock Text="{Binding Count, StringFormat='({0})'}" Classes="rei-muted" FontWeight="Normal" />
+                    </StackPanel>
+                </ToggleButton>
             </Border>
 
             <Border
@@ -56,35 +30,39 @@
                 IsVisible="{Binding Expanded.Value}"
                 MinHeight="48">
                 <StackPanel
-                    Orientation="Vertical">
-                    <ItemsControl 
-                        Margin="5"
-                        ItemsSource="{Binding Value}">
+                    Margin="8" Spacing="4">
+                    <ItemsControl Name="CollectionRows" ItemsSource="{Binding Value}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="2" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="collection:CollectionItemViewModel">
-                                    <Grid 
-                                        ColumnDefinitions="*, Auto" Margin="0,0,5,0">
-                                        <property1:PropertiesDisplayControl Grid.Column="0" Padding="-10" Value="{Binding Value}" />
-                                        <Button Grid.Column="1" 
-                                                Margin="5,0,0,0" 
-                                                Height="24"
-                                                Width="24"
-                                                FontSize="10"
-                                                VerticalAlignment="Center" Command="{Binding RemoveCommand}">
-                                            X
-                                        </Button>
-                                    </Grid>
+                                <Grid Classes="rei-collection-row" ColumnDefinitions="Auto,*,Auto">
+                                    <Thumb Classes="rei-drag-handle rei-tooltip-target" VerticalAlignment="Center" Margin="0,0,4,0"
+                                           DragDelta="PreviewMove" DragCompleted="FinishMove" KeyDown="MoveWithKeys">
+                                        <ToolTip.Tip><ui:ReiToolTip Content="Reorder item" Shortcut="↑ / ↓" /></ToolTip.Tip>
+                                    </Thumb>
+                                    <property1:PropertiesDisplayControl Grid.Column="1" RowsPadding="0" Value="{Binding Value}">
+                                        <property1:PropertiesDisplayControl.Resources>
+                                            <x:Double x:Key="Rei.InspectorLabelWidth">0</x:Double>
+                                        </property1:PropertiesDisplayControl.Resources>
+                                    </property1:PropertiesDisplayControl>
+                                    <Button Grid.Column="2" Margin="4,0,0,0" Classes="rei quiet rei-clear rei-tooltip-target"
+                                            VerticalAlignment="Center" Command="{Binding RemoveCommand}" Content="×">
+                                        <ToolTip.Tip><ui:ReiToolTip Content="Remove item" /></ToolTip.Tip>
+                                    </Button>
+                                    <Border IsHitTestVisible="False" Grid.ColumnSpan="3" Classes="rei-collection-drop-marker" />
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
                     <Button
+                        Classes="rei quiet rei-toolbar-action"
                         MinHeight="28"
-                        Margin="0,0,0,5"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
+                        HorizontalAlignment="Left"
                         Command="{Binding AddItemCommand}">
-                        Add Element
+                        + Add item
                     </Button>
                 </StackPanel>
             </Border>

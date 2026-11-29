@@ -353,7 +353,7 @@ public class MaterialMonitorDrawerViewModel : BaseMonitorDrawer
             ShaderUniformType.Float => new FloatPropertyViewModel(property, commit),
             ShaderUniformType.Integer => new IntegerPropertyViewModel(property, commit),
             ShaderUniformType.Color => new ColorPropertyViewModel(property, commit, recordColorDrag),
-            ShaderUniformType.Texture => new AssetPropertyViewModel(property, _assetSearchService, _assetRegistry, _assetTypeMapper, _projectAssetFocusService, commitProperty: commit),
+            ShaderUniformType.Texture => new AssetPropertyViewModel(property, _assetSearchService, _assetRegistry, _assetTypeMapper, _projectAssetFocusService, commitProperty: commit, showTexturePreview: true),
             _ => null
         };
     }

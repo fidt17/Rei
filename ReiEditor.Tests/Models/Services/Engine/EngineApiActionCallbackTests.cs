@@ -780,6 +780,10 @@ public sealed class EngineApiActionCallbackTests
     public Task InspectorCollectionAddRecordsOneUndoAndPreservesExistingItems() => VerifyInspectorFieldAsync(SerializedTypeEnum.Collection, collectionEdit: CollectionEdit.Add);
 
     [NativeCallbackFact]
+    public Task InspectorCollectionReorderReachesNativeAndSupportsUndoRedo() =>
+        VerifyInspectorFieldAsync(SerializedTypeEnum.Collection, collectionEdit: CollectionEdit.Reorder);
+
+    [NativeCallbackFact]
     public Task InspectorCollectionEditThenRemoveSameItemUndoAndRedoInOrder() =>
         VerifyInspectorFieldAsync(SerializedTypeEnum.Collection, collectionEdit: CollectionEdit.EditThenRemove);
 
@@ -805,7 +809,7 @@ public sealed class EngineApiActionCallbackTests
     private readonly record struct ProbeSettings(int Value, string Label);
     private enum ColorDrag { None, Wheel, Alpha }
     private enum AssetEdit { None, Select, Clear }
-    private enum CollectionEdit { None, Add, EditThenRemove, Enum, Text, Checkbox, Asset, Reference }
+    private enum CollectionEdit { None, Add, Reorder, EditThenRemove, Enum, Text, Checkbox, Asset, Reference }
 
     private sealed record InspectorCollectionField(string Name, SerializedTypeEnum ItemType, string ItemSourceType, Array Initial, Array External, Array Edited);
 
@@ -836,6 +840,7 @@ public sealed class EngineApiActionCallbackTests
                 InspectorCollectionField? collectionField = collectionEdit switch
                 {
                     CollectionEdit.Add => new("Values", SerializedTypeEnum.Integer, "i32", new[] { 1, 2 }, new[] { 7, -3, 7 }, new[] { 7, -3, 7, 0 }),
+                    CollectionEdit.Reorder => new("Values", SerializedTypeEnum.Integer, "i32", new[] { 1, 2 }, new[] { 7, -3, 11 }, new[] { -3, 7, 11 }),
                     CollectionEdit.EditThenRemove => new("Values", SerializedTypeEnum.Integer, "i32", new[] { 1, 2 }, new[] { 7, -3, 11, 5 }, new[] { 7, 42, 11, 5 }),
                     CollectionEdit.Enum => new("Modes", SerializedTypeEnum.Enum, "rei::tests::ProbeMode", Array.Empty<int>(), new[] { 5, 2, 0 }, new[] { 5, 5, 0 }),
                     CollectionEdit.Text => new("Labels", SerializedTypeEnum.String, "std::string", Array.Empty<string>(),
@@ -1019,6 +1024,8 @@ public sealed class EngineApiActionCallbackTests
                 var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
                 Application.Current!.Styles.Add(theme);
                 Application.Current.Styles.Add(styles);
+                var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+                if (collectionEdit == CollectionEdit.Reorder) Application.Current.Styles.Add(graphite);
                 Control view = type switch
                 {
                     SerializedTypeEnum.Boolean => new BooleanPropertyView(),
@@ -1181,7 +1188,24 @@ public sealed class EngineApiActionCallbackTests
 
                     async Task VerifyCollectionAsync(CollectionPropertyViewModel list)
                     {
-                        if (collectionEdit is CollectionEdit.Text or CollectionEdit.EditThenRemove)
+                        if (collectionEdit == CollectionEdit.Reorder)
+                        {
+                            Point HandleCenter(int index)
+                            {
+                                var handle = Assert.Single(view.GetVisualDescendants().OfType<Thumb>(),
+                                    thumb => thumb.Classes.Contains("rei-drag-handle") && ReferenceEquals(thumb.DataContext, list.Value[index]));
+                                return handle.TranslatePoint(new Point(handle.Bounds.Width / 2, handle.Bounds.Height / 2), window)!.Value;
+                            }
+
+                            var start = HandleCenter(0);
+                            var end = HandleCenter(1);
+                            window.MouseMove(start);
+                            window.MouseDown(start, MouseButton.Left);
+                            window.MouseMove(end);
+                            window.MouseUp(end, MouseButton.Left);
+                            Dispatcher.UIThread.RunJobs();
+                        }
+                        else if (collectionEdit is CollectionEdit.Text or CollectionEdit.EditThenRemove)
                         {
                             components.RefreshComponents(entity);
                             var input = view.GetVisualDescendants().OfType<ReiTextBox>().ElementAt(1);
@@ -1485,6 +1509,7 @@ public sealed class EngineApiActionCallbackTests
                 finally
                 {
                     window.Close();
+                    if (collectionEdit == CollectionEdit.Reorder) Application.Current.Styles.Remove(graphite);
                     Application.Current.Styles.Remove(styles);
                     Application.Current.Styles.Remove(theme);
                 }

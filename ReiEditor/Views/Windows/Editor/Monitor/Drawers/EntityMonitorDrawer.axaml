@@ -14,44 +14,43 @@
         <drawers:EntityMonitorDrawerViewModel />
     </Design.DataContext>
 
-    <Border>
-        <StackPanel Spacing="10">
-            <ScrollViewer>
-                <ItemsControl
+    <Grid RowDefinitions="*,Auto">
+            <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl Margin="{DynamicResource Rei.InspectorPadding}"
                     ItemsSource="{Binding Elements}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource Rei.SpaceSmall}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.DataTemplates>
                         <DataTemplate DataType="components:EntityInfoComponentDrawerViewModel">
-                            <component:EntityInfoComponentDrawer Margin="0,0,0,1"/>
+                            <component:EntityInfoComponentDrawer />
                         </DataTemplate>
                         <DataTemplate DataType="components:BehaviourComponentDrawerViewModel">
-                            <component:BehaviourComponentDrawer Margin="0,0,0,1"/>
+                            <component:BehaviourComponentDrawer />
                         </DataTemplate>
                         <DataTemplate DataType="components:TextComponentDrawerViewModel">
-                            <component:TextComponentDrawer Margin="0,0,0,1"/>
+                            <component:TextComponentDrawer />
                         </DataTemplate>
                     </ItemsControl.DataTemplates>
                 </ItemsControl>
             </ScrollViewer>
 
-            <StackPanel>
-                <Button
-                    x:Name="AddBehaviourButton"
-                    Width="200"
-                    HorizontalAlignment="Stretch">
-                    <TextBlock Text="Add Behaviour"
-                               HorizontalAlignment="Center" />
+            <Border Grid.Row="1" Classes="rei-action-footer">
+                <Button x:Name="AddBehaviourButton" Classes="rei rei-soft"
+                        HorizontalAlignment="Right" Content="+ Add component">
                     <Button.Flyout>
-                        <Flyout FlyoutPresenterClasses="Default"
+                        <Flyout FlyoutPresenterClasses="rei-popover" Placement="TopEdgeAlignedRight" VerticalOffset="-4"
                                 Opened="BehaviourSelectionFlyout_OnOpened">
-                            <StackPanel Spacing="6">
+                            <StackPanel Width="224" Spacing="6">
                                 <search:SearchFieldView
                                     x:Name="SearchFieldControl"
                                     DataContext="{Binding SearchField}" />
-                                <ScrollViewer MaxHeight="260">
+                                <ScrollViewer Classes="rei-scroll" MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
                                     <ItemsControl ItemsSource="{Binding BehaviourSelection}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="drawers:BehaviourSelectionData">
                                                 <Button
+                                                    Classes="rei quiet rei-toolbar-action"
                                                     HorizontalAlignment="Stretch"
                                                     HorizontalContentAlignment="Left"
                                                     Height="28"
@@ -69,9 +68,7 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-            </StackPanel>
-
-        </StackPanel>
-    </Border>
+            </Border>
+    </Grid>
 
 </UserControl>

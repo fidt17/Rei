@@ -1,6 +1,8 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:monitor="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor"
              xmlns:drawers="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers"
              xmlns:drawerViews="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers"
@@ -11,45 +13,39 @@
         <monitor:MonitorWindowViewModel />
     </Design.DataContext>
 
-    <Border Classes="Window">
-
-        <Grid RowDefinitions="Auto, *">
-
-            <!-- Header -->
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Monitor"
-                           VerticalAlignment="Center"
-                           Classes="h5" Foreground="white" />
-            </StackPanel>
-
-            <!-- Content -->
-            <Border Grid.Row="1" Classes="WindowContent">
-
-                <ScrollViewer>
-                    <!-- Drawers -->
-                    <ContentControl Content="{Binding Drawer}">
-                        <ContentControl.DataTemplates>
-                            <DataTemplate x:DataType="drawers:EntityMonitorDrawerViewModel">
-                                <drawerViews:EntityMonitorDrawer />
-                            </DataTemplate>
-                            <DataTemplate x:DataType="drawers:DataAssetMonitorDrawerViewModel">
-                                <drawerViews:DataAssetMonitorDrawer />
-                            </DataTemplate>
-                            <DataTemplate x:DataType="drawers:MaterialMonitorDrawerViewModel">
-                                <drawerViews:MaterialMonitorDrawer />
-                            </DataTemplate>
-                            <DataTemplate x:DataType="drawers:TextureMonitorDrawerViewModel">
-                                <drawerViews:TextureMonitorDrawer />
-                            </DataTemplate>
-                            <DataTemplate x:DataType="drawers:AssetMonitorDrawerViewModel">
-                                <drawerViews:AssetMonitorDrawer />
-                            </DataTemplate>
-                        </ContentControl.DataTemplates>
-                    </ContentControl>
-                </ScrollViewer>
-
-            </Border>
-
+    <Border Background="{DynamicResource Rei.Canvas}" BorderBrush="{DynamicResource Rei.Border}" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="Auto,*">
+            <ui:ReiPanelHeader Header="Monitor" />
+            <TextBlock Grid.Row="1" Margin="12,10" Text="Select an entity or asset to inspect."
+                       Name="EmptyMonitor" Classes="rei-muted" IsVisible="{Binding Drawer, Converter={x:Static converters:ObjectConverters.IsNull}}" />
+            <ContentControl Grid.Row="1" Content="{Binding Drawer}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ContentControl.DataTemplates>
+                    <DataTemplate x:DataType="drawers:EntityMonitorDrawerViewModel">
+                        <drawerViews:EntityMonitorDrawer />
+                    </DataTemplate>
+                    <DataTemplate x:DataType="drawers:DataAssetMonitorDrawerViewModel">
+                        <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                            <drawerViews:DataAssetMonitorDrawer />
+                        </ScrollViewer>
+                    </DataTemplate>
+                    <DataTemplate x:DataType="drawers:MaterialMonitorDrawerViewModel">
+                        <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                            <drawerViews:MaterialMonitorDrawer />
+                        </ScrollViewer>
+                    </DataTemplate>
+                    <DataTemplate x:DataType="drawers:TextureMonitorDrawerViewModel">
+                        <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                            <drawerViews:TextureMonitorDrawer />
+                        </ScrollViewer>
+                    </DataTemplate>
+                    <DataTemplate x:DataType="drawers:AssetMonitorDrawerViewModel">
+                        <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                            <drawerViews:AssetMonitorDrawer />
+                        </ScrollViewer>
+                    </DataTemplate>
+                </ContentControl.DataTemplates>
+            </ContentControl>
         </Grid>
     </Border>
 </UserControl>

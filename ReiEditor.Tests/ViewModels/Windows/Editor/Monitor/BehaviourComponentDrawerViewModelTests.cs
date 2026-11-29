@@ -28,6 +28,7 @@ using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.ViewModels.Common;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Components;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property;
+using ReiEditor.Views.DesignSystem.Controls;
 using ReiEditor.Views.Windows.Editor.Monitor.Drawers.Component;
 using ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.Custom;
 
@@ -246,14 +247,42 @@ public sealed class BehaviourComponentDrawerViewModelTests
             new TestBehaviourComponentsService(), new TestEntityManagementService(), controls, assets);
         var theme = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(theme);
         Application.Current.Styles.Add(styles);
+        Application.Current.Styles.Add(graphite);
         var view = new BehaviourComponentDrawer { DataContext = drawer };
         var window = new Window { Width = 450, Height = 180, Content = new StackPanel { Children = { view } } };
         try
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
+            var disclosure = view.GetControl<ToggleButton>("ComponentDisclosure");
+            var chevron = disclosure.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single(path => path.Name == "Chevron");
+            Assert.Equal(0, chevron.RenderTransform!.Value.M11, 5);
+            disclosure.IsChecked = false;
+            Assert.False(drawer.Expanded.Value);
+            Assert.Equal(1, chevron.RenderTransform!.Value.M11, 5);
+            disclosure.IsChecked = true;
+            window.UpdateLayout();
+
+            var options = view.GetControl<Button>("ComponentOptions");
+            Assert.IsType<ReiToolTip>(ToolTip.GetTip(options));
+            var menu = Assert.IsType<MenuFlyout>(options.Flyout);
+            var openPoint = options.TranslatePoint(new Point(options.Bounds.Width / 2, options.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(openPoint);
+            window.MouseDown(openPoint, MouseButton.Left);
+            window.MouseUp(openPoint, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(menu.IsOpen);
+            var commands = menu.Items.OfType<MenuItem>().ToArray();
+            Assert.Equal(new[] { "Show script in project", "Edit script", "Delete Component" }, commands.Select(item => item.Header));
+            Assert.All(commands, item => Assert.IsType<PathIcon>(item.Icon));
+            Assert.Contains("destructive", commands[2].Classes);
+            Assert.Same(drawer.ContextMenu.Options[2].Command, commands[2].Command);
+            Assert.All(commands, item => Assert.True(item.IsEffectivelyVisible && item.Bounds.Width > 0));
+            menu.Hide();
+
             var toggle = view.GetVisualDescendants().OfType<ToggleButton>()
                 .Single(button => AutomationProperties.GetName(button) == "Edit collider shape");
             Assert.True(Assert.IsType<Image>(toggle.Content).IsVisible);
@@ -275,7 +304,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
             Assert.Equal(TransformationMode.EditBoxCollider, controls.Mode);
             Assert.True(toggle.IsChecked);
             var presenter = toggle.GetVisualDescendants().OfType<ContentPresenter>().Single();
-            Assert.Equal(Color.Parse("#68D68C"), Assert.IsAssignableFrom<ISolidColorBrush>(presenter.BorderBrush).Color);
+            Assert.Equal(Color.Parse("#E7E6E2"), Assert.IsAssignableFrom<ISolidColorBrush>(presenter.BorderBrush).Color);
 
             controls.SetMode(TransformationMode.Movement);
             Dispatcher.UIThread.RunJobs();
@@ -283,10 +312,14 @@ public sealed class BehaviourComponentDrawerViewModelTests
             drawer.BoxColliderMaterial!.AssetPicker!.ClearAsset();
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL, materialId.Value);
+            view.DataContext = null;
+            Assert.False(options.IsVisible);
+            Assert.Empty(menu.Items);
         }
         finally
         {
             window.Close();
+            Application.Current.Styles.Remove(graphite);
             Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }
@@ -376,7 +409,19 @@ public sealed class BehaviourComponentDrawerViewModelTests
             new SetComponentPropertyCommand(commands, scenes, runner), transformationControls!);
     }
 
-    private static BehaviourAssetInfo TestBehaviourInfo(bool includeMissing)
+    [Fact]
+    public void EngineComponentMenuOffersRemovalWithoutScriptActions()
+    {
+        var info = TestBehaviourInfo(includeMissing: false, isEngineBehaviour: true);
+        using var drawer = TestCreateDrawer(info, TestComponent(includeMissing: false),
+            new TestRectTransformPropertiesProvider(), new TestBehaviourComponentsService(), new TestEntityManagementService());
+
+        var remove = Assert.Single(drawer.ContextMenu.Options);
+        Assert.Equal("Delete Component", remove.Text);
+        Assert.True(remove.IsDestructive);
+    }
+
+    private static BehaviourAssetInfo TestBehaviourInfo(bool includeMissing, bool isEngineBehaviour = false)
     {
         var properties = new Dictionary<string, SerializableObjectInfo.SerializedPropertyData>
         {
@@ -389,7 +434,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
             properties["missing"] = TestPropertyData(SerializedTypeEnum.Integer, hide: false);
         }
 
-        return new BehaviourAssetInfo("Game", "Mover", 8, new ObjectFile<string>("", "C:/Mover.h"), properties, [], "Mover.h");
+        return new BehaviourAssetInfo("Game", "Mover", 8, new ObjectFile<string>("", "C:/Mover.h"), properties, [], "Mover.h", isEngineBehaviour);
     }
 
     private static SerializableObjectInfo.SerializedPropertyData TestPropertyData(SerializedTypeEnum type, bool hide)

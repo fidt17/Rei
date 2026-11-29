@@ -18,13 +18,12 @@
 
             <TextBlock
                 Grid.Column="0"
-                Width="120"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <textBoxes:ReiTextBox
+            <textBoxes:ReiTextBox Classes="rei-inspector-input"
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 Text="{Binding Value, Mode=TwoWay}" />

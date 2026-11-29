@@ -119,7 +119,7 @@ public sealed class RangePropertyViewTests
         Assert.Equal("-3", ui.Input.Text);
         Assert.Equal(1, changes);
         Assert.True(ui.Slider.Bounds.Width > 80);
-        Assert.True(ui.Input.Bounds.Width >= 70);
+        Assert.Equal(52, ui.Input.Bounds.Width);
     }
 
     [AvaloniaFact]

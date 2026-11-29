@@ -5,6 +5,8 @@
     <x:Double x:Key="Rei.BodySize">13</x:Double>
     <x:Double x:Key="Rei.TitleSize">29</x:Double>
     <x:Double x:Key="Rei.PageHeadingSize">20</x:Double>
+    <Thickness x:Key="Rei.InspectorPadding">12,10</Thickness>
+    <x:Double x:Key="Rei.InspectorLabelWidth">112</x:Double>
 
     <Thickness x:Key="Rei.PagePadding">24</Thickness>
     <Thickness x:Key="Rei.PanelPadding">16</Thickness>

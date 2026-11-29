@@ -10,23 +10,23 @@
         <drawers:TextureMonitorDrawerViewModel />
     </Design.DataContext>
 
-    <Border Padding="10">
+    <Border Padding="{DynamicResource Rei.InspectorPadding}">
         <StackPanel Spacing="8">
-            <TextBlock Classes="h4" Text="{Binding AssetName}" />
-            <TextBlock Text="{Binding AssetIdLabel}" Foreground="{StaticResource Gray_2}" />
-            <TextBlock Text="{Binding AssetSizeLabel}" Foreground="{StaticResource Gray_2}" />
+            <TextBlock Classes="rei-inspector-title" Text="{Binding AssetName}" />
+            <TextBlock Text="{Binding AssetIdLabel}" Classes="rei-muted" />
+            <TextBlock Text="{Binding AssetSizeLabel}" Classes="rei-muted" />
             <TextBlock Text="{Binding DimensionLabel}"
                        IsVisible="{Binding ShowDimensionLabel}"
-                       Foreground="{StaticResource Gray_2}" />
+                       Classes="rei-muted" />
 
             <TextBlock IsVisible="{Binding IsLoading}"
                        Text="{Binding StatusText}"
-                       Foreground="{StaticResource Gray_2}"
+                       Classes="rei-muted"
                        TextWrapping="Wrap" />
 
             <TextBlock IsVisible="{Binding ShowStatusText}"
                        Text="{Binding StatusText}"
-                       Foreground="{StaticResource Gray_2}"
+                       Classes="rei-muted"
                        TextWrapping="Wrap" />
 
             <Border IsVisible="{Binding HasPreviewImage}"

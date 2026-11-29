@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:custom="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:assets="clr-namespace:ReiEditor.Views.Controls.Assets"
              mc:Ignorable="d"
              x:Class="ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property.Custom.AssetPropertyView"
@@ -16,15 +17,16 @@
         <Grid ColumnDefinitions="Auto, *" VerticalAlignment="Center">
             <TextBlock
                 Grid.Column="0"
-                Width="120"
+                Width="{DynamicResource Rei.InspectorLabelWidth}"
                 VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
+                Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <assets:AssetPickerView
-                Grid.Column="1"
-                DataContext="{Binding AssetPicker}" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                <assets:AssetPickerView Classes="rei-monitor-picker" DataContext="{Binding AssetPicker}" />
+                <ui:ReiTexturePreviewButton Grid.Column="1" Margin="6,0,0,0"
+                                            PreviewPath="{Binding AssetPicker.SelectedTexturePreviewPath}" />
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

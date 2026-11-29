@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:drawers="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:assets="clr-namespace:ReiEditor.Views.Controls.Assets"
              xmlns:textBoxes="clr-namespace:ReiEditor.Views.Controls.TextBoxes"
              xmlns:property="clr-namespace:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
@@ -13,61 +14,44 @@
         <drawers:MaterialMonitorDrawerViewModel />
     </Design.DataContext>
 
-    <Border Padding="10">
-        <StackPanel Spacing="8">
-            <TextBlock Classes="h4" Text="{Binding AssetName}" />
-            <TextBlock Text="{Binding AssetIdLabel}" Foreground="{StaticResource Gray_2}" />
-
-            <TextBlock IsVisible="{Binding !IsMaterialLoaded}"
-                       Text="{Binding StatusText}"
-                       Foreground="{StaticResource Gray_2}" />
-
-            <StackPanel IsVisible="{Binding IsMaterialLoaded}" Spacing="8">
-                <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0">
-                    <TextBlock Grid.Column="0"
-                               Width="120"
-                               VerticalAlignment="Center"
-                               FontSize="14"
-                               Foreground="{StaticResource Gray_4}"
-                               Text="Use Depth" />
-                    <CheckBox Grid.Column="1"
-                              HorizontalAlignment="Left"
-                              Cursor="Hand"
-                              IsChecked="{Binding UseDepth, Mode=TwoWay}" />
-                </Grid>
-
-                <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0">
-                    <TextBlock Grid.Column="0"
-                               Width="120"
-                               VerticalAlignment="Center"
-                               FontSize="14"
-                               Foreground="{StaticResource Gray_4}"
-                               Text="Sorting Order" />
-                    <textBoxes:ReiTextBox Grid.Column="1"
-                                          VerticalAlignment="Center"
-                                          Text="{Binding SortingOrder, Mode=TwoWay}" />
-                </Grid>
-
-                <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0">
-                    <TextBlock Grid.Column="0"
-                               Width="120"
-                               VerticalAlignment="Center"
-                               FontSize="14"
-                               Foreground="{StaticResource Gray_4}"
-                               Text="Shader" />
-                    <assets:AssetPickerView Grid.Column="1"
-                                            DataContext="{Binding ShaderPicker}" />
-                </Grid>
-
-                <TextBlock IsVisible="{Binding !HasShaderProperties}"
-                           Text="{Binding ShaderPropertiesStatusText}"
-                           Foreground="{StaticResource Gray_2}"
-                           Margin="0,2,0,0"
-                           TextWrapping="Wrap" />
-
-                <property:PropertiesDisplayControl IsVisible="{Binding HasShaderProperties}"
-                                                   Value="{Binding ShaderProperties}" />
-            </StackPanel>
+    <StackPanel Margin="{DynamicResource Rei.InspectorPadding}" Spacing="9">
+        <StackPanel Spacing="3">
+            <TextBlock Classes="rei-inspector-title" Text="{Binding AssetName}" />
+            <TextBlock Classes="rei-muted" Text="{Binding AssetIdLabel}" />
         </StackPanel>
-    </Border>
+        <TextBlock IsVisible="{Binding !!StatusText}" Text="{Binding StatusText}" Classes="rei-muted" TextWrapping="Wrap" />
+
+        <StackPanel IsVisible="{Binding IsMaterialLoaded}" Spacing="9">
+            <ui:ReiFieldRow Header="Shader">
+                <assets:AssetPickerView Classes="rei-monitor-picker" DataContext="{Binding ShaderPicker}" />
+            </ui:ReiFieldRow>
+
+            <TextBlock IsVisible="{Binding !HasShaderProperties}" Text="{Binding ShaderPropertiesStatusText}"
+                       Classes="rei-muted" TextWrapping="Wrap" />
+            <Border Classes="rei-inspector-section" IsVisible="{Binding HasShaderProperties}">
+                <StackPanel>
+                    <Border Classes="rei-inspector-section-header">
+                        <TextBlock Text="Shader properties" FontWeight="SemiBold" />
+                    </Border>
+                    <property:PropertiesDisplayControl RowsPadding="10,8" Value="{Binding ShaderProperties}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="rei-inspector-section">
+                <StackPanel>
+                    <Border Classes="rei-inspector-section-header">
+                        <TextBlock Text="Render settings" FontWeight="SemiBold" />
+                    </Border>
+                    <StackPanel Margin="10,8" Spacing="6">
+                        <ui:ReiFieldRow Header="Use depth">
+                            <CheckBox Classes="rei-inspector-checkbox" HorizontalAlignment="Left" IsChecked="{Binding UseDepth, Mode=TwoWay}" />
+                        </ui:ReiFieldRow>
+                        <ui:ReiFieldRow Header="Sorting order">
+                            <textBoxes:ReiTextBox Classes="rei-inspector-input" Text="{Binding SortingOrder, Mode=TwoWay}" />
+                        </ui:ReiFieldRow>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
 </UserControl>

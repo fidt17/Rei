@@ -11,20 +11,20 @@
         <drawers:DataAssetMonitorDrawerViewModel />
     </Design.DataContext>
 
-    <Border Padding="10">
+    <Border Padding="{DynamicResource Rei.InspectorPadding}">
         <StackPanel Spacing="8">
-            <TextBlock Classes="h4" Text="{Binding AssetName}" />
-            <TextBlock Text="{Binding AssetIdLabel}" Foreground="{StaticResource Gray_2}" />
-            <TextBlock Text="{Binding TypeLabel}" Foreground="{StaticResource Gray_2}" />
+            <TextBlock Classes="rei-inspector-title" Text="{Binding AssetName}" />
+            <TextBlock Text="{Binding AssetIdLabel}" Classes="rei-muted" />
+            <TextBlock Text="{Binding TypeLabel}" Classes="rei-muted" />
 
             <TextBlock IsVisible="{Binding !IsLoaded}"
                        Text="{Binding StatusText}"
-                       Foreground="{StaticResource Gray_2}" />
+                       Classes="rei-muted" />
 
             <StackPanel IsVisible="{Binding IsLoaded}" Spacing="8">
                 <TextBlock IsVisible="{Binding !!StatusText}"
                            Text="{Binding StatusText}"
-                           Foreground="{StaticResource Gray_2}" />
+                           Classes="rei-muted" />
                 <property:PropertiesDisplayControl Value="{Binding Properties}" />
             </StackPanel>
         </StackPanel>

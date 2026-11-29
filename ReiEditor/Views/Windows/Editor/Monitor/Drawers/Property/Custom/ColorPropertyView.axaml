@@ -11,7 +11,7 @@
 
     <UserControl.Resources>
         <Flyout x:Key="ColorEditorFlyout"
-                FlyoutPresenterClasses="Default">
+                FlyoutPresenterClasses="rei-popover">
             <StackPanel Spacing="8"
                         Width="330">
                 <picker:ColorWheelPicker
@@ -29,8 +29,8 @@
                         Text="Alpha"
                         Margin="0,0,6,0"
                         VerticalAlignment="Center"
-                        Foreground="{StaticResource Gray_4}" />
-                    <Slider x:Name="AlphaSlider"
+                        Classes="rei-muted" />
+                    <Slider x:Name="AlphaSlider" Classes="rei-slider"
                         Grid.Column="1"
                         Minimum="0"
                         Maximum="1"
@@ -38,31 +38,31 @@
                 </Grid>
 
                 <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*">
-                    <TextBlock Text="R" Margin="0,0,4,0" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="RInput" Grid.Column="1" Margin="0,0,6,0" Text="{Binding R, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="2" Margin="0,0,4,0" Text="G" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="GInput" Grid.Column="3" Margin="0,0,6,0" Text="{Binding G, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="4" Margin="0,0,4,0" Text="B" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="BInput" Grid.Column="5" Margin="0,0,6,0" Text="{Binding B, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="6" Margin="0,0,4,0" Text="A" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="AInput" Grid.Column="7" Text="{Binding AlphaInput, Mode=TwoWay}" />
+                    <TextBlock Text="R" Margin="0,0,4,0" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="RInput" Grid.Column="1" Margin="0,0,6,0" Text="{Binding R, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="2" Margin="0,0,4,0" Text="G" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="GInput" Grid.Column="3" Margin="0,0,6,0" Text="{Binding G, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="4" Margin="0,0,4,0" Text="B" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="BInput" Grid.Column="5" Margin="0,0,6,0" Text="{Binding B, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="6" Margin="0,0,4,0" Text="A" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="AInput" Grid.Column="7" Text="{Binding AlphaInput, Mode=TwoWay}" />
                 </Grid>
 
                 <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*">
-                    <TextBlock Text="H" Margin="0,0,4,0" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="HInput" Grid.Column="1" Margin="0,0,6,0" Text="{Binding H, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="2" Margin="0,0,4,0" Text="S" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="SInput" Grid.Column="3" Margin="0,0,6,0" Text="{Binding S, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="4" Margin="0,0,4,0" Text="V" VerticalAlignment="Center" Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="VInput" Grid.Column="5" Text="{Binding V, Mode=TwoWay}" />
+                    <TextBlock Text="H" Margin="0,0,4,0" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="HInput" Grid.Column="1" Margin="0,0,6,0" Text="{Binding H, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="2" Margin="0,0,4,0" Text="S" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="SInput" Grid.Column="3" Margin="0,0,6,0" Text="{Binding S, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="4" Margin="0,0,4,0" Text="V" VerticalAlignment="Center" Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="VInput" Grid.Column="5" Text="{Binding V, Mode=TwoWay}" />
                 </Grid>
 
                 <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Text="Hex"
                                Margin="0,0,4,0"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource Gray_4}" />
-                    <textBoxes:ReiTextBox x:Name="HexInput"
+                               Classes="rei-muted" />
+                    <textBoxes:ReiTextBox Classes="rei-inspector-input" x:Name="HexInput"
                                           Grid.Column="1"
                                           Text="{Binding Hex, Mode=TwoWay}" />
                 </Grid>
@@ -76,66 +76,26 @@
 
     <Border Padding="1">
         <Grid ColumnDefinitions="Auto,*">
-            <TextBlock
-                Grid.Column="0"
-                Width="95"
-                VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="{StaticResource Gray_4}"
-                Text="{Binding PropertyName.Value}" />
-
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Spacing="6">
-                <Button x:Name="HexButton"
-                        Classes="Clear"
-                        Height="26"
-                        MinWidth="116"
-                        Click="OpenEditorFlyout_OnClick">
-                    <Border
-                        Classes="asset-name"
-                        Height="26"
-                        VerticalAlignment="Center"
-                        Background="{StaticResource Dark_3}"
-                        BorderBrush="{StaticResource Gray_0}"
-                        BorderThickness="1"
-                        CornerRadius="2">
-                        <TextBlock
-                            Margin="12,0"
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Center"
-                            Foreground="{StaticResource Gray_3}"
-                            Text="{Binding Hex}" />
-                    </Border>
-                </Button>
-
-                <Button x:Name="PreviewButton"
-                        Width="30"
-                        Height="26"
-                        Classes="Clear"
-                        Click="OpenEditorFlyout_OnClick">
-                    <Border
-                        Width="30"
-                        Height="26"
-                        CornerRadius="2"
-                        BorderBrush="{StaticResource Gray_0}"
-                        BorderThickness="1"
-                        Background="{Binding PreviewBrush}">
+            <TextBlock Width="{DynamicResource Rei.InspectorLabelWidth}" VerticalAlignment="Center"
+                       Classes="rei-muted" TextTrimming="CharacterEllipsis" Text="{Binding PropertyName.Value}" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,6,42">
+                <Button x:Name="HexButton" Classes="rei rei-toolbar-action" Height="{DynamicResource Rei.InputHeight}"
+                        HorizontalAlignment="Stretch" Content="{Binding Hex}" Click="OpenEditorFlyout_OnClick" />
+                <Button x:Name="PreviewButton" Grid.Column="2" Classes="rei quiet rei-toolbar-action" Padding="2"
+                        Width="42" Height="{DynamicResource Rei.InputHeight}" HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch" Click="OpenEditorFlyout_OnClick">
+                    <Border CornerRadius="{DynamicResource Rei.SmallRadius}" ClipToBounds="True"
+                            BorderBrush="{DynamicResource Rei.Border}" BorderThickness="1" Background="{Binding PreviewBrush}">
                         <Grid RowDefinitions="*,4">
-                            <Border Grid.Row="1"
-                                    Background="Black" />
-                            <Border Grid.Row="1"
-                                    Background="White">
+                            <Border Grid.Row="1" Background="{DynamicResource Rei.OnAccent}" />
+                            <Border Grid.Row="1" Background="{DynamicResource Rei.Accent}">
                                 <Border.RenderTransformOrigin>0, 0.5</Border.RenderTransformOrigin>
-                                <Border.RenderTransform>
-                                    <ScaleTransform ScaleX="{Binding A}" ScaleY="1" />
-                                </Border.RenderTransform>
+                                <Border.RenderTransform><ScaleTransform ScaleX="{Binding A}" ScaleY="1" /></Border.RenderTransform>
                             </Border>
                         </Grid>
                     </Border>
                 </Button>
-            </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

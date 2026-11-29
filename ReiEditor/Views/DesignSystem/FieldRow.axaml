@@ -8,7 +8,7 @@
                     <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto">
                         <ContentPresenter Name="FieldLabel" Content="{TemplateBinding Header}"
                                           ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center"
-                                          Margin="0,0,10,0" />
+                                          Foreground="{DynamicResource Rei.Muted}" Margin="0,0,10,0" />
                         <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1"
                                           Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
                     </Grid>

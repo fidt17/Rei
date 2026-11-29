@@ -1,0 +1,50 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.DragHandle" TargetType="Thumb">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="SizeAll" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Muted}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}">
+                        <Grid>
+                            <PathIcon Name="Dots" Width="10" Height="14" Foreground="{TemplateBinding Foreground}"
+                                      IsHitTestVisible="False"
+                                      Data="M 2,1 A 1,1 0 1 0 2,3 A 1,1 0 1 0 2,1 Z M 6,1 A 1,1 0 1 0 6,3 A 1,1 0 1 0 6,1 Z M 2,5 A 1,1 0 1 0 2,7 A 1,1 0 1 0 2,5 Z M 6,5 A 1,1 0 1 0 6,7 A 1,1 0 1 0 6,5 Z M 2,9 A 1,1 0 1 0 2,11 A 1,1 0 1 0 2,9 Z M 6,9 A 1,1 0 1 0 6,11 A 1,1 0 1 0 6,9 Z" />
+                            <PathIcon Name="Bars" Width="13" Height="10" Foreground="{TemplateBinding Foreground}"
+                                      IsVisible="False" IsHitTestVisible="False"
+                                      Data="M 1,2 H 11 V 3.4 H 1 Z M 1,6 H 11 V 7.4 H 1 Z" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.bars /template/ PathIcon#Dots">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^.bars /template/ PathIcon#Bars">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:pointerover, ^:dragging">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+                <Setter Property="Foreground" Value="{DynamicResource Rei.Accent}" />
+            </Style>
+            <Style Selector="^:focus-visible">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="Thumb.rei-drag-handle">
+        <Setter Property="Theme" Value="{StaticResource Rei.DragHandle}" />
+    </Style>
+</Styles>
