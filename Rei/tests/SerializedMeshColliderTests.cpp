@@ -268,6 +268,20 @@ TEST_CASE("PHY-04 Loaded model collider continues to a later matching mesh", "[n
         Vector3 point;
         REQUIRE(collider.Intersect(Ray({0.5f, 0.5f, 0}, {0, 0, 1}), glm::mat4(1), point));
         CheckVector(point, {0.5f, 0.5f, 9});
+
+        glm::mat4 model(1);
+        model[0].x = -2;
+        model[1].x = 1;
+        model[1].y = 4;
+        model[2].z = 2;
+        model[3] = {10, -3, 2, 1};
+        REQUIRE(collider.Intersect(Ray({9.5f, -1, 2}, {0, 0, 1}), model, point));
+        CheckVector(point, {9.5f, -1, 20});
+
+        model[2].z = 0;
+        point = {91, 92, 93};
+        CHECK_FALSE(collider.Intersect(Ray({9.5f, -1, 2}, {0, 0, 1}), model, point));
+        CheckVector(point, {91, 92, 93});
         registry.ReleaseAssetWithId(ref.Id);
     });
 }

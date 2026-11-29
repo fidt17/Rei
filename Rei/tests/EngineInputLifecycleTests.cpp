@@ -4,6 +4,7 @@
 #include "Modules/Assets/Types/TextAsset.h"
 #include "Modules/Input/Pointer/PointerCollisionListener.h"
 #include "rei_behaviours/ui/Button.h"
+#include "rei_behaviours/ui/Text.h"
 #include <atomic>
 
 using namespace rei;
@@ -138,6 +139,64 @@ TEST_CASE("UI03 real engine pointer hit drives Button material pixels and click 
         engine.QueueMouse(WM_LBUTTONUP, 16, 12);
         CHECK(counters->Clicked == 1);
         CHECK(counters->Pressed == 2);
+        engine.Stop();
+    }, 40000, 1024);
+}
+
+TEST_CASE("Embedded Play child Image and Text route clicks to Button only when raycast targets", "[native][engine-integration][gl][input][ui-button][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(PlayMode, "embedded-child-button", PrepareRenderResources, true);
+        engine.Start();
+        const auto clicks = std::make_shared<std::atomic<i32>>(0);
+        ecs::Entity childImage = ecs::NULL_ENTITY;
+        ecs::Entity childText = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            CreateCamera();
+            const auto canvas = CreateCanvas();
+            const auto button = CreateImage(canvas, render::Color::White(), {20, 16}, {});
+            GetEntityManager().AddBehaviour(button, 7310, nlohmann::json(), true);
+
+            childImage = CreateImage(button, render::Color::White(), {20, 16}, {});
+            childText = CreateEntity("button text target");
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<Transform>(childText).SetParent(button);
+            GetEntityManager().AddBehaviour(childText, 7305, nlohmann::json(), true);
+            registry->Get<ui::RectTransform>(childText).GetSizeDelta() = {20, 16};
+            auto& text = registry->Get<ui::Text>(childText);
+            text.SetFont(GetAssetManager().GetById<render::Font>("rei_roboto-regular.ttf"));
+            text.SetSize(16);
+            text.SetValue("MMMM");
+            registry->Get<ui::Image>(button).REI_SET(SerializedField("_raycastTarget", false));
+            registry->Get<ui::Button>(button).ClickedEvent.append([clicks] { ++*clicks; });
+            for (const auto entity : {button, childImage, childText})
+            {
+                REQUIRE(registry->Has<physics::PointerCollisionListener>(entity));
+                CHECK_FALSE(registry->Get<physics::PointerCollisionListener>(entity).Collider);
+            }
+            Refresh();
+        });
+
+        const auto click = [&](const bool imageTarget, const bool textTarget, const i32 expectedClicks)
+        {
+            engine.OnEngineThread([&]
+            {
+                auto registry = GetInternalWorld()->GetRegistry();
+                registry->Get<ui::Image>(childImage).REI_SET(SerializedField("_raycastTarget", imageTarget));
+                registry->Get<ui::Text>(childText).REI_SET(SerializedField("_raycastTarget", textTarget));
+            });
+            engine.QueueMouse(WM_MOUSEMOVE, 16, 12);
+            engine.QueueMouse(WM_LBUTTONDOWN, 16, 12);
+            engine.QueueMouse(WM_LBUTTONUP, 16, 12);
+            CHECK(clicks->load() == expectedClicks);
+        };
+
+        click(true, false, 1);
+        click(false, false, 1);
+        click(false, true, 2);
+        click(false, false, 2);
         engine.Stop();
     }, 40000, 1024);
 }

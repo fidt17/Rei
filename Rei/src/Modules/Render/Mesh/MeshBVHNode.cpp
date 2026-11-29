@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "MeshBVHNode.h"
 #include "Mesh.h"
+#include "glm/gtc/matrix_inverse.hpp"
 
 void rei::render::MeshBVHNode::BuildBVH(const Mesh& mesh)
 {
@@ -54,17 +55,26 @@ void rei::render::MeshBVHNode::BuildBVH(const Mesh& mesh, const std::vector<u32>
 
 bool rei::render::MeshBVHNode::IsRayIntersecting(const Mesh& mesh, const math::Ray& ray, const glm::mat4& model, math::Vector3& out_intersectionPoint) const
 {
-    const f32 determinant = glm::determinant(glm::mat3(model));
-    if (!std::isfinite(determinant) || determinant == 0) return false;
+    math::Ray localRay;
+    f32 determinantScale;
+    if (!TryMakeLocalRay(ray, model, localRay, determinantScale)) return false;
 
-    const auto inverseModel = glm::inverse(model);
-    const math::Ray localRay(
-        math::Vector3(glm::vec3(inverseModel * glm::vec4(glm::vec3(ray.Origin), 1))),
-        math::Vector3(glm::vec3(inverseModel * glm::vec4(glm::vec3(ray.Direction), 0))));
-    // Keep direction length: the ray parameter and forward-distance tolerance stay unchanged.
     math::Vector3 localPoint;
-    if (!IsLocalRayIntersecting(mesh, localRay, determinant, localPoint)) return false;
+    if (!IsLocalRayIntersecting(mesh, localRay, determinantScale, localPoint)) return false;
     out_intersectionPoint = localPoint.Transform(model);
+    return true;
+}
+
+bool rei::render::MeshBVHNode::TryMakeLocalRay(const math::Ray& ray, const glm::mat4& model, math::Ray& localRay, f32& determinantScale)
+{
+    determinantScale = glm::determinant(glm::mat3(model));
+    if (!std::isfinite(determinantScale) || determinantScale == 0) return false;
+
+    const bool affine = model[0].w == 0 && model[1].w == 0 && model[2].w == 0 && model[3].w == 1;
+    const auto inverseModel = affine ? glm::affineInverse(model) : glm::inverse(model);
+    localRay.Origin = math::Vector3(glm::vec3(inverseModel * glm::vec4(glm::vec3(ray.Origin), 1)));
+    // Keep direction length: the ray parameter and forward-distance tolerance stay unchanged.
+    localRay.Direction = math::Vector3(glm::vec3(inverseModel * glm::vec4(glm::vec3(ray.Direction), 0)));
     return true;
 }
 

@@ -35,17 +35,50 @@ namespace
     {
         NativeEngineFixture engine(PlayMode, "picking-runtime", PrepareRenderResources, embedded);
         engine.Start();
+        ecs::Entity mesh = ecs::NULL_ENTITY;
+        auto custom = std::make_shared<CountingPointerCollider>();
         engine.OnEngineThread([&]
         {
-            const auto entity = CreatePickableMesh();
+            CreateCamera();
+            mesh = CreatePickableMesh();
+            const auto sprite = CreateEntity("runtime sprite");
+            GetEntityManager().AddBehaviour(sprite, 7309, nlohmann::json(), true);
             auto registry = GetInternalWorld()->GetRegistry();
-            CHECK_FALSE(registry->Has<editor::EditorSelectionCollider>(entity));
-            CHECK(registry->Has<physics::PointerCollisionListener>(entity) == embedded);
-            auto custom = std::make_shared<CountingPointerCollider>();
-            registry->Get<physics::PointerCollisionListener>(entity).Collider = custom;
-            auto& renderer = registry->Get<render::MeshRenderer>(entity);
-            renderer.SetModel(renderer.GetModel());
-            CHECK((registry->Get<physics::PointerCollisionListener>(entity).Collider == custom) == !embedded);
+            for (const auto entity : {mesh, sprite})
+            {
+                CHECK_FALSE(registry->Has<editor::EditorSelectionCollider>(entity));
+                CHECK_FALSE(registry->Has<editor::SelectableByPointerTag>(entity));
+                CHECK_FALSE(registry->Has<physics::PointerCollisionListener>(entity));
+            }
+
+            registry->Get<physics::PointerCollisionListener>(mesh).Collider = custom;
+            auto& renderer = registry->Get<render::MeshRenderer>(mesh);
+            const auto replacement = GetAssetManager().CreateAsset<render::Model>(
+                "replacement picking mesh", render::CubeVertexObject({}, {1, 1, 1}).GenerateMesh());
+            renderer.SetModel(replacement);
+            CHECK(registry->Get<physics::PointerCollisionListener>(mesh).Collider == custom);
+
+            auto spriteCollider = std::make_shared<CountingPointerCollider>();
+            registry->Get<Transform>(sprite).SetLocalPosition({1000, 0, 5});
+            registry->Get<physics::PointerCollisionListener>(sprite).Collider = spriteCollider;
+            registry->Get<render::SpriteRenderer>(sprite).SetSprite(assets::AssetRef<render::Texture>("replacement-sprite"));
+            CHECK(registry->Get<physics::PointerCollisionListener>(sprite).Collider == spriteCollider);
+            Refresh();
+        });
+
+        engine.QueueMouse(WM_MOUSEMOVE, 16, 12);
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            CHECK(registry->Get<physics::PointerCollisionListener>(mesh).IsInside);
+            CHECK(custom->Calls > 0);
+            registry->Get<Transform>(mesh).SetLocalPosition({1000, 0, 5});
+        });
+        engine.WaitForNextFrames(2);
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            CHECK_FALSE(registry->Get<physics::PointerCollisionListener>(mesh).IsInside);
         });
         engine.Stop();
     }
@@ -134,12 +167,12 @@ TEST_CASE("Editor picking real engine renderer ownership survives replaced and u
     });
 }
 
-TEST_CASE("Editor picking embedded Play retains legacy auto listener ownership", "[native][editor-picking][engine-integration][gl][isolated]")
+TEST_CASE("Embedded Play renderers preserve explicitly assigned pointer listeners", "[native][editor-picking][engine-integration][gl][isolated]")
 {
     Isolated([] { CheckRuntimeOwnership(true); });
 }
 
-TEST_CASE("Editor picking standalone Play preserves explicit listeners", "[native][editor-picking][engine-integration][gl][isolated]")
+TEST_CASE("Standalone Play renderers preserve explicitly assigned pointer listeners", "[native][editor-picking][engine-integration][gl][isolated]")
 {
     Isolated([] { CheckRuntimeOwnership(false); });
 }

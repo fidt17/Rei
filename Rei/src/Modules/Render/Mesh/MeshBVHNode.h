@@ -19,9 +19,11 @@ namespace rei::render
 
         bool IsRayIntersecting(const Mesh& mesh, const math::Ray& ray, const glm::mat4& model, math::Vector3& out_intersectionPoint) const;
 
+        static bool TryMakeLocalRay(const math::Ray& ray, const glm::mat4& model, math::Ray& localRay, f32& determinantScale);
+        bool IsLocalRayIntersecting(const Mesh& mesh, const math::Ray& ray, f32 determinantScale, math::Vector3& out_intersectionPoint) const;
+
     private:
         void BuildBVH(const Mesh& mesh, const std::vector<u32>& triangles, i32 depth);
-        bool IsLocalRayIntersecting(const Mesh& mesh, const math::Ray& ray, f32 determinantScale, math::Vector3& out_intersectionPoint) const;
         void CalculateBoundingBox(const Mesh& mesh, const std::vector<u32>& triangles);
     };
 }
