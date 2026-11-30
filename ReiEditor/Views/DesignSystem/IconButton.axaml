@@ -24,9 +24,6 @@
             <Style Selector="^:checked:pressed">
                 <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
             </Style>
-            <Style Selector="^.quiet:focus-visible">
-                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
-            </Style>
         </ControlTheme>
     </Styles.Resources>
     <Style Selector="Button.rei.rei-icon-button">

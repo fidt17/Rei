@@ -303,8 +303,13 @@ public sealed class ConsoleViewModelTests
             var clear = Assert.Single(header.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Clear"));
             Assert.False(clear.IsEffectivelyEnabled);
 
+            const int errorIndex = 2;
             for (var index = 0; index < 60; index++)
-                console.Log(new(LogScopeEnum.Editor, LogLevelEnum.Info, DateTime.UtcNow, $"message-{index}", ""));
+            {
+                console.Log(index == errorIndex
+                    ? new(LogScopeEnum.Engine, LogLevelEnum.Error, DateTime.UtcNow, "Missing texture", "Assets/Floor.png")
+                    : new(LogScopeEnum.Editor, LogLevelEnum.Info, DateTime.UtcNow, $"message-{index}", ""));
+            }
             Layout();
             Assert.False(empty.IsEffectivelyVisible);
             Assert.True(clear.IsEffectivelyEnabled);
@@ -312,10 +317,12 @@ public sealed class ConsoleViewModelTests
             Assert.True(scroll.ScrollBarMaximum.Y > 0);
             Assert.InRange(scroll.ScrollBarMaximum.Y - scroll.Offset.Y, 0, 5);
 
-            console.Log(new(LogScopeEnum.Engine, LogLevelEnum.Error, DateTime.UtcNow, "Missing texture", "Assets/Floor.png"));
+            console.Log(Message(LogLevelEnum.Info));
             Layout();
             Assert.InRange(scroll.ScrollBarMaximum.Y - scroll.Offset.Y, 0, 5);
-            var row = Assert.IsAssignableFrom<ListBoxItem>(entries.ContainerFromIndex(entries.ItemCount - 1));
+            scroll.Offset = default;
+            Layout();
+            var row = Assert.IsAssignableFrom<ListBoxItem>(entries.ContainerFromIndex(errorIndex));
             var logView = Assert.Single(row.GetVisualDescendants().OfType<ConsoleLogMessageView>());
             var message = logView.GetControl<SelectableTextBlock>("LogMessage");
             var time = logView.GetControl<SelectableTextBlock>("LogTime");
@@ -323,6 +330,8 @@ public sealed class ConsoleViewModelTests
             Assert.InRange(Math.Abs(CenterY(message, row) - CenterY(time, row)), 0, 1);
             Assert.InRange(Math.Abs(CenterY(message, row) - row.Bounds.Height / 2), 0, 1);
             var point = message.TranslatePoint(new Point(4, message.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point);
+            Assert.Same(message, window.GetVisualAt(point));
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);
             Layout();
@@ -334,12 +343,15 @@ public sealed class ConsoleViewModelTests
             Assert.Contains("Assets/Floor.png", detailText.Text);
             Assert.DoesNotContain("Missing texture", detailText.Text);
 
-            Assert.True(message.IsEffectivelyVisible);
-            entries.ScrollIntoView(entries.ItemCount - 1);
-            Layout();
+            row = Assert.IsAssignableFrom<ListBoxItem>(entries.ContainerFromIndex(errorIndex));
+            logView = Assert.Single(row.GetVisualDescendants().OfType<ConsoleLogMessageView>());
+            message = logView.GetControl<SelectableTextBlock>("LogMessage");
+            Assert.Equal("Missing texture", message.Text);
             point = message.TranslatePoint(new Point(1, message.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point);
+            Assert.Same(message, window.GetVisualAt(point));
             window.MouseDown(point, MouseButton.Left);
-            window.MouseMove(point + new Vector(38, 0));
+            window.MouseMove(point + new Vector(38, 0), RawInputModifiers.LeftMouseButton);
             window.MouseUp(point + new Vector(38, 0), MouseButton.Left);
             Assert.NotEmpty(message.SelectedText);
             message.Copy();
@@ -366,7 +378,7 @@ public sealed class ConsoleViewModelTests
             Layout();
             Assert.Null(vm.SelectedLog);
             Assert.False(details.IsEffectivelyVisible);
-            entries.SelectedIndex = entries.ItemCount - 1;
+            entries.SelectedIndex = errorIndex;
             Layout();
 
             scroll.Offset = default;
@@ -403,8 +415,9 @@ public sealed class ConsoleViewModelTests
             var splitter = view.GetControl<GridSplitter>("DetailsSplitter");
             var start = splitter.TranslatePoint(new Point(30, splitter.Bounds.Height / 2), window)!.Value;
             var end = start + new Vector(0, distance);
+            window.MouseMove(start);
             window.MouseDown(start, MouseButton.Left);
-            window.MouseMove(end);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
             window.MouseUp(end, MouseButton.Left);
             Layout();
         }

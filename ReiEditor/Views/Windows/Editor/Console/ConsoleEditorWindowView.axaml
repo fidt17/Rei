@@ -55,9 +55,9 @@
         <Border Grid.Row="2" Name="DetailsPane" IsVisible="{Binding HasDetails}"
                 Background="{DynamicResource Rei.Header}" Padding="10,6">
             <Grid RowDefinitions="Auto,*">
-                <SelectableTextBlock Name="DetailsHeading" Foreground="{DynamicResource Rei.Text}" Text="{Binding SelectedLog.Message}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <SelectableTextBlock Background="Transparent" Cursor="IBeam" SelectionBrush="{DynamicResource Rei.InputBorder}" Name="DetailsHeading" Foreground="{DynamicResource Rei.Text}" Text="{Binding SelectedLog.Message}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 <ScrollViewer Grid.Row="1" Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
-                    <SelectableTextBlock Name="DetailsText" Text="{Binding Details}" TextWrapping="Wrap"
+                    <SelectableTextBlock Background="Transparent" Cursor="IBeam" SelectionBrush="{DynamicResource Rei.InputBorder}" Name="DetailsText" Text="{Binding Details}" TextWrapping="Wrap"
                                          Margin="0,4,0,0" FontSize="12" FontFamily="{DynamicResource Rei.Font.Mono}"
                                          Foreground="{DynamicResource Rei.Muted}" />
                 </ScrollViewer>
