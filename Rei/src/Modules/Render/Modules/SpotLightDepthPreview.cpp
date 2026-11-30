@@ -22,13 +22,13 @@ namespace
     constexpr auto PREVIEW_FRAGMENT = R"(#version 330 core
         in vec2 uv;
         out vec4 color;
-        uniform sampler2D depthMap;
+        uniform sampler2DArray depthMap;
         uniform float nearClip;
         uniform float farClip;
 
         void main()
         {
-            float depth = texture(depthMap, uv).r;
+            float depth = texture(depthMap, vec3(uv, 0.0)).r;
             float linearDepth = nearClip / mix(farClip, nearClip, depth);
             color = vec4(vec3(linearDepth), 1.0);
         }
@@ -58,7 +58,7 @@ void rei::render::SpotLightDepthPreview::Render(const SpotLightDepthMap& map)
     glGetIntegerv(GL_VIEWPORT, viewport);
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
     glActiveTexture(GL_TEXTURE0);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
     const auto depthTest = glIsEnabled(GL_DEPTH_TEST);
     const auto stencilTest = glIsEnabled(GL_STENCIL_TEST);
 
@@ -69,7 +69,7 @@ void rei::render::SpotLightDepthPreview::Render(const SpotLightDepthMap& map)
     glUseProgram(_program);
     glUniform1f(_nearClipLocation, map.GetNearClip());
     glUniform1f(_farClipLocation, map.GetFarClip());
-    glBindTexture(GL_TEXTURE_2D, map.GetTexture());
+    glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
     glBindVertexArray(_vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glBindVertexArray(0);
@@ -77,7 +77,7 @@ void rei::render::SpotLightDepthPreview::Render(const SpotLightDepthMap& map)
     glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     if (depthTest) glEnable(GL_DEPTH_TEST);
     if (stencilTest) glEnable(GL_STENCIL_TEST);
-    glBindTexture(GL_TEXTURE_2D, previousTexture);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, previousTexture);
     glActiveTexture(activeTexture);
     glUseProgram(0);
     Shader::InvalidateProgramBinding();

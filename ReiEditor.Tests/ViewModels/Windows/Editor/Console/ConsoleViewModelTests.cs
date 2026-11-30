@@ -1,4 +1,14 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+using Avalonia.VisualTree;
+using ReiEditor.Views.Windows.Editor.Console;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using ReiEditor.Models.EditorApp.Console;
 using ReiEditor.Models.Services.Logging;
@@ -259,6 +269,157 @@ public sealed class ConsoleViewModelTests
         Assert.Single(vm.FilteredLogs);
         Assert.True(vm.HasDetails);
     }
+
+    [AvaloniaFact]
+    public async Task GraphiteConsoleSupportsSelectionCopyResizeAndFiltering()
+    {
+        var app = Application.Current!;
+        var theme = new FluentTheme();
+        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(theme);
+        app.Styles.Add(legacy);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+
+        var console = new EditorConsoleService();
+        var preferences = new TestPreferences();
+        using var vm = new ConsoleEditorWindowViewModel(console, preferences);
+        using var headerVm = new ConsoleEditorWindowHeaderViewModel(vm);
+        var header = new ConsoleEditorWindowHeaderView { DataContext = headerVm };
+        var view = new ConsoleEditorWindowView { DataContext = vm };
+        var panel = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { header, view } };
+        Grid.SetRow(view, 1);
+        var window = new Window { Width = 560, Height = 320, Content = panel };
+        try
+        {
+            window.Show();
+            Layout();
+            var entries = view.GetControl<ListBox>("ConsoleEntries");
+            var details = view.GetControl<Border>("DetailsPane");
+            var empty = view.GetControl<TextBlock>("EmptyConsole");
+            Assert.True(empty.IsEffectivelyVisible);
+            Assert.False(details.IsEffectivelyVisible);
+            var clear = Assert.Single(header.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Clear"));
+            Assert.False(clear.IsEffectivelyEnabled);
+
+            for (var index = 0; index < 60; index++)
+                console.Log(new(LogScopeEnum.Editor, LogLevelEnum.Info, DateTime.UtcNow, $"message-{index}", ""));
+            Layout();
+            Assert.False(empty.IsEffectivelyVisible);
+            Assert.True(clear.IsEffectivelyEnabled);
+            var scroll = Assert.IsType<ScrollViewer>(entries.Scroll);
+            Assert.True(scroll.ScrollBarMaximum.Y > 0);
+            Assert.InRange(scroll.ScrollBarMaximum.Y - scroll.Offset.Y, 0, 5);
+
+            console.Log(new(LogScopeEnum.Engine, LogLevelEnum.Error, DateTime.UtcNow, "Missing texture", "Assets/Floor.png"));
+            Layout();
+            Assert.InRange(scroll.ScrollBarMaximum.Y - scroll.Offset.Y, 0, 5);
+            var row = Assert.IsAssignableFrom<ListBoxItem>(entries.ContainerFromIndex(entries.ItemCount - 1));
+            var logView = Assert.Single(row.GetVisualDescendants().OfType<ConsoleLogMessageView>());
+            var message = logView.GetControl<SelectableTextBlock>("LogMessage");
+            var time = logView.GetControl<SelectableTextBlock>("LogTime");
+            Assert.Equal(Color.Parse("#E87879"), Assert.IsAssignableFrom<ISolidColorBrush>(message.Foreground).Color);
+            Assert.InRange(Math.Abs(CenterY(message, row) - CenterY(time, row)), 0, 1);
+            Assert.InRange(Math.Abs(CenterY(message, row) - row.Bounds.Height / 2), 0, 1);
+            var point = message.TranslatePoint(new Point(4, message.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Layout();
+            Assert.Equal("Missing texture", vm.SelectedLog?.Message);
+            Assert.True(details.IsEffectivelyVisible);
+            var heading = view.GetControl<SelectableTextBlock>("DetailsHeading");
+            var detailText = view.GetControl<SelectableTextBlock>("DetailsText");
+            Assert.Equal("Missing texture", heading.Text);
+            Assert.Contains("Assets/Floor.png", detailText.Text);
+            Assert.DoesNotContain("Missing texture", detailText.Text);
+
+            Assert.True(message.IsEffectivelyVisible);
+            entries.ScrollIntoView(entries.ItemCount - 1);
+            Layout();
+            point = message.TranslatePoint(new Point(1, message.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseMove(point + new Vector(38, 0));
+            window.MouseUp(point + new Vector(38, 0), MouseButton.Left);
+            Assert.NotEmpty(message.SelectedText);
+            message.Copy();
+            Assert.Equal(message.SelectedText, await window.Clipboard!.GetTextAsync());
+            heading.SelectionStart = 0;
+            heading.SelectionEnd = 7;
+            heading.Copy();
+            Assert.Equal("Missing", await window.Clipboard.GetTextAsync());
+            detailText.SelectionStart = 0;
+            detailText.SelectionEnd = detailText.Text!.Length;
+            detailText.Copy();
+            Assert.Contains("Assets/Floor.png", await window.Clipboard.GetTextAsync());
+
+            var splitter = view.GetControl<GridSplitter>("DetailsSplitter");
+            Assert.True(splitter.IsEffectivelyVisible);
+            var originalHeight = details.Bounds.Height;
+            DragSplitter(-42);
+            Assert.InRange(details.Bounds.Height - originalHeight, 38, 46);
+            DragSplitter(200);
+            Assert.InRange(details.Bounds.Height, 52, 55);
+            DragSplitter(-240);
+            Assert.True(entries.Bounds.Height >= 56);
+            entries.SelectedIndex = -1;
+            Layout();
+            Assert.Null(vm.SelectedLog);
+            Assert.False(details.IsEffectivelyVisible);
+            entries.SelectedIndex = entries.ItemCount - 1;
+            Layout();
+
+            scroll.Offset = default;
+            Layout();
+            console.Log(Message(LogLevelEnum.Info));
+            Layout();
+            Assert.Equal(0, scroll.Offset.Y);
+
+            var errorFilter = header.GetControl<ToggleButton>("ErrorFilter");
+            Assert.Equal(24, errorFilter.Bounds.Width);
+            errorFilter.IsChecked = false;
+            Layout();
+            Assert.False(preferences.Error);
+            Assert.Null(entries.SelectedItem);
+            Assert.False(details.IsEffectivelyVisible);
+            Assert.DoesNotContain(vm.FilteredLogs, message => message.LogLevel == LogLevelEnum.Error);
+
+            clear.Command!.Execute(null);
+            Layout();
+            Assert.True(empty.IsEffectivelyVisible);
+            Assert.False(clear.IsEffectivelyEnabled);
+        }
+        finally
+        {
+            window.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(legacy);
+            app.Styles.Remove(theme);
+        }
+
+        void DragSplitter(double distance)
+        {
+            var splitter = view.GetControl<GridSplitter>("DetailsSplitter");
+            var start = splitter.TranslatePoint(new Point(30, splitter.Bounds.Height / 2), window)!.Value;
+            var end = start + new Vector(0, distance);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end);
+            window.MouseUp(end, MouseButton.Left);
+            Layout();
+        }
+
+        static double CenterY(Control item, Visual target) =>
+            item.TranslatePoint(new Point(0, item.Bounds.Height / 2), target)!.Value.Y;
+
+        void Layout()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
 
     private static LogMessage Message(LogLevelEnum level) => new(LogScopeEnum.Editor, level, new DateTime(2026, 1, 2, 3, 4, 5), "message", "detail");
 }

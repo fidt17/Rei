@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ShaderGenerator.h"
+#include "Modules/Render/Modules/SpotLightDepthMap.h"
 
 #include "Modules/Assets/Core/AssetIds.h"
 #include "Modules/Assets/Types/TextAsset.h"
@@ -40,7 +41,8 @@ namespace rei::render
             REI_SHADER_INCLUDE_LIGHTING_ASSET_ID,
             REI_SHADER_INCLUDE_SHADER_COMMON_ASSET_ID
         });
-        _commonIncludes = "\n#define NR_POINT_LIGHTS " + STRING(REI_MAX_POINT_LIGHTS_COUNT) + "\n#define NR_SPOT_LIGHTS " + STRING(REI_MAX_SPOT_LIGHTS_COUNT) + "\n" + _commonIncludes;
+        _commonIncludes = "\n#define NR_POINT_LIGHTS " + STRING(REI_MAX_POINT_LIGHTS_COUNT) + "\n#define NR_SPOT_LIGHTS " + STRING(REI_MAX_SPOT_LIGHTS_COUNT)
+            + "\n#define NR_SPOT_SHADOWS " + std::to_string(SpotLightDepthMap::MAX_LIGHTS) + "\n" + _commonIncludes;
 
         _vertexIncludes = BuildIncludeBlock("VERTEX", {REI_SHADER_INCLUDE_VERTEX_COMMON_ASSET_ID});
         _fragmentIncludes = BuildIncludeBlock("FRAGMENT", {REI_SHADER_INCLUDE_FRAGMENT_COMMON_ASSET_ID});

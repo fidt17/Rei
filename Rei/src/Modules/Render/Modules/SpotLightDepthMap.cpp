@@ -38,19 +38,19 @@ bool rei::render::SpotLightDepthMap::Initialize()
     _modelToLightClipLocation = glGetUniformLocation(_program, "modelToLightClip");
 
     i32 previousTexture;
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
     glGenTextures(1, &_texture);
-    glBindTexture(GL_TEXTURE_2D, _texture);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, MAP_SIZE, MAP_SIZE, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glBindTexture(GL_TEXTURE_2D, previousTexture);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, _texture);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT24, MAP_SIZE, MAP_SIZE, MAX_LIGHTS, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, previousTexture);
 
     glGenFramebuffers(1, &_framebuffer);
     glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, _texture, 0);
+    glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, 0);
     glDrawBuffer(GL_NONE);
     glReadBuffer(GL_NONE);
     const auto status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
@@ -72,36 +72,42 @@ bool rei::render::SpotLightDepthMap::Initialize()
     return false;
 }
 
-bool rei::render::SpotLightDepthMap::UpdateProjection(const bool requireShadowCaster)
+i32 rei::render::SpotLightDepthMap::FindLayer(const ecs::Entity light) const
 {
+    for (i32 layer = 0; layer < _layerCount; ++layer)
+    {
+        if (_projections[layer].Light == light) return layer;
+    }
+    return -1;
+}
+
+void rei::render::SpotLightDepthMap::UpdateProjections(const bool requireShadowCaster)
+{
+    _layerCount = 0;
+    const auto limit = requireShadowCaster ? MAX_LIGHTS : 1;
     ECS_WORLD(GetInternalWorld());
     const auto lights = FILTER(SpotLight, ActiveTag);
-    const SpotLight* light = nullptr;
     FOR(e, lights)
     {
-        const auto& candidate = GET(e, SpotLight);
-        if (!candidate.IsEnabled() || candidate.GetRange() <= NEAR_CLIP || candidate.GetOuterAngle() <= 0) continue;
-        if (requireShadowCaster && (!candidate.GetCastShadows() || candidate.GetStrength() <= 0)) continue;
-        light = &candidate;
-        _light = e;
-        break;
-    }
-    if (!light) return false;
+        const auto& light = GET(e, SpotLight);
+        if (!light.IsEnabled() || light.GetRange() <= NEAR_CLIP || light.GetOuterAngle() <= 0) continue;
+        if (requireShadowCaster && (!light.GetCastShadows() || light.GetStrength() <= 0)) continue;
 
-    const auto position = glm::vec3(light->GetTransform().GetWorldPosition());
-    const auto rotation = light_utility::WorldRotation(light->GetTransform());
-    const auto forward = rotation * glm::vec3(0, 0, 1);
-    const auto up = rotation * glm::vec3(0, 1, 0);
-    _farClip = light->GetRange();
-    const auto lightProjection = glm::perspective(glm::radians(light->GetOuterAngle()), 1.0f, NEAR_CLIP, _farClip);
-    _coneSlope = 1.0f / lightProjection[0][0];
-    _worldToLightClip = lightProjection * glm::lookAt(position, position + forward, up);
-    return true;
+        const auto position = glm::vec3(light.GetTransform().GetWorldPosition());
+        const auto rotation = light_utility::WorldRotation(light.GetTransform());
+        const auto forward = rotation * glm::vec3(0, 0, 1);
+        const auto up = rotation * glm::vec3(0, 1, 0);
+        const auto range = light.GetRange();
+        const auto projection = glm::perspective(glm::radians(light.GetOuterAngle()), 1.0f, NEAR_CLIP, range);
+        _projections[_layerCount++] = {e, projection * glm::lookAt(position, position + forward, up), range, 1.0f / projection[0][0]};
+        if (_layerCount == limit) break;
+    }
 }
 
 bool rei::render::SpotLightDepthMap::Render(const bool requireShadowCaster)
 {
-    if (!UpdateProjection(requireShadowCaster) || !Initialize()) return false;
+    UpdateProjections(requireShadowCaster);
+    if (_layerCount == 0 || !Initialize()) return false;
 
     REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
     i32 viewport[4];
@@ -123,14 +129,18 @@ bool rei::render::SpotLightDepthMap::Render(const bool requireShadowCaster)
     glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
     glViewport(0, 0, MAP_SIZE, MAP_SIZE);
     constexpr f32 emptyDepth = 1.0f;
-    glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
     glUseProgram(_program);
 
-    DrawDepthPassMeshes([&](const glm::mat4& model)
+    for (i32 layer = 0; layer < _layerCount; ++layer)
     {
-        const auto modelToLightClip = _worldToLightClip * model;
-        glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
-    });
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
+        glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
+        DrawDepthPassMeshes([&](const glm::mat4& model)
+        {
+            const auto modelToLightClip = _projections[layer].WorldToLightClip * model;
+            glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
+        });
+    }
 
     glPolygonOffset(previousOffsetFactor, previousOffsetUnits);
     if (!polygonOffsetEnabled) glDisable(GL_POLYGON_OFFSET_FILL);

@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "LightingRenderModule.h"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "SpotLightDepthMap.h"
 #include "glad/glad.h"
 
 
@@ -17,28 +16,28 @@ void rei::render::LightingRenderModule::OnBeforeRender()
     _shadowProjectionPrograms.clear();
 }
 
-void rei::render::LightingRenderModule::BindSpotShadow(const SpotLightDepthMap& map)
+void rei::render::LightingRenderModule::BindSpotShadows(const SpotLightDepthMap& map)
 {
     _spotShadowMap = &map;
     _spotShadowUnit = Shader::GetSpotShadowTextureUnit();
     i32 activeUnit;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
     glActiveTexture(GL_TEXTURE0 + _spotShadowUnit);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &_previousSpotShadowTexture);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &_previousSpotShadowTexture);
     glGetIntegeri_v(GL_SAMPLER_BINDING, _spotShadowUnit, &_previousSpotShadowSampler);
-    glBindTexture(GL_TEXTURE_2D, map.GetTexture());
+    glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
     glBindSampler(_spotShadowUnit, map.GetComparisonSampler());
     glActiveTexture(activeUnit);
 }
 
-void rei::render::LightingRenderModule::UnbindSpotShadow()
+void rei::render::LightingRenderModule::UnbindSpotShadows()
 {
     if (!_spotShadowMap) return;
 
     i32 activeUnit;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
     glActiveTexture(GL_TEXTURE0 + _spotShadowUnit);
-    glBindTexture(GL_TEXTURE_2D, _previousSpotShadowTexture);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, _previousSpotShadowTexture);
     glBindSampler(_spotShadowUnit, _previousSpotShadowSampler);
     glActiveTexture(activeUnit);
     _spotShadowMap = nullptr;
@@ -73,18 +72,17 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
     if (spots.Count == 0 && locations[SPOT_COUNT_SLOT] >= 0)
     {
         shader.SetInt(locations[SPOT_COUNT_SLOT], 0);
-        shader.SetInt(locations[SHADOW_LIGHT_SLOT], -1);
         return;
     }
     const LightSnapshot::SpotLightData emptySpot{};
     const auto& view = _cameraModule->GetViewMatrix();
     profiling::Count(profiling::markers::LIGHTING_SELECTED.Id, spots.Count);
-    i32 shadowIndex = -1;
     for (i32 i = 0; i < REI_MAX_SPOT_LIGHTS_COUNT; ++i)
     {
         const auto& light = i < spots.Count ? _snapshot.GetSpotLights()[spots.Indices[i]] : emptySpot;
-        if (i < spots.Count && _spotShadowMap && light.Entity == _spotShadowMap->GetLight()) shadowIndex = i;
-        const auto slot = SPOT_START_SLOT + i * 7;
+        const auto slot = SPOT_START_SLOT + i * SPOT_FIELDS_PER_LIGHT;
+        const auto layer = i < spots.Count && _spotShadowMap ? _spotShadowMap->FindLayer(light.Entity) : -1;
+        shader.SetInt(locations[slot + 7], layer + 1);
         shader.SetVector3(locations[slot], i < spots.Count ? glm::vec3(view * glm::vec4(static_cast<glm::vec3>(light.Position), 1)) : glm::vec3(0));
         shader.SetFloat(locations[slot + 1], light.Strength);
         shader.SetFloat(locations[slot + 2], light.Range);
@@ -94,9 +92,14 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
         shader.SetFloat(locations[slot + 6], light.OuterCosine);
     }
     shader.SetInt(locations[SPOT_COUNT_SLOT], spots.Count);
-    shader.SetInt(locations[SHADOW_LIGHT_SLOT], shadowIndex);
-    if (shadowIndex >= 0 && locations[SHADOW_PROJECTION_SLOT] >= 0 && _shadowProjectionPrograms.insert(shader.GetProgramRevision()).second)
-        shader.SetMatrix4f(locations[SHADOW_PROJECTION_SLOT], _spotShadowMap->GetWorldToLightClip());
+    if (locations[SHADOW_COUNT_SLOT] >= 0 && shader.GetLocation("_SpotShadowDepth") >= 0
+        && _shadowProjectionPrograms.insert(shader.GetProgramRevision()).second)
+    {
+        const auto shadowCount = _spotShadowMap ? _spotShadowMap->GetLayerCount() : 0;
+        shader.SetInt(locations[SHADOW_COUNT_SLOT], shadowCount);
+        for (i32 layer = 0; layer < shadowCount; ++layer)
+            shader.SetMatrix4f(locations[SHADOW_PROJECTION_START_SLOT + layer], _spotShadowMap->GetWorldToLightClip(layer));
+    }
 }
 
 const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRenderModule::GetLightLocations(const Shader& shader) const
@@ -122,7 +125,7 @@ const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRe
         for (i32 i = 0; i < REI_MAX_SPOT_LIGHTS_COUNT; ++i)
         {
             const auto prefix = "_SpotLights[" + std::to_string(i) + "]";
-            const auto slot = SPOT_START_SLOT + i * 7;
+            const auto slot = SPOT_START_SLOT + i * SPOT_FIELDS_PER_LIGHT;
             values[slot] = prefix + ".Position";
             values[slot + 1] = prefix + ".Strength";
             values[slot + 2] = prefix + ".Range";
@@ -130,10 +133,12 @@ const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRe
             values[slot + 4] = prefix + ".Direction";
             values[slot + 5] = prefix + ".InnerCosine";
             values[slot + 6] = prefix + ".OuterCosine";
+            values[slot + 7] = "_SpotShadowLayers[" + std::to_string(i) + "]";
         }
         values[SPOT_COUNT_SLOT] = "_SpotLightsCount";
-        values[SHADOW_LIGHT_SLOT] = "_SpotShadowLightIndex";
-        values[SHADOW_PROJECTION_SLOT] = "_SpotShadowFromWorld";
+        values[SHADOW_COUNT_SLOT] = "_SpotShadowCount";
+        for (i32 layer = 0; layer < SpotLightDepthMap::MAX_LIGHTS; ++layer)
+            values[SHADOW_PROJECTION_START_SLOT + layer] = "_SpotShadowFromWorld[" + std::to_string(layer) + "]";
         return values;
     }();
     LightLocations locations;

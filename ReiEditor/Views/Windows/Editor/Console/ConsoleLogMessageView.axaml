@@ -1,75 +1,35 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:console="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Console"
-             xmlns:converters="clr-namespace:ReiEditor.Views.Converters"
-             xmlns:b="clr-namespace:ReiEditor.Views.Behaviours"
-             mc:Ignorable="d"
+             xmlns:console="using:ReiEditor.ViewModels.Windows.Editor.Console"
+             xmlns:converters="using:ReiEditor.Views.Converters"
              x:Class="ReiEditor.Views.Windows.Editor.Console.ConsoleLogMessageView"
              x:DataType="console:ConsoleLogMessageViewModel">
-    <Design.DataContext>
-        <console:ConsoleLogMessageViewModel />
-    </Design.DataContext>
-
     <UserControl.Resources>
         <converters:LogLevelEnumToBoolConverter Level="Debug" x:Key="IsDebug" />
-        <converters:LogLevelEnumToBoolConverter Level="Info" x:Key="IsInfo" />
         <converters:LogLevelEnumToBoolConverter Level="Warning" x:Key="IsWarning" />
         <converters:LogLevelEnumToBoolConverter Level="Error" x:Key="IsError" />
     </UserControl.Resources>
-
-    <Border Classes="InnerContent" Margin="0, 2, 0, 2"
-            HorizontalAlignment="Stretch"
-            b:TappedBehaviour.Command="{Binding ExpandContentsCommand}"
-            Cursor="Hand"
-            Classes.Highlighted="{Binding Expand}"
-            Height="28">
-        <Border.Styles>
-            <Style Selector="Border:pointerover">
-                <Setter Property="Background" Value="{StaticResource Dark_4}" />
-            </Style>
-
-            <Style Selector="Border.Highlighted">
-                <Setter Property="BorderBrush" Value="{StaticResource White}" />
-                <Setter Property="BorderThickness" Value="1" />
-            </Style>
-        </Border.Styles>
-
-        <StackPanel
-            Margin="8,0,0,0"
-            Orientation="Horizontal"
-            Spacing="6">
-            <TextBlock
-                Text="{Binding Time}"
-                VerticalAlignment="Center"
-                Classes="h5"
-                Foreground="{StaticResource Debug}" />
-
-            <TextBlock
-                Text="{Binding Message}"
-                VerticalAlignment="Center"
-                Classes="h5"
-                Classes.debug="{Binding LogLevel, Converter={StaticResource IsDebug}}"
-                Classes.info="{Binding LogLevel, Converter={StaticResource IsInfo}}"
-                Classes.warning="{Binding LogLevel, Converter={StaticResource IsWarning}}"
-                Classes.error="{Binding LogLevel, Converter={StaticResource IsError}}">
-
-                <TextBlock.Styles>
-                    <Style Selector="TextBlock.debug">
-                        <Setter Property="Foreground" Value="{StaticResource Debug}" />
-                    </Style>
-                    <Style Selector="TextBlock.info">
-                        <Setter Property="Foreground" Value="{StaticResource Info}" />
-                    </Style>
-                    <Style Selector="TextBlock.warning">
-                        <Setter Property="Foreground" Value="{StaticResource Warning}" />
-                    </Style>
-                    <Style Selector="TextBlock.error">
-                        <Setter Property="Foreground" Value="{StaticResource Error}" />
-                    </Style>
-                </TextBlock.Styles>
-            </TextBlock>
-        </StackPanel>
-    </Border>
+    <UserControl.Styles>
+        <Style Selector="SelectableTextBlock.log-message">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.log-message.debug">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Muted}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.log-message.warning">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Warning}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.log-message.error">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Danger}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid ColumnDefinitions="63,*" VerticalAlignment="Center">
+        <SelectableTextBlock Name="LogTime" Text="{Binding Time}" FontSize="11" VerticalAlignment="Center"
+                             Foreground="{DynamicResource Rei.Muted}" />
+        <SelectableTextBlock Grid.Column="1" Name="LogMessage" Classes="log-message"
+                             Classes.debug="{Binding LogLevel, Converter={StaticResource IsDebug}}"
+                             Classes.warning="{Binding LogLevel, Converter={StaticResource IsWarning}}"
+                             Classes.error="{Binding LogLevel, Converter={StaticResource IsError}}"
+                             Text="{Binding Message}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+    </Grid>
 </UserControl>

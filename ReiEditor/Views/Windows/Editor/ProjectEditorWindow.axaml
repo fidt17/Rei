@@ -90,13 +90,12 @@
 
                         <!-- Console Window -->
                         <Border
-                            Classes="Window"
-                            Grid.Column="1">
+                            Grid.Column="1" Background="{DynamicResource Rei.Canvas}"
+                            BorderBrush="{DynamicResource Rei.Border}" BorderThickness="1,1,0,0">
                             <Grid
                                 Grid.RowDefinitions="Auto, *">
                                 <console:ConsoleEditorWindowHeaderView
                                     Grid.Row="0"
-                                    HorizontalAlignment="Right"
                                     DataContext="{Binding ConsoleHeader}" />
                                 <console:ConsoleEditorWindowView
                                     Grid.Row="1"

@@ -15,11 +15,17 @@
                 <Setter Property="Background" Value="{DynamicResource Rei.Selected}" />
                 <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
             </Style>
+            <Style Selector="^.quiet:checked">
+                <Setter Property="Background" Value="Transparent" />
+            </Style>
             <Style Selector="^:checked:pointerover">
                 <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
             </Style>
             <Style Selector="^:checked:pressed">
                 <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
+            </Style>
+            <Style Selector="^.quiet:focus-visible">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
             </Style>
         </ControlTheme>
     </Styles.Resources>

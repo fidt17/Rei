@@ -79,7 +79,7 @@ namespace rei::render
             static std::atomic<u64> nextProgramRevision{0};
             _programRevision = ++nextProgramRevision;
             CacheUniformNames();
-            const auto& shadowSamplers = GetUniformNamesByType(GL_SAMPLER_2D_SHADOW);
+            const auto& shadowSamplers = GetUniformNamesByType(GL_SAMPLER_2D_ARRAY_SHADOW);
             if (std::ranges::find(shadowSamplers, "_SpotShadowDepth") != shadowSamplers.end())
                 SetInt("_SpotShadowDepth", GetSpotShadowTextureUnit());
         }

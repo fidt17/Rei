@@ -25,7 +25,7 @@ namespace
 
     constexpr auto MASK_FRAGMENT = R"(
         in vec4 lightClip;
-        uniform sampler2DShadow depthMap;
+        uniform sampler2DArrayShadow depthMap;
         uniform float coneSlope;
         uniform float lightRange;
 
@@ -38,7 +38,7 @@ namespace
             vec3 fromLight = vec3(lightClip.xy * coneSlope, lightClip.w);
             if (dot(fromLight, fromLight) > lightRange * lightRange) return 0.16;
 
-            return REI_FilterSpotShadow(depthMap, ndc * 0.5 + 0.5);
+            return REI_FilterSpotShadow(depthMap, ndc * 0.5 + 0.5, 0);
         }
 
         void main()
@@ -73,7 +73,7 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     i32 previousSampler;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
     glActiveTexture(GL_TEXTURE0);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
     glGetIntegeri_v(GL_SAMPLER_BINDING, 0, &previousSampler);
     const auto depthTest = glIsEnabled(GL_DEPTH_TEST);
     const auto stencilTest = glIsEnabled(GL_STENCIL_TEST);
@@ -88,7 +88,7 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     glUseProgram(_program);
     glUniform1f(_coneSlopeLocation, map.GetConeSlope());
     glUniform1f(_rangeLocation, map.GetFarClip());
-    glBindTexture(GL_TEXTURE_2D, map.GetTexture());
+    glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
     glBindSampler(0, map.GetComparisonSampler());
 
     DrawDepthPassMeshes([&](const glm::mat4& model)
@@ -102,7 +102,7 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     if (!depthTest) glDisable(GL_DEPTH_TEST);
     if (stencilTest) glEnable(GL_STENCIL_TEST);
     glDepthMask(depthWrite);
-    glBindTexture(GL_TEXTURE_2D, previousTexture);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, previousTexture);
     glBindSampler(0, previousSampler);
     glActiveTexture(activeTexture);
     glUseProgram(0);

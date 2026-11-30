@@ -1,50 +1,43 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:console="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Console"
-             mc:Ignorable="d"
-             d:DesignWidth="550" d:DesignHeight="40"
+             xmlns:console="using:ReiEditor.ViewModels.Windows.Editor.Console"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              x:Class="ReiEditor.Views.Windows.Editor.Console.ConsoleEditorWindowHeaderView"
              x:DataType="console:ConsoleEditorWindowHeaderViewModel">
-    <Design.DataContext>
-        <console:ConsoleEditorWindowHeaderViewModel />
-    </Design.DataContext>
-
-    <UserControl.Styles>
-        <Style Selector="ToggleButton:checked Ellipse">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="ToggleButton:not(:checked) Ellipse">
-            <Setter Property="Opacity" Value="0.25" />
-        </Style>
-    </UserControl.Styles>
-
-    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-        <ToggleButton IsChecked="{Binding ConsoleFilter.DebugEnabled}" Height="26" Width="26" MinHeight="0" Padding="4,0" VerticalAlignment="Center">
-            <Ellipse Fill="{StaticResource Debug}" Width="10" Height="10" />
-        </ToggleButton>
-
-        <ToggleButton IsChecked="{Binding ConsoleFilter.InfoEnabled}" Height="26" Width="26" MinHeight="0" Padding="4,0" VerticalAlignment="Center">
-            <Ellipse Fill="{StaticResource Info}" Width="10" Height="10" />
-        </ToggleButton>
-
-        <ToggleButton IsChecked="{Binding ConsoleFilter.WarningEnabled}" Height="26" Width="26" MinHeight="0" Padding="4,0" VerticalAlignment="Center">
-            <Ellipse Fill="{StaticResource Warning}" Width="10" Height="10" />
-        </ToggleButton>
-
-        <ToggleButton IsChecked="{Binding ConsoleFilter.ErrorEnabled}" Height="26" Width="26" MinHeight="0" Padding="4,0" VerticalAlignment="Center">
-            <Ellipse Fill="{StaticResource Error}" Width="10" Height="10" />
-        </ToggleButton>
-
-        <Button Height="26"
-                MinHeight="0"
-                VerticalAlignment="Center"
-                FontSize="12"
-                Padding="6,0"
-                VerticalContentAlignment="Center"
-                Command="{Binding ClearEditorConsoleCommand}">
-            Clear
-        </Button>
-    </StackPanel>
+    <ui:ReiPanelHeader Header="Console">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+            <StackPanel.Styles>
+                <Style Selector="ToggleButton.console-filter">
+                    <Setter Property="Width" Value="24" />
+                    <Setter Property="Height" Value="26" />
+                    <Setter Property="MinHeight" Value="26" />
+                </Style>
+                <Style Selector="ToggleButton.console-filter:not(:checked) Ellipse">
+                    <Setter Property="Opacity" Value="0.3" />
+                </Style>
+            </StackPanel.Styles>
+            <ToggleButton Name="DebugFilter" Classes="rei-toolbar-toggle quiet console-filter rei-tooltip-target"
+                          IsChecked="{Binding ConsoleFilter.DebugEnabled, Mode=TwoWay}">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource Rei.Muted}" />
+                <ToolTip.Tip><ui:ReiToolTip Content="Debug" /></ToolTip.Tip>
+            </ToggleButton>
+            <ToggleButton Name="InfoFilter" Classes="rei-toolbar-toggle quiet console-filter rei-tooltip-target"
+                          IsChecked="{Binding ConsoleFilter.InfoEnabled, Mode=TwoWay}">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource Rei.Text}" />
+                <ToolTip.Tip><ui:ReiToolTip Content="Info" /></ToolTip.Tip>
+            </ToggleButton>
+            <ToggleButton Name="WarningFilter" Classes="rei-toolbar-toggle quiet console-filter rei-tooltip-target"
+                          IsChecked="{Binding ConsoleFilter.WarningEnabled, Mode=TwoWay}">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource Rei.Warning}" />
+                <ToolTip.Tip><ui:ReiToolTip Content="Warning" /></ToolTip.Tip>
+            </ToggleButton>
+            <ToggleButton Name="ErrorFilter" Classes="rei-toolbar-toggle quiet console-filter rei-tooltip-target"
+                          IsChecked="{Binding ConsoleFilter.ErrorEnabled, Mode=TwoWay}">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource Rei.Danger}" />
+                <ToolTip.Tip><ui:ReiToolTip Content="Error" /></ToolTip.Tip>
+            </ToggleButton>
+            <Button Classes="rei quiet rei-toolbar-action" Content="Clear"
+                    Command="{Binding ClearEditorConsoleCommand}" />
+        </StackPanel>
+    </ui:ReiPanelHeader>
 </UserControl>

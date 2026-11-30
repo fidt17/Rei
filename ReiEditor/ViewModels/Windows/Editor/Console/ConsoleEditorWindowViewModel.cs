@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -43,7 +43,19 @@ public class ConsoleEditorWindowViewModel : BaseViewModel
         private set => SetField(ref _hasDetails, value);
     }
 
-    private ConsoleLogMessageViewModel? _currentlyExpandedLog;
+    private ConsoleLogMessageViewModel? _selectedLog;
+    public ConsoleLogMessageViewModel? SelectedLog
+    {
+        get => _selectedLog;
+        set
+        {
+            var previous = _selectedLog;
+            if (!SetField(ref _selectedLog, value)) return;
+            if (previous != null) previous.Expand = false;
+            if (value != null) value.Expand = true;
+            Details = value?.Details ?? "";
+        }
+    }
 	
     private readonly IEditorConsoleService _consoleService;
     private int _updateQueued;
@@ -121,14 +133,12 @@ public class ConsoleEditorWindowViewModel : BaseViewModel
 
     private void ClearLogs()
     {
+        SelectedLog = null;
         foreach (var vm in FilteredLogs)
         {
             vm.Dispose();
         }
         FilteredLogs.Clear();
-        _currentlyExpandedLog = null;
-        Details = "";
-        HasDetails = false;
     }
 
     private void RebuildLogCollection()
@@ -147,16 +157,7 @@ public class ConsoleEditorWindowViewModel : BaseViewModel
     private ConsoleLogMessageViewModel CreateLogVm(LogMessage log)
     {
         var vm = new ConsoleLogMessageViewModel(log);
-        vm.DetailsExpandedEvent += logVm =>
-        {
-            if (_currentlyExpandedLog != null)
-            {
-                _currentlyExpandedLog.Expand = false;
-            }
-
-            _currentlyExpandedLog = logVm;
-            Details = _currentlyExpandedLog.Message + " \nDetails:\n" + _currentlyExpandedLog.Details;
-        };
+        vm.DetailsExpandedEvent += logVm => SelectedLog = logVm;
 
         return vm;
     }
