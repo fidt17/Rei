@@ -44,7 +44,7 @@ public static class PropertyViewUtils
             SerializedTypeEnum.Float => new FloatPropertyViewModel(property, commit),
             SerializedTypeEnum.Enum => new EnumPropertyViewModel(property, serializableObjectsRegistry, commit),
             SerializedTypeEnum.Collection => new CollectionPropertyViewModel(property, serializableObjectsRegistry, assetSearchService, assetRegistry, assetTypeMapper, behaviourRegistry, projectAssetFocusService, sceneManagementService, selectionService, dataAssetTypeRegistry, commitProperty),
-            SerializedTypeEnum.Custom => GetPropertyViewModelForCustomType(property, serializableObjectsRegistry, assetSearchService, assetRegistry, assetTypeMapper, behaviourRegistry, projectAssetFocusService, sceneManagementService, selectionService, dataAssetTypeRegistry, commitProperty, recordColorDrag),
+            SerializedTypeEnum.Custom => GetPropertyViewModelForCustomType(property, serializableObjectsRegistry, assetSearchService, assetRegistry, assetTypeMapper, behaviourRegistry, projectAssetFocusService, sceneManagementService, selectionService, dataAssetTypeRegistry, commitProperty, recordColorDrag, recordRangeDrag),
             SerializedTypeEnum.Invalid => throw new ArgumentOutOfRangeException(),
             _ => throw new ArgumentOutOfRangeException()
         };
@@ -75,7 +75,7 @@ public static class PropertyViewUtils
         ISelectionService selectionService,
         IDataAssetTypeRegistry? dataAssetTypeRegistry,
         Action<SerializedProperty, object>? commitProperty,
-        Action<SerializedColorValue>? recordColorDrag)
+        Action<SerializedColorValue>? recordColorDrag, Action<SerializedProperty, object>? recordRangeDrag)
     {
         Action<object>? commit = commitProperty == null ? null : value => commitProperty(property, value);
         if (property.SourceType == "Vector2")
@@ -99,6 +99,7 @@ public static class PropertyViewUtils
             return new ComponentRefPropertyViewModel(property, assetRegistry, behaviourRegistry, sceneManagementService, selectionService, commit);
         }
 
-        return new CustomPropertyViewModel(property, serializableObjectsRegistry, assetSearchService, assetRegistry, assetTypeMapper, behaviourRegistry, projectAssetFocusService, sceneManagementService, selectionService, dataAssetTypeRegistry, commitProperty);
+        return new CustomPropertyViewModel(property, serializableObjectsRegistry, assetSearchService, assetRegistry, assetTypeMapper, behaviourRegistry,
+            projectAssetFocusService, sceneManagementService, selectionService, dataAssetTypeRegistry, commitProperty, recordRangeDrag);
     }
 }

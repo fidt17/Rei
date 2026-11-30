@@ -200,6 +200,9 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
         await _setComponentProperty.SetAsync(_entity, BehaviourComponent, property, value);
     }
 
+    private void RecordDrag(SerializedProperty property, object before) =>
+        _setComponentProperty.RecordApplied(_entity, BehaviourComponent, property, before);
+
     private void SetupProperties()
     {
         Properties.ClearAndDispose();
@@ -243,7 +246,8 @@ public class BehaviourComponentDrawerViewModel : BaseViewModel
                 _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry, metadata,
                 recordEdits ? CommitProperty : null,
                 recordEdits && property.SourceType == "Color"
-                    ? before => _setComponentProperty.RecordAppliedColor(_entity, BehaviourComponent, property, before) : null);
+                    ? before => RecordDrag(property, before) : null,
+                recordRangeDrag: recordEdits ? RecordDrag : null);
         }
     }
 }

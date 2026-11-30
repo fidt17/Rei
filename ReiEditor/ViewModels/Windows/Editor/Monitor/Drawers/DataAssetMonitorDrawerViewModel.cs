@@ -169,15 +169,17 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
         var recordEdit = _setProperty != null && SetDataAssetPropertyCommand.Supports(property);
         var recordNestedEdit = _setProperty != null && SetDataAssetPropertyCommand.SupportsNestedFields(property);
         var previewRange = recordEdit && metadata?.Range != null;
+        var previewNestedRange = recordNestedEdit && _serializableObjectsRegistry.GetObject(property.SourceType)
+            ?.SerializedProperties.Values.Any(field => field.Range != null) == true;
         var previewColor = recordEdit && property.SourceType == "Color";
         var view = PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry,
             _assetTypeMapper, _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry,
             metadata, recordEdit || recordNestedEdit ? CommitProperty : null,
             recordColorDrag: previewColor ? before => RecordDrag(asset, property, before) : null,
-            recordRangeDrag: previewRange ? (field, before) => RecordDrag(asset, field, before) : null);
+            recordRangeDrag: previewRange || previewNestedRange ? (field, before) => RecordDrag(asset, field, before) : null);
         Action<object?> handler = _ =>
         {
-            if (_setProperty?.IsApplying(property) != true) ScheduleRuntimeSync(keepPending: previewRange || previewColor);
+            if (_setProperty?.IsApplying(property) != true) ScheduleRuntimeSync(keepPending: previewRange || previewColor || previewNestedRange);
         };
         property.ValueChangedEvent += handler;
         _subscriptions.Add((property, handler));

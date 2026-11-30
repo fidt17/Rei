@@ -39,6 +39,7 @@ public class CustomPropertyViewModel : BaseViewModel
     private readonly ISceneManagementService _sceneManagementService;
     private readonly ISelectionService _selectionService;
     private readonly Action<SerializedProperty, object>? _commitProperty;
+    private readonly Action<SerializedProperty, object>? _recordRangeDrag;
 
 #pragma warning disable CS8618
     public CustomPropertyViewModel() { }
@@ -54,7 +55,8 @@ public class CustomPropertyViewModel : BaseViewModel
         IProjectAssetFocusService projectAssetFocusService,
         ISceneManagementService sceneManagementService,
         ISelectionService selectionService,
-        IDataAssetTypeRegistry? dataAssetTypeRegistry, Action<SerializedProperty, object>? commitProperty = null)
+        IDataAssetTypeRegistry? dataAssetTypeRegistry, Action<SerializedProperty, object>? commitProperty = null,
+        Action<SerializedProperty, object>? recordRangeDrag = null)
     {
         if (property.Type != SerializedTypeEnum.Custom) throw new Exception($"Invalid property type. Expected {SerializedTypeEnum.Custom}. Actual {property.Type}");
         
@@ -69,6 +71,7 @@ public class CustomPropertyViewModel : BaseViewModel
         _sceneManagementService = sceneManagementService;
         _selectionService = selectionService;
         _commitProperty = commitProperty;
+        _recordRangeDrag = recordRangeDrag;
 
         PropertyName = new(property);
         _property.ValueChangedEvent += HandlePropertyValueChangedEvent;
@@ -86,6 +89,14 @@ public class CustomPropertyViewModel : BaseViewModel
         _displayedProperties.Clear();
     }
     
+    private BaseViewModel CreateProperty(SerializedProperty property, SerializableObjectInfo.SerializedPropertyData? metadata)
+    {
+        var supportsHistory = property.Type.SupportsNestedFieldHistory();
+        return PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry,
+            _assetTypeMapper, _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry,
+            metadata, supportsHistory ? _commitProperty : null, recordRangeDrag: supportsHistory ? _recordRangeDrag : null);
+    }
+
     public void SwitchExpandState() => Expanded.Value = !Expanded.Value;
 
     private void HandlePropertyValueChangedEvent(object? value)
@@ -114,9 +125,7 @@ public class CustomPropertyViewModel : BaseViewModel
             _displayedProperties.Clear();
             
             _displayedProperties.AddRange(visibleProperties);
-            foreach (var row in PropertyDisplayUtils.CreateRows(visibleProperties, schema, (property, metadata) =>
-                         PropertyViewUtils.CreatePropertyViewModel(property, _serializableObjectsRegistry, _assetSearchService, _assetRegistry, _assetTypeMapper, _behaviourRegistry, _projectAssetFocusService, _sceneManagementService, _selectionService, _dataAssetTypeRegistry, metadata,
-                             property.Type.SupportsNestedFieldHistory() ? _commitProperty : null)))
+            foreach (var row in PropertyDisplayUtils.CreateRows(visibleProperties, schema, CreateProperty))
             {
                 Value.Add(row);
             }

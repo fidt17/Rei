@@ -483,6 +483,55 @@ public sealed class DataAssetMonitorDrawerViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task NestedRangeRequestsRuntimeSyncDuringDragAndRecordsOneUndo()
+    {
+        var asset = new DataAsset(1);
+        var settings = new SerializedProperty("settings", SerializedTypeEnum.Custom, null, "Settings", null);
+        var property = new SerializedProperty("value", SerializedTypeEnum.Float, 0.25, "f32", settings);
+        settings.Value = new Dictionary<string, SerializedProperty> { ["value"] = property };
+        asset.AddProperty(settings);
+
+        var assets = new TestDataAssets(Task.FromResult<DataAsset?>(asset));
+        var registry = new AssetRegistry(new TestLogger<AssetRegistry>());
+        registry.AddToLoadedAssets(new AssetInfo(new AssetMeta("config"), "Config.asset"), asset);
+        var objects = new SerializableObjectsRegistry(new TestLogger<SerializableObjectsRegistry>());
+        objects.Replace([new SerializableObjectInfo("game", "Settings", false, new ObjectFile<string>("", "Settings.h"),
+            new() { ["value"] = new(SerializedTypeEnum.Float, "f32", null, SerializedTypeEnum.Invalid, null, null, "0.25", false,
+                range: new SerializedNumericRange(0, 1, 0.125, false)) }, "Settings.h")], []);
+        using var history = new EditorCommandService();
+        using var drawer = CreateDrawer(assets, new SetDataAssetPropertyCommand(history, assets, registry, new TestEngineRunner()), objects);
+        await drawer.LoadingTask;
+        var group = Assert.Single(drawer.Properties.OfType<CustomPropertyViewModel>());
+        var slider = Assert.Single(group.Value.OfType<RangePropertyViewModel>());
+
+        slider.BeginSliderDrag();
+        slider.SetSliderValue(0.5);
+        Assert.Equal(0.5f, Convert.ToSingle(property.Value));
+        Assert.False(history.CanUndo);
+        var wait = System.Diagnostics.Stopwatch.StartNew();
+        while (assets.SyncCount == 0 && wait.Elapsed < TimeSpan.FromSeconds(2))
+        {
+            Thread.Sleep(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Equal(1, assets.SyncCount);
+
+        slider.SetSliderValue(0.75);
+        Assert.Equal(0.75f, Convert.ToSingle(property.Value));
+        Assert.False(history.CanUndo);
+        slider.EndSliderDrag();
+        Assert.Equal(2, assets.SyncCount);
+
+        Assert.True(history.CanUndo);
+        await history.UndoAsync();
+        Assert.Equal(0.25f, Convert.ToSingle(property.Value));
+        Assert.False(history.CanUndo);
+        await history.RedoAsync();
+        Assert.Equal(0.75f, Convert.ToSingle(property.Value));
+        Assert.False(history.CanRedo);
+    }
+
+    [AvaloniaFact]
     public async Task CollectionEditAddAndRemoveReplayInOrder()
     {
         var asset = new DataAsset(1);
@@ -571,5 +620,6 @@ public sealed class DataAssetMonitorDrawerViewModelTests
 
     private static DataAssetMonitorDrawerViewModel CreateDrawer(IDataAssetService assets, SetDataAssetPropertyCommand? command = null,
         ISerializableObjectsRegistry? serializableObjects = null, IAssetRegistry? assetRegistry = null)
-        => new(new TestSelection(), assets, serializableObjects!, new TestTypes(), null!, assetRegistry!, new AssetTypeMapper(), null!, null!, null!, null!, command);
+        => new(new TestSelection(), assets, serializableObjects ?? new SerializableObjectsRegistry(new TestLogger<SerializableObjectsRegistry>()),
+            new TestTypes(), null!, assetRegistry!, new AssetTypeMapper(), null!, null!, null!, null!, command);
 }

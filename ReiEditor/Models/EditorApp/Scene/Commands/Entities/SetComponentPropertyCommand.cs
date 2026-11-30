@@ -51,13 +51,13 @@ public sealed class SetComponentPropertyCommand(
         return Task.CompletedTask;
     }
 
-    public void RecordAppliedColor(GameEntity entity, BehaviourComponent component, SerializedProperty property, SerializedColorValue before)
+    public void RecordApplied(GameEntity entity, BehaviourComponent component, SerializedProperty property, object before)
     {
         if (commands.IsBusy || scenes.CurrentScene.Value is not { } scene) return;
-        if (property.SourceType != "Color" || SerializedColorValue.Read(property.Value) is not { } after || before == after) return;
+        if (Normalize(GetValueProperty(property), before) is not { } snapshot || Read(property) is not { } after || SameValue(snapshot, after)) return;
 
         var target = new Target(scene, entity, component, property, after);
-        if (IsCurrent(target)) commands.RecordApplied(new HistoryEntry(this, target, before, after));
+        if (IsCurrent(target)) commands.RecordApplied(new HistoryEntry(this, target, snapshot, after));
     }
 
     Task<object?> IEditorCommand<Target, object?>.ExecuteAsync(Target target) =>

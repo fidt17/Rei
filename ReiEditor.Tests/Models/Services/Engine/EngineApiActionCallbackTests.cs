@@ -776,6 +776,12 @@ public sealed class EngineApiActionCallbackTests
     [InlineData("Z")]
     public Task InspectorProbeOffsetEditsPreserveOtherCoordinates(string axis) => VerifyInspectorFieldAsync(SerializedTypeEnum.Custom, vectorAxis: axis, editVector3: true);
 
+    [NativeCallbackTheory]
+    [InlineData("_innerAngle", 30f, 20f)]
+    [InlineData("_outerAngle", 50f, 55f)]
+    public Task InspectorSpotLightAngleUpdatesWhileDraggingAndRecordsOneUndo(string field, float initial, float external) =>
+        VerifyInspectorFieldAsync(SerializedTypeEnum.Float, rangeField: (field, initial, external));
+
     [NativeCallbackFact]
     public Task InspectorCollectionAddRecordsOneUndoAndPreservesExistingItems() => VerifyInspectorFieldAsync(SerializedTypeEnum.Collection, collectionEdit: CollectionEdit.Add);
 
@@ -815,7 +821,8 @@ public sealed class EngineApiActionCallbackTests
 
     private static Task VerifyInspectorFieldAsync(SerializedTypeEnum type, ColorDrag colorDrag = ColorDrag.None,
         string? colorChannel = null, bool mixedColorHistory = false, AssetEdit assetEdit = AssetEdit.None, bool selectComponent = false,
-        string? vectorAxis = null, bool editVector3 = false, CollectionEdit collectionEdit = CollectionEdit.None, bool editNestedSettings = false)
+        string? vectorAxis = null, bool editVector3 = false, CollectionEdit collectionEdit = CollectionEdit.None, bool editNestedSettings = false,
+        (string Name, float Initial, float External)? rangeField = null)
     {
         var ui = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(TestAppBuilder).Assembly);
         return ui.Dispatch(async () =>
@@ -857,6 +864,7 @@ public sealed class EngineApiActionCallbackTests
                 api.MarkEngineStarted();
                 var (componentId, componentName, field, sourceType, defaultValue) = type switch
                 {
+                    SerializedTypeEnum.Float when rangeField is { } range => (7311, "SpotLight", range.Name, "f32", range.Initial.ToString(CultureInfo.InvariantCulture)),
                     SerializedTypeEnum.Boolean => (7310, "Button", "_interactable", "bool", "true"),
                     SerializedTypeEnum.Enum => (7301, "Camera", "_perspective", "rei::render::CameraPerspectiveEnum", "0"),
                     SerializedTypeEnum.String => (7305, "Text", "_value", "std::string", "Text"),
@@ -871,6 +879,7 @@ public sealed class EngineApiActionCallbackTests
                 };
                 (object Initial, object External, object Edited) values = type switch
                 {
+                    SerializedTypeEnum.Float when rangeField is { } range => (range.Initial, range.External, range.External),
                     SerializedTypeEnum.Boolean => (true, false, true),
                     SerializedTypeEnum.Enum => (0, 1, 0),
                     SerializedTypeEnum.String => ("Text", "From engine", ""),
@@ -932,7 +941,8 @@ public sealed class EngineApiActionCallbackTests
                 {
                     [field] = collectionField != null
                         ? new(type, sourceType, collectionField.ItemSourceType, collectionField.ItemType, collectionField.ItemSourceType, null, defaultValue, false)
-                        : new(type, sourceType, null, SerializedTypeEnum.Invalid, null, null, defaultValue, false)
+                        : new(type, sourceType, null, SerializedTypeEnum.Invalid, null, null, defaultValue, false,
+                            range: rangeField.HasValue ? new SerializedNumericRange(0, 179, null, false) : null)
                 }, [], "");
                 var registry = selectComponent
                     ? new InspectorComponentRegistry(component, new BehaviourAssetInfo("", "Image", IMAGE_COMPONENT_ID, new ObjectFile<string>("", ""), new(), [], ""))
@@ -1025,9 +1035,10 @@ public sealed class EngineApiActionCallbackTests
                 Application.Current!.Styles.Add(theme);
                 Application.Current.Styles.Add(styles);
                 var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
-                if (collectionEdit == CollectionEdit.Reorder) Application.Current.Styles.Add(graphite);
+                if (collectionEdit == CollectionEdit.Reorder || rangeField.HasValue) Application.Current.Styles.Add(graphite);
                 Control view = type switch
                 {
+                    SerializedTypeEnum.Float => new RangePropertyView(),
                     SerializedTypeEnum.Boolean => new BooleanPropertyView(),
                     SerializedTypeEnum.Enum => new EnumPropertyView(),
                     SerializedTypeEnum.String => new StringPropertyView(),
@@ -1120,10 +1131,40 @@ public sealed class EngineApiActionCallbackTests
                     Assert.False(commands.CanRedo);
                     Assert.Equal(0, writes);
 
-                    if (view is ColorPropertyView) await VerifyColorAsync();
+                    if (view is RangePropertyView) await VerifyRangeAsync();
+                    else if (view is ColorPropertyView) await VerifyColorAsync();
                     else if (value is CollectionPropertyViewModel list) await VerifyCollectionAsync(list);
                     else await VerifyOtherFieldAsync();
                     Assert.Empty(syncLogger.Entries);
+
+                    async Task VerifyRangeAsync()
+                    {
+                        var slider = view.GetControl<Slider>("RangeSlider");
+                        var thumb = slider.GetVisualDescendants().OfType<Thumb>().Single();
+                        var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window)!.Value;
+                        window.MouseMove(start);
+                        window.MouseDown(start, MouseButton.Left);
+                        window.MouseMove(start + new Vector(22, 0), RawInputModifiers.LeftMouseButton);
+                        Dispatcher.UIThread.RunJobs();
+                        var firstPreview = Convert.ToSingle(ReadNativeComponent()[field], CultureInfo.InvariantCulture);
+                        Assert.True(firstPreview > (float)values.External);
+                        AssertValues(firstPreview);
+                        Assert.False(commands.CanUndo);
+
+                        var end = start + new Vector(44, 0);
+                        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+                        Dispatcher.UIThread.RunJobs();
+                        var lastPreview = Convert.ToSingle(ReadNativeComponent()[field], CultureInfo.InvariantCulture);
+                        Assert.True(lastPreview > firstPreview);
+                        AssertValues(lastPreview);
+                        Assert.False(commands.CanUndo);
+
+                        var previewWrites = writes;
+                        window.MouseUp(end, MouseButton.Left);
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.Equal(previewWrites, writes);
+                        await AssertReplayAsync(lastPreview);
+                    }
 
                     async Task VerifyOtherFieldAsync()
                     {
@@ -1388,6 +1429,13 @@ public sealed class EngineApiActionCallbackTests
                         var native = ReadNativeComponent()[field];
                         switch (value)
                         {
+                            case RangePropertyViewModel range:
+                                var expectedNumber = (float)expected;
+                                var stored = entity.GetBehaviour(componentId)!.GetProperty(field).Value;
+                                Assert.InRange(Math.Abs(range.SliderValue - expectedNumber), 0, 0.0001);
+                                Assert.InRange(MathF.Abs(Convert.ToSingle(stored, CultureInfo.InvariantCulture) - expectedNumber), 0, 0.0001f);
+                                Assert.InRange(MathF.Abs(Convert.ToSingle(native, CultureInfo.InvariantCulture) - expectedNumber), 0, 0.0001f);
+                                break;
                             case BooleanPropertyViewModel flag:
                                 Assert.Equal((bool)expected, toggle!.IsChecked);
                                 Assert.Equal(expected, flag.Value);
@@ -1509,7 +1557,7 @@ public sealed class EngineApiActionCallbackTests
                 finally
                 {
                     window.Close();
-                    if (collectionEdit == CollectionEdit.Reorder) Application.Current.Styles.Remove(graphite);
+                    if (collectionEdit == CollectionEdit.Reorder || rangeField.HasValue) Application.Current.Styles.Remove(graphite);
                     Application.Current.Styles.Remove(styles);
                     Application.Current.Styles.Remove(theme);
                 }
