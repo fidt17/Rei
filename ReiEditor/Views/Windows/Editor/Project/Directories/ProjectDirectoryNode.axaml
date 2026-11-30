@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -21,37 +21,20 @@
         <Grid RowDefinitions="Auto, Auto">
             <Border
                 x:Name="RootBorder"
-                Padding="4"
+                Padding="1,0,4,0" MinHeight="28" Classes="rei-project-row"
                 Classes.IsSelected="{Binding Selected.Value}"
                 Focusable="True"
                 Cursor="Hand"
                 PointerPressed="RootBorder_OnPointerPressed">
-                <Border.Styles>
-                    <Style Selector="Border#RootBorder">
-                        <Setter Property="Background" Value="{StaticResource Dark_2}" />
-                        <Setter Property="BorderThickness" Value="1" />
-                        <Setter Property="BorderBrush" Value="{StaticResource Dark_2}" />
-                    </Style>
-
-                    <Style Selector="Border#RootBorder:pointerover">
-                        <Setter Property="Background" Value="{StaticResource Dark_3}" />
-                    </Style>
-
-                    <Style Selector="Border#RootBorder.IsSelected">
-                        <Setter Property="Background" Value="{StaticResource Dark_4}" />
-                        <Setter Property="BorderBrush" Value="{StaticResource Gray_0}" />
-                    </Style>
-                </Border.Styles>
-
-                <Grid ColumnDefinitions="20, 22, *">
+                <Grid ColumnDefinitions="20,20,*" VerticalAlignment="Center">
                     <buttons:HorizontalExpandToggle
                         IsVisible="{Binding ChildNodes.Count, Converter={StaticResource NotEmptyCollectionConverter}}"
                         IsChecked="{Binding Expanded.Value, Mode=TwoWay}" />
 
                     <Image
                         Grid.Column="1"
-                        Width="18.4"
-                        Height="18.4"
+                        Width="16"
+                        Height="16" Opacity="0.8"
                         UseLayoutRounding="True"
                         RenderOptions.BitmapInterpolationMode="HighQuality"
                         Source="{Binding Icon}"
@@ -63,7 +46,7 @@
                         VerticalAlignment="Center"
                         Margin="4,0,0,0"
                         Text="{Binding Name.Value}"
-                        FontSize="14" />
+                        TextTrimming="CharacterEllipsis" />
                 </Grid>
             </Border>
 

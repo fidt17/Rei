@@ -7,10 +7,12 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ReiEditor.Utils;
 using ReiEditor.ViewModels.Windows.Editor.Project;
 using ReiEditor.ViewModels.Windows.Editor.Project.Assets;
+using ReiEditor.Views.DesignSystem.Controls;
 
 namespace ReiEditor.Views.Windows.Editor.Project.Assets;
 
@@ -21,6 +23,8 @@ public partial class ProjectAssetItemView : UserControl
     public ProjectAssetItemView()
     {
         InitializeComponent();
+        FlyoutBase.SetAttachedFlyout(RootBorder,
+            new ReiMenuFlyout(() => _vm?.CombinedContextMenu.Options, PlacementMode.Pointer));
         RootBorder.AddHandler(PointerPressedEvent, RootBorder_OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         RootBorder.AddHandler(DragDrop.DragEnterEvent, RootBorder_OnDragEnter);
         RootBorder.AddHandler(DragDrop.DropEvent, RootBorder_OnDrop);
@@ -60,9 +64,14 @@ public partial class ProjectAssetItemView : UserControl
 
     private void EnableNameTextBox()
     {
-        NameTextBox.IsVisible = true;
-        NameTextBox.Focus(NavigationMethod.Pointer);
-        NameTextBox.SelectAll();
+        var asset = _vm;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (asset == null || !ReferenceEquals(asset, _vm) || !this.IsAttachedToVisualTree()) return;
+            NameTextBox.IsVisible = true;
+            NameTextBox.Focus(NavigationMethod.Pointer);
+            NameTextBox.SelectAll();
+        });
     }
 
     private void RootBorder_OnPointerPressed(object? sender, PointerPressedEventArgs e)

@@ -149,11 +149,11 @@ public class ProjectAssetItemViewModel : BaseViewModel, IAssetSelectable
 
     private void SetupContextMenu(IFileExplorerProvider fileExplorerProvider)
     {
-        ContextMenu.AddOption(new ContextMenuOption("Show in Explorer", () => fileExplorerProvider.OpenAndSelect(FullPath)));
-        ContextMenu.AddOption(new ContextMenuOption("Rename", () => StartRenameCommand.Execute(null)));
+        ContextMenu.AddOption(new ContextMenuOption("Show in Explorer", () => fileExplorerProvider.OpenAndSelect(FullPath)) { IconKey = "Rei.Icon.Folder" });
+        ContextMenu.AddOption(new ContextMenuOption("Rename", () => StartRenameCommand.Execute(null)) { IconKey = "Rei.Icon.Rename" });
         ContextMenu.AddOption(new ContextMenuOption("Move", () => MoveCommand.Execute(null)));
-        ContextMenu.AddOption(new ContextMenuOption("Duplicate", () => DuplicateCommand.Execute(null)));
-        ContextMenu.AddOption(new ContextMenuOption("Delete", () => DeleteCommand.Execute(null)));
+        ContextMenu.AddOption(new ContextMenuOption("Duplicate", () => DuplicateCommand.Execute(null)) { IconKey = "Rei.Icon.Duplicate" });
+        ContextMenu.AddOption(new ContextMenuOption("Delete", () => DeleteCommand.Execute(null)) { IconKey = "Rei.Icon.Trash", IsDestructive = true });
     }
 
     private void SetupCombinedContextMenu(ContextMenuViewModel activeFolderContextMenu)

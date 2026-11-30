@@ -5,11 +5,12 @@
              xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:viewModels="clr-namespace:ReiEditor.ViewModels.Controls"
              mc:Ignorable="d"
+             MinWidth="200"
              x:Class="ReiEditor.Views.Controls.SearchField.SearchFieldView"
              x:DataType="viewModels:SearchFieldViewModel">
     <Border>
         <Grid VerticalAlignment="Center">
-            <TextBox MinWidth="200" Classes="rei-text-field"
+            <TextBox Classes="rei-text-field"
                      x:Name="SearchTextBox"
                      Padding="29,0,30,0"
                      VerticalContentAlignment="Center"

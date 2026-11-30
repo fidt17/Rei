@@ -268,7 +268,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
 
             var options = view.GetControl<Button>("ComponentOptions");
             Assert.IsType<ReiToolTip>(ToolTip.GetTip(options));
-            var menu = Assert.IsType<MenuFlyout>(options.Flyout);
+            var menu = Assert.IsAssignableFrom<MenuFlyout>(options.Flyout);
             var openPoint = options.TranslatePoint(new Point(options.Bounds.Width / 2, options.Bounds.Height / 2), window)!.Value;
             window.MouseMove(openPoint);
             window.MouseDown(openPoint, MouseButton.Left);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -9,6 +10,7 @@ using Avalonia.VisualTree;
 using ReiEditor.Utils;
 using ReiEditor.ViewModels.Windows.Editor.Project;
 using ReiEditor.ViewModels.Windows.Editor.Project.Assets;
+using ReiEditor.Views.DesignSystem.Controls;
 using ReiEditor.Views.Windows.Editor.Project.Assets;
 
 namespace ReiEditor.Views.Windows.Editor.Project;
@@ -20,6 +22,9 @@ public partial class ProjectWindowView : UserControl
     public ProjectWindowView()
     {
         InitializeComponent();
+        AutomationProperties.SetName(DirectorySplitter, "Resize project folders");
+        FlyoutBase.SetAttachedFlyout(ActiveItemsDropTarget,
+            new ReiMenuFlyout(() => _vm?.ActiveFolderContextMenu.Options, PlacementMode.Pointer));
         ActiveItemsDropTarget.AddHandler(DragDrop.DragEnterEvent, ActiveItemsDropTarget_OnDragEnter);
         ActiveItemsDropTarget.AddHandler(DragDrop.DropEvent, ActiveItemsDropTarget_OnDrop);
         AddHandler(KeyDownEvent, ProjectWindowView_OnKeyDown, RoutingStrategies.Tunnel);

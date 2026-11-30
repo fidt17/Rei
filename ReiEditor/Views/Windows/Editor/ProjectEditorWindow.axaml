@@ -81,12 +81,7 @@
                     <Grid
                         ColumnDefinitions="*, *">
                         <!-- Project Window -->
-                        <Border
-                            Grid.Column="0"
-                            Classes="Window">
-                            <project:ProjectWindowView
-                                DataContext="{Binding ProjectWindow}" />
-                        </Border>
+                        <project:ProjectWindowView Grid.Column="0" DataContext="{Binding ProjectWindow}" />
 
                         <!-- Console Window -->
                         <Border

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -8,7 +8,8 @@
              xmlns:directoriesView="clr-namespace:ReiEditor.Views.Windows.Editor.Project.Directories"
              xmlns:assets="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Project.Assets"
              xmlns:assetsView="clr-namespace:ReiEditor.Views.Windows.Editor.Project.Assets"
-             xmlns:contextMenu="clr-namespace:ReiEditor.Views.Controls.ContextMenu"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:search="clr-namespace:ReiEditor.Views.Controls.SearchField"
              mc:Ignorable="d"
              d:DesignWidth="600" d:DesignHeight="300"
@@ -18,71 +19,127 @@
         <project:ProjectWindowViewModel />
     </Design.DataContext>
 
-    <Grid ColumnDefinitions="220, *" RowDefinitions="*">
-        <Border Classes="WindowContent" Margin="0,4,4,0">
-            <Grid RowDefinitions="Auto, *">
-                <TextBlock Text="Directories" VerticalAlignment="Top" Margin="6" />
-                <ScrollViewer Grid.Row="1">
-                    <ItemsControl ItemsSource="{Binding RootDirectories}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="directories:ProjectDirectoryNodeViewModel">
-                                <directoriesView:ProjectDirectoryNode />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Grid>
-        </Border>
+    <UserControl.Styles>
+        <Style Selector="search|SearchFieldView.project-search TextBox.rei-text-field:not(:focus-within) /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Border}" />
+        </Style>
+        <Style Selector="search|SearchFieldView.project-search TextBox.rei-text-field:pointerover:not(:focus-within) /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Hover}" />
+        </Style>
+        <Style Selector="search|SearchFieldView.project-search Path, search|SearchFieldView.project-search TextBlock">
+            <Setter Property="Opacity" Value="0.78" />
+        </Style>
+        <Style Selector="Border.rei-project-row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+        </Style>
+        <Style Selector="Border.rei-project-row.IsSelected">
+            <Setter Property="Background" Value="{DynamicResource Rei.Selected}" />
+        </Style>
+        <Style Selector="Border.rei-project-row:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+        </Style>
+        <Style Selector="Border.rei-project-row:focus-visible, Border.rei-project-row.IsHighlighted:not(.IsSelected)">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+        </Style>
+    </UserControl.Styles>
 
-        <Border Grid.Column="1" Classes="WindowContent" Margin="4,4,0,0">
-            <Grid RowDefinitions="Auto, *">
-                <Grid Margin="6,4,6,2" ColumnDefinitions="*, Auto">
-                    <ItemsControl ItemsSource="{Binding PathSegments}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="path:ProjectPathSegmentViewModel">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding SeparatorText}" Foreground="{StaticResource Gray_2}" />
-                                    <Button Classes="Clear" Command="{Binding NavigateCommand}">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </Button>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <search:SearchFieldView Grid.Column="1"
-                                            Margin="8,0,0,0"
-                                            x:Name="SearchFieldControl"
-                                            DataContext="{Binding SearchField}" />
-                </Grid>
-                <ScrollViewer Grid.Row="1"
-                              x:Name="ActiveItemsScrollViewer">
-                    <Grid x:Name="ActiveItemsDropTarget"
-                          Background="{StaticResource Clear}"
-                          Focusable="True"
-                          DragDrop.AllowDrop="True"
-                          PointerPressed="ActiveItemsDropTarget_OnPointerPressed"
-                          KeyDown="ActiveItemsDropTarget_OnKeyDown">
-                        <FlyoutBase.AttachedFlyout>
-                            <Flyout Placement="Pointer" FlyoutPresenterClasses="Clear">
-                                <contextMenu:ContextMenuView DataContext="{Binding ActiveFolderContextMenu}" />
-                            </Flyout>
-                        </FlyoutBase.AttachedFlyout>
-                        <ItemsControl ItemsSource="{Binding ActiveItems}">
+    <Border Name="ProjectPanel" Background="{DynamicResource Rei.Canvas}" BorderBrush="{DynamicResource Rei.Border}"
+            BorderThickness="0,1,0,0">
+        <Grid RowDefinitions="Auto,*">
+            <ui:ReiPanelHeader Header="Project">
+                <search:SearchFieldView x:Name="SearchFieldControl" Classes="project-search" Width="164" MinWidth="0"
+                                        DataContext="{Binding SearchField}" />
+            </ui:ReiPanelHeader>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="158" MinWidth="90" MaxWidth="320" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" MinWidth="140" />
+                </Grid.ColumnDefinitions>
+                <Border Name="DirectoriesPane" Background="{DynamicResource Rei.Header}" Padding="4,5" ClipToBounds="True">
+                    <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding RootDirectories}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="assets:ProjectAssetItemViewModel">
-                                    <assetsView:ProjectAssetItemView 
-                                        Margin="0,1" />
+                                <DataTemplate DataType="directories:ProjectDirectoryNodeViewModel">
+                                    <directoriesView:ProjectDirectoryNode />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </Grid>
-                </ScrollViewer>
+                    </ScrollViewer>
+                </Border>
+
+                <GridSplitter Grid.Column="1" Name="DirectorySplitter" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Focusable="True">
+                    <GridSplitter.Template>
+                        <ControlTemplate>
+                            <Border Background="Transparent">
+                                <Border Width="1" HorizontalAlignment="Center" Background="{TemplateBinding Background}" />
+                            </Border>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                    <GridSplitter.Styles>
+                        <Style Selector="GridSplitter">
+                            <Setter Property="Background" Value="{DynamicResource Rei.Border}" />
+                        </Style>
+                        <Style Selector="GridSplitter:pointerover, GridSplitter:focus-visible">
+                            <Setter Property="Background" Value="{DynamicResource Rei.Muted}" />
+                        </Style>
+                    </GridSplitter.Styles>
+                </GridSplitter>
+
+                <Grid Grid.Column="2" RowDefinitions="Auto,*">
+                    <Border Background="{DynamicResource Rei.Canvas}" BorderBrush="{DynamicResource Rei.Border}"
+                            BorderThickness="0,0,0,1" Height="33" Padding="8,0">
+                        <Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                          IsVisible="{Binding !SearchField.HasQuery.Value}">
+                                <ItemsControl ItemsSource="{Binding PathSegments}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="path:ProjectPathSegmentViewModel">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <TextBlock Text="{Binding SeparatorText}" Classes="rei-muted" VerticalAlignment="Center" />
+                                                <Button Classes="rei quiet rei-toolbar-action" Padding="5,0"
+                                                        Content="{Binding Name}" Command="{Binding NavigateCommand}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Text="Search results" Classes="rei-muted" Margin="5,0"
+                                       IsVisible="{Binding SearchField.HasQuery.Value}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ScrollViewer Grid.Row="1" Name="ActiveItemsScrollViewer" Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+                        <Grid Name="ActiveItemsDropTarget" Background="Transparent" Focusable="True" DragDrop.AllowDrop="True"
+                              PointerPressed="ActiveItemsDropTarget_OnPointerPressed" KeyDown="ActiveItemsDropTarget_OnKeyDown">
+                            <ItemsControl ItemsSource="{Binding ActiveItems}" Margin="4,3">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="assets:ProjectAssetItemViewModel">
+                                        <assetsView:ProjectAssetItemView Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="No matching assets" Classes="rei-muted" IsHitTestVisible="False"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.IsVisible>
+                                    <MultiBinding Converter="{x:Static converters:BoolConverters.And}">
+                                        <Binding Path="SearchField.HasQuery.Value" />
+                                        <Binding Path="!ActiveItems.Count" />
+                                    </MultiBinding>
+                                </TextBlock.IsVisible>
+                            </TextBlock>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
-        </Border>
-    </Grid>
+        </Grid>
+    </Border>
 </UserControl>

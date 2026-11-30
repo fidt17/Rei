@@ -35,19 +35,32 @@
                 <ControlTemplate>
                     <Border Name="Highlight" Background="{TemplateBinding Background}"
                             CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
-                        <Grid ColumnDefinitions="14,8,*,Auto">
+                        <Grid ColumnDefinitions="14,8,*,Auto,Auto">
                             <ContentPresenter Content="{TemplateBinding Icon}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
                                        VerticalAlignment="Center" />
                             <ContentControl Name="ShortcutCap" Grid.Column="3" Margin="8,0,0,0" Theme="{DynamicResource Rei.Keycap}" VerticalAlignment="Center"
                                             Content="{TemplateBinding InputGesture}"
                                             IsVisible="{TemplateBinding InputGesture, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
+                            <Path Name="SubmenuArrow" Grid.Column="4" Data="M 1,1 L 5,5 L 1,9" Width="5" Height="10" Margin="8,0,0,0"
+                                  Stroke="{DynamicResource Rei.Muted}" StrokeThickness="1.25" VerticalAlignment="Center"
+                                  IsVisible="False" />
+                            <Popup Name="PART_Popup" Placement="RightEdgeAlignedTop"
+                                   IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+                                <Border Background="{DynamicResource Rei.Elevated}" BorderBrush="{DynamicResource Rei.InputBorder}"
+                                        BorderThickness="1" CornerRadius="{DynamicResource Rei.PopupRadius}" Padding="4" MinWidth="156">
+                                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </Border>
+                            </Popup>
                         </Grid>
                     </Border>
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:pointerover, ^:selected, ^:focus-visible">
                 <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+            </Style>
+            <Style Selector="^.has-submenu /template/ Path#SubmenuArrow">
+                <Setter Property="IsVisible" Value="True" />
             </Style>
             <Style Selector="^:disabled">
                 <Setter Property="Opacity" Value="0.45" />

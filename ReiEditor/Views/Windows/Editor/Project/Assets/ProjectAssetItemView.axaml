@@ -1,9 +1,8 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:assets="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Project.Assets"
-             xmlns:contextMenu="clr-namespace:ReiEditor.Views.Controls.ContextMenu"
              mc:Ignorable="d"
              x:Class="ReiEditor.Views.Windows.Editor.Project.Assets.ProjectAssetItemView"
              x:DataType="assets:ProjectAssetItemViewModel">
@@ -11,90 +10,20 @@
         <assets:ProjectAssetItemViewModel />
     </Design.DataContext>
 
-    <Border x:Name="RootBorder"
-            Padding="6,3"
-            Classes.IsSelected="{Binding Selected.Value}"
-            Classes.IsHighlighted="{Binding Highlighted.Value}"
-            Cursor="Hand"
-            Focusable="True"
-            DragDrop.AllowDrop="{Binding IsDirectory}"
-            DoubleTapped="RootBorder_OnDoubleTapped"
-            KeyDown="RootBorder_OnKeyDown">
-        <FlyoutBase.AttachedFlyout>
-            <Flyout Placement="Pointer" FlyoutPresenterClasses="Clear">
-                <contextMenu:ContextMenuView DataContext="{Binding CombinedContextMenu}" />
-            </Flyout>
-        </FlyoutBase.AttachedFlyout>
-        <Border.Styles>
-            <Style Selector="Border#RootBorder">
-                <Setter Property="Background" Value="{StaticResource Dark_2}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{StaticResource Dark_2}" />
-                <Setter Property="Transitions">
-                    <Transitions>
-                        <BrushTransition Property="Background" Duration="0:0:0.18" />
-                        <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-                    </Transitions>
-                </Setter>
-            </Style>
+    <Border Name="RootBorder" Classes="rei-project-row" MinHeight="28" Padding="8,0,8,0"
+            Classes.IsSelected="{Binding Selected.Value}" Classes.IsHighlighted="{Binding Highlighted.Value}"
+            Cursor="Hand" Focusable="True" DragDrop.AllowDrop="{Binding IsDirectory}"
+            DoubleTapped="RootBorder_OnDoubleTapped" KeyDown="RootBorder_OnKeyDown">
+        <Grid ColumnDefinitions="22,*" VerticalAlignment="Center">
+            <Image Width="16" Height="16" UseLayoutRounding="True" Opacity="0.8"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding Icon}"
+                   VerticalAlignment="Center" HorizontalAlignment="Left" />
 
-            <Style Selector="Border#RootBorder:pointerover">
-                <Setter Property="Background" Value="{StaticResource Dark_3}" />
-            </Style>
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name.Value}"
+                       TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsVisible, ElementName=NameTextBox}" />
+            <TextBox Grid.Column="1" Name="NameTextBox" Classes="rei-text-field" KeyDown="NameTextBox_OnKeyDown"
+                     IsVisible="False" LostFocus="NameTextBox_OnLostFocus" Text="{Binding RenameValue.Value, Mode=TwoWay}" />
 
-            <Style Selector="Border#RootBorder.IsSelected">
-                <Setter Property="Background" Value="{StaticResource Dark_4}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Gray_0}" />
-            </Style>
-
-            <Style Selector="Border#RootBorder.IsHighlighted:not(.IsSelected)">
-                <Setter Property="Background" Value="{StaticResource Dark_3}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Info}" />
-            </Style>
-        </Border.Styles>
-
-        <Grid ColumnDefinitions="22, *" VerticalAlignment="Center">
-            <Image Width="18.4"
-                   Height="18.4"
-                   UseLayoutRounding="True"
-                   RenderOptions.BitmapInterpolationMode="HighQuality"
-                   Source="{Binding Icon}"
-                   VerticalAlignment="Center"
-                   HorizontalAlignment="Center" />
-            <Grid Grid.Column="1" HorizontalAlignment="Stretch">
-                <TextBlock
-                    VerticalAlignment="Center"
-                    Margin="6,0,0,0"
-                    Text="{Binding Name.Value}"
-                    IsVisible="{Binding !IsVisible, ElementName=NameTextBox}"
-                    FontSize="14" />
-
-                <TextBox
-                    x:Name="NameTextBox"
-                    KeyDown="NameTextBox_OnKeyDown"
-                    IsVisible="False"
-                    LostFocus="NameTextBox_OnLostFocus"
-                    Text="{Binding RenameValue.Value, Mode=TwoWay}"
-                    Background="{StaticResource Gray_0}"
-                    CaretBrush="{StaticResource White}"
-                    SelectionBrush="{StaticResource Gray_2}"
-                    Padding="4,1,0,1"
-                    MinHeight="14"
-                    FontSize="14">
-                    <TextBox.Styles>
-                        <Style Selector="TextBox:focus">
-                            <Setter Property="Foreground" Value="{StaticResource White}" />
-                        </Style>
-                        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-                            <Setter Property="Background" Value="{StaticResource Gray_0}" />
-                        </Style>
-                    </TextBox.Styles>
-                </TextBox>
-
-                <contextMenu:ContextMenuButton
-                    IsVisible="{Binding !IsFocused, ElementName=NameTextBox}"
-                    ContextMenuData="{Binding CombinedContextMenu}" />
-            </Grid>
         </Grid>
     </Border>
 </UserControl>

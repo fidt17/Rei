@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -201,7 +201,7 @@ public class ProjectWindowViewModel : BaseViewModel
         ActiveFolderContextMenu.Options.Clear();
 
         var createMenu = new ContextMenuViewModel();
-        createMenu.AddOption(new ContextMenuOption("Folder", CreateFolder));
+        createMenu.AddOption(new ContextMenuOption("Folder", CreateFolder) { IconKey = "Rei.Icon.Folder" });
         createMenu.AddOption(new ContextMenuOption("Behaviour", OpenCreateBehaviourOverlay));
         createMenu.AddOption(new ContextMenuOption("Shader", OpenCreateShaderOverlay));
         createMenu.AddOption(new ContextMenuOption("Material", OpenCreateMaterialOverlay));
@@ -212,7 +212,7 @@ public class ProjectWindowViewModel : BaseViewModel
             createMenu.AddOption(new ContextMenuOption("Data Asset", dataAssetMenu));
         }
 
-        ActiveFolderContextMenu.AddOption(new ContextMenuOption("Show in Explorer", OpenActiveFolderInExplorer));
+        ActiveFolderContextMenu.AddOption(new ContextMenuOption("Show in Explorer", OpenActiveFolderInExplorer) { IconKey = "Rei.Icon.Folder" });
         ActiveFolderContextMenu.AddOption(new ContextMenuOption("Create", createMenu));
     }
 
