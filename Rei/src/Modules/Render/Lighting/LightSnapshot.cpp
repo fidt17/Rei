@@ -23,6 +23,7 @@ namespace
 void rei::render::LightSnapshot::Update(const ecs::ComponentRef<Camera>& camera)
 {
     FindAmbientLights();
+    FindDirectionalLight();
     FindPointLights();
     BuildSnapshot(camera);
     BuildSpotSnapshot();
@@ -34,6 +35,18 @@ void rei::render::LightSnapshot::FindAmbientLights()
     VisitEnabledLights<AmbientLight>([this](const auto& light)
     {
         _ambientLight = light;
+        return false;
+    });
+}
+
+void rei::render::LightSnapshot::FindDirectionalLight()
+{
+    _directionalLight = {};
+    VisitEnabledLights<DirectionalLight>([this](const auto& reference)
+    {
+        const auto& light = reference.Get();
+        if (light.GetStrength() <= 0) return true;
+        _directionalLight = {light.GetWorldDirection(), light.GetColor().ToLinear(), light.GetStrength(), light.GetCastShadows()};
         return false;
     });
 }

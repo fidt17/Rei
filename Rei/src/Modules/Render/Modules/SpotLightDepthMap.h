@@ -2,7 +2,7 @@
 
 #include "Common/Primitives.h"
 #include "Ecs/Entity.h"
-#include "glm/mat4x4.hpp"
+#include "ShadowDepthPass.h"
 #include <array>
 
 namespace rei::render
@@ -11,12 +11,13 @@ namespace rei::render
     {
     public:
         bool Render(bool requireShadowCaster = false);
-        void Dispose();
+        void Dispose() { _depthPass.Dispose(); }
 
         static constexpr i32 MAX_LIGHTS = 2;
 
-        u32 GetTexture() const { return _texture; }
-        u32 GetComparisonSampler() const { return _comparisonSampler; }
+        ShadowDepthPass& GetDepthPass() { return _depthPass; }
+        u32 GetTexture() const { return _depthPass.GetTexture(); }
+        u32 GetComparisonSampler() const { return _depthPass.GetComparisonSampler(); }
         i32 GetLayerCount() const { return _layerCount; }
         i32 FindLayer(ecs::Entity light) const;
         const glm::mat4& GetWorldToLightClip(i32 layer = 0) const { return _projections[layer].WorldToLightClip; }
@@ -33,16 +34,10 @@ namespace rei::render
             f32 ConeSlope = 0;
         };
 
-        bool Initialize();
         void UpdateProjections(bool requireShadowCaster);
 
         static constexpr f32 NEAR_CLIP = 0.10f;
-        bool _initialized = false;
-        u32 _framebuffer = 0;
-        u32 _texture = 0;
-        u32 _comparisonSampler = 0;
-        u32 _program = 0;
-        i32 _modelToLightClipLocation = -1;
+        ShadowDepthPass _depthPass{1024, MAX_LIGHTS};
         std::array<Projection, MAX_LIGHTS> _projections{};
         i32 _layerCount = 0;
     };

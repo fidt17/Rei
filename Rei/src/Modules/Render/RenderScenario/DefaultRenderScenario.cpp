@@ -171,6 +171,9 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     _outline->RenderPass();
+    const auto& directional = _lighting->GetDirectionalLight();
+    if (directional.CastShadows && _directionalLightDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix()))
+        _lighting->BindDirectionalShadow(_directionalLightDepthMap);
     if (_lighting->HasSpotLights() && _spotLightDepthMap.Render(true)) _lighting->BindSpotShadows(_spotLightDepthMap);
 
     // main pass
@@ -218,7 +221,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
 
     _uiRenderModule->Render();
     RenderMeshRenderers(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
-    _lighting->UnbindSpotShadows();
+    _lighting->UnbindShadows();
 }
 
 void rei::render::DefaultRenderScenario::RenderInDepthMode() const
@@ -254,6 +257,7 @@ void rei::render::DefaultRenderScenario::Dispose()
     _spotLightShadowMask.Dispose();
     _spotLightDepthPreview.Dispose();
     _spotLightDepthMap.Dispose();
+    _directionalLightDepthMap.Dispose();
     _gpuScene.Dispose();
     _gpuGeometry.Dispose();
     for (const auto& customRenderModule : std::views::reverse(_customRenderModules))

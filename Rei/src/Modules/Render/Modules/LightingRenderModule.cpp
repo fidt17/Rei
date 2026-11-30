@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "LightingRenderModule.h"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "glad/glad.h"
+#include "DirectionalLightDepthMap.h"
 
 
 rei::render::LightingRenderModule::LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule): _cameraModule(cameraModule)
@@ -14,33 +14,44 @@ void rei::render::LightingRenderModule::OnBeforeRender()
     _snapshot.Update(_cameraModule->GetCamera());
     _lightLocations.clear();
     _shadowProjectionPrograms.clear();
+    _directionalProjectionPrograms.clear();
 }
 
-void rei::render::LightingRenderModule::BindSpotShadows(const SpotLightDepthMap& map)
+void rei::render::LightingRenderModule::BindSpotShadows(SpotLightDepthMap& map)
 {
     _spotShadowMap = &map;
-    _spotShadowUnit = Shader::GetSpotShadowTextureUnit();
-    i32 activeUnit;
-    glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
-    glActiveTexture(GL_TEXTURE0 + _spotShadowUnit);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &_previousSpotShadowTexture);
-    glGetIntegeri_v(GL_SAMPLER_BINDING, _spotShadowUnit, &_previousSpotShadowSampler);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
-    glBindSampler(_spotShadowUnit, map.GetComparisonSampler());
-    glActiveTexture(activeUnit);
+    map.GetDepthPass().Bind(Shader::GetSpotShadowTextureUnit());
 }
 
-void rei::render::LightingRenderModule::UnbindSpotShadows()
+void rei::render::LightingRenderModule::BindDirectionalShadow(DirectionalLightDepthMap& map)
 {
-    if (!_spotShadowMap) return;
+    _directionalShadowMap = &map;
+    map.GetDepthPass().Bind(Shader::GetDirectionalShadowTextureUnit());
+}
 
-    i32 activeUnit;
-    glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
-    glActiveTexture(GL_TEXTURE0 + _spotShadowUnit);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, _previousSpotShadowTexture);
-    glBindSampler(_spotShadowUnit, _previousSpotShadowSampler);
-    glActiveTexture(activeUnit);
+void rei::render::LightingRenderModule::UnbindShadows()
+{
+    if (_spotShadowMap) _spotShadowMap->GetDepthPass().Unbind();
+    if (_directionalShadowMap) _directionalShadowMap->GetDepthPass().Unbind();
     _spotShadowMap = nullptr;
+    _directionalShadowMap = nullptr;
+}
+
+void rei::render::LightingRenderModule::SetDirectionalValues(const Shader& shader, const LightLocations& locations) const
+{
+    if (locations[DIRECTIONAL_STRENGTH_SLOT] < 0) return;
+
+    const auto& light = _snapshot.GetDirectionalLight();
+    const auto direction = glm::vec3(_cameraModule->GetViewMatrix() * glm::vec4(static_cast<glm::vec3>(light.Direction), 0));
+    shader.SetFloat(locations[DIRECTIONAL_STRENGTH_SLOT], light.Strength);
+    shader.SetLinearColor(locations[DIRECTIONAL_COLOR_SLOT], light.LinearColor);
+    shader.SetVector3(locations[DIRECTIONAL_DIRECTION_SLOT], direction);
+    shader.SetInt(locations[DIRECTIONAL_SHADOW_ENABLED_SLOT], _directionalShadowMap ? 1 : 0);
+    if (_directionalShadowMap && locations[DIRECTIONAL_SHADOW_PROJECTION_SLOT] >= 0
+        && _directionalProjectionPrograms.insert(shader.GetProgramRevision()).second)
+    {
+        shader.SetMatrix4f(locations[DIRECTIONAL_SHADOW_PROJECTION_SLOT], _directionalShadowMap->GetWorldToLightClip());
+    }
 }
 
 void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, const math::Bounds& localBounds, const glm::mat4& modelMatrix, const ecs::Entity object) const
@@ -51,8 +62,9 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
     Shader::UniformBatch uniforms(shader, false, Shader::UniformBatch::UploadPolicy::Changed);
     shader.SetFloat(locations[0], _snapshot.GetAmbientStrength());
     shader.SetLinearColor(locations[1], _snapshot.GetAmbientColor());
+    SetDirectionalValues(shader, locations);
     // Fixed-count/custom shaders can use light slots without _PointLightsCount.
-    if (std::none_of(locations.begin() + 2, locations.end(), [](const i32 location) { return location >= 0; })) return;
+    if (std::none_of(locations.begin() + 2, locations.begin() + DIRECTIONAL_STRENGTH_SLOT, [](const i32 location) { return location >= 0; })) return;
     const auto& selected = _selector.Select(localBounds, modelMatrix, object, _snapshot);
     profiling::Count(profiling::markers::LIGHTING_OBJECTS.Id);
     profiling::Count(profiling::markers::LIGHTING_SELECTED.Id, selected.Count);
@@ -67,7 +79,7 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
         shader.SetLinearColor(locations[slot + 3], light.LinearColor);
     }
     shader.SetInt(locations[POINT_COUNT_SLOT], selected.Count);
-    if (std::none_of(locations.begin() + SPOT_START_SLOT, locations.end(), [](const i32 location) { return location >= 0; })) return;
+    if (std::none_of(locations.begin() + SPOT_START_SLOT, locations.begin() + DIRECTIONAL_STRENGTH_SLOT, [](const i32 location) { return location >= 0; })) return;
     const auto& spots = _selector.SelectSpots(localBounds, modelMatrix, object, _snapshot);
     if (spots.Count == 0 && locations[SPOT_COUNT_SLOT] >= 0)
     {
@@ -139,6 +151,11 @@ const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRe
         values[SHADOW_COUNT_SLOT] = "_SpotShadowCount";
         for (i32 layer = 0; layer < SpotLightDepthMap::MAX_LIGHTS; ++layer)
             values[SHADOW_PROJECTION_START_SLOT + layer] = "_SpotShadowFromWorld[" + std::to_string(layer) + "]";
+        values[DIRECTIONAL_STRENGTH_SLOT] = "_DirectionalLightStrength";
+        values[DIRECTIONAL_COLOR_SLOT] = "_DirectionalLightColor";
+        values[DIRECTIONAL_DIRECTION_SLOT] = "_DirectionalLightDirection";
+        values[DIRECTIONAL_SHADOW_ENABLED_SLOT] = "_DirectionalShadowEnabled";
+        values[DIRECTIONAL_SHADOW_PROJECTION_SLOT] = "_DirectionalShadowFromWorld";
         return values;
     }();
     LightLocations locations;

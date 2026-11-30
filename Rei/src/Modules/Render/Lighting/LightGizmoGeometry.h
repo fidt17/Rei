@@ -33,6 +33,35 @@ namespace rei::render::light_gizmo_geometry
         }
     }
 
+    inline Shape Directional(const glm::vec3& position, const glm::quat& rotation)
+    {
+        constexpr f32 diskRadius = 0.52f;
+        constexpr f32 rayLength = 1.7f;
+        constexpr f32 arrowLength = 0.2f;
+        const auto right = rotation * glm::vec3(1, 0, 0);
+        const auto up = rotation * glm::vec3(0, 1, 0);
+        const auto forward = rotation * glm::vec3(0, 0, 1);
+        Shape result;
+        Circle(result.Outer, position, right, up, diskRadius);
+        for (i32 i = 0; i < 8; ++i)
+        {
+            const auto angle = glm::two_pi<f32>() * i / 8;
+            const auto radial = right * std::cos(angle) + up * std::sin(angle);
+            Line(result.Outer, position + radial * 0.62f, position + radial * 0.78f);
+        }
+
+        for (const auto& offset : {glm::vec3(0), -right, right, -up, up})
+        {
+            const auto start = position + offset * 0.32f;
+            const auto tip = start + forward * rayLength;
+            const auto arrowBase = tip - forward * arrowLength;
+            Line(result.Inner, start, tip);
+            for (const auto& fin : {-right, right, -up, up})
+                Line(result.Inner, tip, arrowBase + fin * 0.09f);
+        }
+        return result;
+    }
+
     inline Shape Point(const glm::vec3& position, const f32 range)
     {
         Shape result;

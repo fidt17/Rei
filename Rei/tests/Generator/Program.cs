@@ -102,6 +102,11 @@ AddEngineBehaviour("rei::render", "SpotLight", 7311, "render/light/SpotLight.h",
     ["_innerAngle"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_outerAngle"] = Scalar(SerializedTypeEnum.Float, "f32"),
     ["_castShadows"] = Scalar(SerializedTypeEnum.Boolean, "bool")
 });
+AddEngineBehaviour("rei::render", "DirectionalLight", 7320, "render/light/DirectionalLight.h", new()
+{
+    ["_strength"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_color"] = Custom("rei::render::Color"),
+    ["_castShadows"] = Scalar(SerializedTypeEnum.Boolean, "bool")
+});
 AddEngineBehaviour("rei::render", "AmbientLight", 7307, "render/light/AmbientLight.h", new()
 {
     ["_strength"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_color"] = Custom("rei::render::Color")

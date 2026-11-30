@@ -583,6 +583,7 @@
     <ClInclude Include="src\Modules\Physics\Systems\PhysicsStepSystem.h" />
     <ClInclude Include="src\Modules\Physics\Components\ColliderChangedTag.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\SpotLight.h" />
+    <ClInclude Include="resources\rei_behaviours\render\light\DirectionalLight.h" />
     <ClInclude Include="src\Modules\Render\Lighting\LightUtility.h" />
     <ClInclude Include="resources\rei_behaviours\render\MeshRenderer.h" />
     <ClInclude Include="resources\rei_behaviours\render\SpriteRenderer.h" />
@@ -786,6 +787,8 @@
     <ClInclude Include="src\Modules\Render\RenderScenario\CameraModule.h" />
     <ClInclude Include="src\Modules\Render\Modules\DepthPassMeshes.h" />
     <ClInclude Include="src\Modules\Render\Modules\SpotLightDepthMap.h" />
+    <ClInclude Include="src\Modules\Render\Modules\DirectionalLightDepthMap.h" />
+    <ClInclude Include="src\Modules\Render\Modules\ShadowDepthPass.h" />
     <ClInclude Include="src\Modules\Render\Modules\SpotLightDepthPreview.h" />
     <ClInclude Include="src\Modules\Render\Modules\SpotLightShadowMask.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\DefaultRenderScenario.h" />
@@ -863,6 +866,7 @@
     <ClCompile Include="resources\rei_behaviours\render\light\AmbientLight.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\light\PointLight.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\light\SpotLight.cpp" />
+    <ClCompile Include="resources\rei_behaviours\render\light\DirectionalLight.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\MeshRenderer.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\SpriteRenderer.cpp" />
     <ClCompile Include="resources\rei_behaviours\transformation\Transform.cpp" />
@@ -1017,6 +1021,8 @@
     <ClCompile Include="src\Modules\Render\RenderScenario\BaseRenderScenario.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\CameraModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\SpotLightDepthMap.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\DirectionalLightDepthMap.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\ShadowDepthPass.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\SpotLightDepthPreview.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\SpotLightShadowMask.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\DefaultRenderScenario.cpp" />
@@ -1176,6 +1182,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\SpotLightTests.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="tests\DirectionalLightTests.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'!='Tests'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="tests\RenderModuleIntegrationTests.cpp">

@@ -9,6 +9,8 @@
 
 namespace rei::render
 {
+    class DirectionalLightDepthMap;
+
     class LightingRenderModule
     {
     private:
@@ -18,7 +20,12 @@ namespace rei::render
         static constexpr u32 SPOT_COUNT_SLOT = SPOT_START_SLOT + REI_MAX_SPOT_LIGHTS_COUNT * SPOT_FIELDS_PER_LIGHT;
         static constexpr u32 SHADOW_COUNT_SLOT = SPOT_COUNT_SLOT + 1;
         static constexpr u32 SHADOW_PROJECTION_START_SLOT = SHADOW_COUNT_SLOT + 1;
-        static constexpr u32 LIGHT_UNIFORM_COUNT = SHADOW_PROJECTION_START_SLOT + SpotLightDepthMap::MAX_LIGHTS;
+        static constexpr u32 DIRECTIONAL_STRENGTH_SLOT = SHADOW_PROJECTION_START_SLOT + SpotLightDepthMap::MAX_LIGHTS;
+        static constexpr u32 DIRECTIONAL_COLOR_SLOT = DIRECTIONAL_STRENGTH_SLOT + 1;
+        static constexpr u32 DIRECTIONAL_DIRECTION_SLOT = DIRECTIONAL_COLOR_SLOT + 1;
+        static constexpr u32 DIRECTIONAL_SHADOW_ENABLED_SLOT = DIRECTIONAL_DIRECTION_SLOT + 1;
+        static constexpr u32 DIRECTIONAL_SHADOW_PROJECTION_SLOT = DIRECTIONAL_SHADOW_ENABLED_SLOT + 1;
+        static constexpr u32 LIGHT_UNIFORM_COUNT = DIRECTIONAL_SHADOW_PROJECTION_SLOT + 1;
         using LightLocations = std::array<i32, LIGHT_UNIFORM_COUNT>;
 
     public:
@@ -26,12 +33,15 @@ namespace rei::render
 
         void OnBeforeRender();
         bool HasSpotLights() const { return _snapshot.GetSpotLightLimit() > 0 && !_snapshot.GetSpotLights().empty(); }
-        void BindSpotShadows(const SpotLightDepthMap& map);
-        void UnbindSpotShadows();
+        const LightSnapshot::DirectionalLightData& GetDirectionalLight() const { return _snapshot.GetDirectionalLight(); }
+        void BindSpotShadows(SpotLightDepthMap& map);
+        void BindDirectionalShadow(DirectionalLightDepthMap& map);
+        void UnbindShadows();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {}, const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
 
     private:
+        void SetDirectionalValues(const Shader& shader, const LightLocations& locations) const;
         const LightLocations& GetLightLocations(const Shader& shader) const;
 
     private:
@@ -39,11 +49,10 @@ namespace rei::render
         
         LightSnapshot _snapshot;
         LightSelector _selector;
-        const SpotLightDepthMap* _spotShadowMap = nullptr;
-        i32 _spotShadowUnit = 0;
-        i32 _previousSpotShadowTexture = 0;
-        i32 _previousSpotShadowSampler = 0;
+        SpotLightDepthMap* _spotShadowMap = nullptr;
+        DirectionalLightDepthMap* _directionalShadowMap = nullptr;
         mutable std::unordered_set<u64> _shadowProjectionPrograms;
+        mutable std::unordered_set<u64> _directionalProjectionPrograms;
         // Bounded to programs used this frame; locations themselves are cached by Shader.
         mutable std::unordered_map<u64, LightLocations> _lightLocations;
 

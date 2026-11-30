@@ -1,6 +1,7 @@
 #pragma once
 #include "rei_behaviours/render/camera/Camera.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
+#include "rei_behaviours/render/light/DirectionalLight.h"
 #include "rei_behaviours/render/light/PointLight.h"
 #include "rei_behaviours/render/light/SpotLight.h"
 
@@ -9,6 +10,14 @@ namespace rei::render
     class LightSnapshot
     {
     public:
+        struct DirectionalLightData
+        {
+            math::Vector3 Direction{0, 0, 1};
+            Color LinearColor{0, 0, 0, 1};
+            f32 Strength = 0;
+            bool CastShadows = false;
+        };
+
         struct PointLightData
         {
             ecs::Entity Entity = ecs::NULL_ENTITY;
@@ -26,6 +35,7 @@ namespace rei::render
         };
 
         void Update(const ecs::ComponentRef<Camera>& camera);
+        const DirectionalLightData& GetDirectionalLight() const { return _directionalLight; }
         f32 GetAmbientStrength() const { return _ambientStrength; }
         const Color& GetAmbientColor() const { return _ambientLinearColor; }
         i32 GetPointLightLimit() const { return _pointLightLimit; }
@@ -37,11 +47,13 @@ namespace rei::render
 
     private:
         void FindAmbientLights();
+        void FindDirectionalLight();
         void FindPointLights();
         void BuildSpotSnapshot();
         void BuildSnapshot(const ecs::ComponentRef<Camera>& camera);
 
         ecs::ComponentRef<AmbientLight> _ambientLight{};
+        DirectionalLightData _directionalLight{};
         std::vector<ecs::ComponentRef<PointLight>> _pointLights{};
         std::vector<PointLightData> _pointSnapshot{};
         i32 _pointLightLimit = 0;

@@ -38,7 +38,7 @@ namespace
             vec3 fromLight = vec3(lightClip.xy * coneSlope, lightClip.w);
             if (dot(fromLight, fromLight) > lightRange * lightRange) return 0.16;
 
-            return REI_FilterSpotShadow(depthMap, ndc * 0.5 + 0.5, 0);
+            return REI_FilterShadow(depthMap, ndc * 0.5 + 0.5, 0, 0.00008);
         }
 
         void main()

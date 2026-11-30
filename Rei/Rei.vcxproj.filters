@@ -16,7 +16,9 @@
     <ClCompile Include="src\Modules\Editor\Actions\EntityRotateAction.cpp" />
     <ClCompile Include="tests\EditorActionTests.cpp" />
     <ClCompile Include="tests\SpotLightTests.cpp" />
+    <ClCompile Include="tests\DirectionalLightTests.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\light\SpotLight.cpp" />
+    <ClCompile Include="resources\rei_behaviours\render\light\DirectionalLight.cpp" />
     <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
     <ClCompile Include="src\Modules\Render\Lighting\LightSnapshot.cpp" />
     <ClCompile Include="src\Modules\Render\Lighting\LightSelector.cpp" />
@@ -172,6 +174,7 @@
     <ClInclude Include="src\Modules\Render\Lighting\LightGizmoGeometry.h" />
     <ClInclude Include="src\Modules\Render\Lighting\LightUtility.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\SpotLight.h" />
+    <ClInclude Include="resources\rei_behaviours\render\light\DirectionalLight.h" />
     <ClInclude Include="src\Modules\Render\Lighting\LightSnapshot.h" />
     <ClInclude Include="src\Modules\Render\Lighting\LightSelector.h" />
     <ClInclude Include="src\Core.h" />
