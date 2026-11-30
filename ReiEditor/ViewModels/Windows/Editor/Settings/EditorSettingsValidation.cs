@@ -1,4 +1,5 @@
-﻿using ReiEditor.Models.ProjectManagement.EditorSetup;
+﻿using ReactiveUI;
+using ReiEditor.Models.ProjectManagement.EditorSetup;
 using ReiEditor.ViewModels.Common;
 
 namespace ReiEditor.ViewModels.Windows.Editor.Settings;
@@ -27,6 +28,8 @@ public class EditorSettingsValidation : BaseViewModel
 
     #endregion
     
+    public bool CanConfirm => IsMsBuildPathValid && IsTextEditorPathValid;
+
     private readonly IEditorSettingsService _editorSettingsService;
     
     public EditorSettingsValidation(IEditorSettingsService editorSettingsService)
@@ -47,7 +50,9 @@ public class EditorSettingsValidation : BaseViewModel
     
     private void HandleEditorSettingsChangedEvent(bool isValid)
     {
+        var couldConfirm = CanConfirm;
         IsMsBuildPathValid = _editorSettingsService.IsMsBuildLocationValid();
         IsTextEditorPathValid = _editorSettingsService.IsTextEditorLocationValid();
+        if (couldConfirm != CanConfirm) this.RaisePropertyChanged(nameof(CanConfirm));
     }
 }

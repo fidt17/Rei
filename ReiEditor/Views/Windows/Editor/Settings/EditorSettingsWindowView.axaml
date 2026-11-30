@@ -1,83 +1,56 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:settings="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Settings"
-        mc:Ignorable="d"
-        Width="750"
-        Height="500"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        xmlns:vm="using:ReiEditor.ViewModels.Windows.Editor.Settings"
         x:Class="ReiEditor.Views.Windows.Editor.Settings.EditorSettingsWindowView"
-        x:DataType="settings:EditorSettingsWindowViewModel"
-        Title="Settings"
-        Background="{StaticResource Dark_0}"
-        WindowStartupLocation="CenterScreen">
+        x:DataType="vm:EditorSettingsWindowViewModel"
+        Classes="rei rei-motion" RequestedThemeVariant="Dark"
+        Width="650" Height="270" CanResize="False" SystemDecorations="BorderOnly"
+        Title="Editor Settings" WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <ui:WindowTitleBar Classes="dialog">
+            <ui:WindowTitleBar.Identity>
+                <TextBlock Text="Editor Settings" FontWeight="SemiBold" />
+            </ui:WindowTitleBar.Identity>
+        </ui:WindowTitleBar>
 
-    <Design.DataContext>
-        <settings:EditorSettingsWindowViewModel />
-    </Design.DataContext>
-
-    <Grid RowDefinitions="Auto, *">
-
-        <!-- Header -->
-        <Grid Row="0" Margin="20">
-            <TextBlock Text="Editor Settings" Classes="h1" />
-        </Grid>
-
-        <Grid Row="1" Margin="20" RowDefinitions="Auto, *">
-            <StackPanel>
-
-                <!-- MSBuild 18+ Location -->
-                <StackPanel Spacing="5">
-                    <TextBlock Text="MSBuild 18+ Location" Classes="h4" />
-                    <Button
-                        Command="{Binding SetMsBuildLocationCommand}"
-                        Classes.valid="{Binding Validation.IsMsBuildPathValid}"
-                        HorizontalAlignment="Stretch">
-                        <Button.Styles>
-                            <Style Selector="Button:not(.valid) /template/ ContentPresenter">
-                                <Setter Property="BorderBrush" Value="{StaticResource Error}" />
-                            </Style>
-                        </Button.Styles>
-
-                        <TextBlock
-                            Text="{Binding MsBuildPath}" />
-                    </Button>
+        <StackPanel Grid.Row="1" Margin="{DynamicResource Rei.ContentColumnPadding}" Spacing="{DynamicResource Rei.SpaceSmall}">
+            <ui:ReiFieldRow Header="MSBuild 18+" Classes.with-message="{Binding !Validation.IsMsBuildPathValid}">
+                <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="*,4,Auto">
+                        <TextBox Name="MsBuildPathField" Classes="rei-text-field" Classes.invalid="{Binding !Validation.IsMsBuildPathValid}"
+                                 IsReadOnly="True" Text="{Binding MsBuildPath, Mode=OneWay}" Watermark="Choose MSBuild.exe" />
+                        <Button Grid.Column="2" Name="BrowseMsBuild" Classes="rei rei-soft quiet" Content="Browse"
+                                Command="{Binding SetMsBuildLocationCommand}" />
+                    </Grid>
+                    <TextBlock Name="MsBuildError" Classes="rei-error" Text="Choose a valid MSBuild 18+ executable."
+                               IsVisible="{Binding !Validation.IsMsBuildPathValid}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
+            </ui:ReiFieldRow>
 
-                <!-- Text Editor Location -->
-                <StackPanel Spacing="5" Margin="0,15,0,0">
-                    <TextBlock Text="Text Editor Location" Classes="h4" VerticalAlignment="Center" />
-                    <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                        <Button
-                            Command="{Binding SetTextEditorLocationCommand}"
-                            Classes.valid="{Binding Validation.IsTextEditorPathValid}"
-                            HorizontalAlignment="Stretch">
-                            <Button.Styles>
-                                <Style Selector="Button:not(.valid) /template/ ContentPresenter">
-                                    <Setter Property="BorderBrush" Value="{StaticResource Error}" />
-                                </Style>
-                            </Button.Styles>
-
-                            <TextBlock
-                                Text="{Binding TextEditorPath}" />
-                        </Button>
-                        <Button
-                            Grid.Column="1"
-                            Command="{Binding UseSystemDefaultTextEditorCommand}"
-                            Margin="12,0,0,0">
-                            Use System Default
-                        </Button>
+            <ui:ReiFieldRow Header="Text editor" Classes="with-message">
+                <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="*,4,Auto">
+                        <TextBox Name="TextEditorPathField" Classes="rei-text-field" Classes.invalid="{Binding !Validation.IsTextEditorPathValid}"
+                                 IsReadOnly="True" Text="{Binding TextEditorPath, Mode=OneWay}" Watermark="System default" />
+                        <Button Grid.Column="2" Name="BrowseTextEditor" Classes="rei rei-soft quiet" Content="Browse"
+                                Command="{Binding SetTextEditorLocationCommand}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <TextBlock Name="TextEditorError" Classes="rei-error" Text="Choose an existing editor executable or use the system default."
+                                   IsVisible="{Binding !Validation.IsTextEditorPathValid}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                        <Button Grid.Column="2" Name="UseSystemDefault" Classes="rei rei-soft quiet" Content="Use system default"
+                                Command="{Binding UseSystemDefaultTextEditorCommand}" />
                     </Grid>
                 </StackPanel>
+            </ui:ReiFieldRow>
+        </StackPanel>
 
-            </StackPanel>
-
-            <!-- Controls -->
-            <StackPanel Grid.Row="1"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Bottom">
-                <Button Command="{Binding ConfirmCommand}">Confirm</Button>
-            </StackPanel>
-        </Grid>
+        <Border Grid.Row="2" Classes="rei-action-footer">
+            <Button Name="ConfirmSettings" Classes="rei rei-soft primary" Content="Confirm" HorizontalAlignment="Right"
+                    Command="{Binding ConfirmCommand}" />
+        </Border>
     </Grid>
 </Window>

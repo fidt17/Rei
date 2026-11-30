@@ -1,4 +1,5 @@
-﻿using ReiEditor.Models.EditorApp.SettingsWindow;
+﻿using System.ComponentModel;
+using ReiEditor.Models.EditorApp.SettingsWindow;
 using ReiEditor.Models.ProjectManagement.EditorSetup;
 using ReiEditor.Utils;
 using ReiEditor.Utils.Factory;
@@ -60,11 +61,14 @@ public class EditorSettingsWindowViewModel : BaseViewModel
 
         UseSystemDefaultTextEditorCommand = new RelayCommand(ClearTextEditorPath);
 
-		ConfirmCommand = new RelayCommand(() =>
-		{
-			editorSettingsService.SaveConfiguration();
-			settingsWindowService.CloseSettingsWindow();
-		});
+        ConfirmCommand = new RelayCommand(() =>
+        {
+            if (!Validation.CanConfirm) return;
+
+            editorSettingsService.SaveConfiguration();
+            settingsWindowService.CloseSettingsWindow();
+        }, () => Validation.CanConfirm);
+        Validation.PropertyChanged += HandleValidationChanged;
 
 		MsBuildPath = editorSettingsService.GetMsBuildLocation();
         TextEditorPath = editorSettingsService.GetTextEditorLocation();
@@ -74,11 +78,17 @@ public class EditorSettingsWindowViewModel : BaseViewModel
 	{
         SetMsBuildLocationCommand.MsBuildPathSetEvent -= HandleMsBuildPathSetEvent;
         SetTextEditorLocationCommand.TextEditorPathSetEvent -= HandleTextEditorPathSetEvent;
-		Validation.Dispose();
+        Validation.PropertyChanged -= HandleValidationChanged;
+        Validation.Dispose();
 	}
 
 	private void HandleMsBuildPathSetEvent(string path) => MsBuildPath = path;
     private void HandleTextEditorPathSetEvent(string path) => TextEditorPath = path;
+
+    private void HandleValidationChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorSettingsValidation.CanConfirm)) ConfirmCommand.InvokeCanExecuteChanged();
+    }
 
     private void ClearTextEditorPath()
     {
