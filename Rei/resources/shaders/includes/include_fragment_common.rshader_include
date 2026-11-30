@@ -107,7 +107,7 @@ float REI_SampleDirectionalShadow(int cascade)
 
 float REI_DirectionalCascadeBlend(int cascade)
 {
-    if (cascade < 0 || cascade + 1 >= _DirectionalCascadeCount) return 0.0;
+    if (cascade < 0) return 0.0;
     float start = _DirectionalCascadeBlendStart[cascade];
     float end = _DirectionalCascadeFarDepth[cascade];
     float viewDepth = -_FragPos.z;
@@ -119,7 +119,8 @@ float REI_DirectionalLightVisibility(int cascade, float blend)
 {
     float visibility = REI_SampleDirectionalShadow(cascade);
     if (blend <= 0.0) return visibility;
-    return mix(visibility, REI_SampleDirectionalShadow(cascade + 1), blend);
+    float nextVisibility = cascade + 1 < _DirectionalCascadeCount ? REI_SampleDirectionalShadow(cascade + 1) : 1.0;
+    return mix(visibility, nextVisibility, blend);
 }
 
 vec3 REI_DirectionalCascadeColor()
@@ -131,10 +132,15 @@ vec3 REI_DirectionalCascadeColor()
         vec3(0.65, 0.23, 0.77)
     );
     int cascade = REI_DirectionalCascadeIndex();
-    if (cascade < 0) return vec3(0.15);
+    const vec3 outsideColor = vec3(0.15);
+    if (cascade < 0) return outsideColor;
     float blend = REI_DirectionalCascadeBlend(cascade);
     vec3 color = palette[cascade];
-    if (blend > 0.0) color = mix(color, palette[cascade + 1], blend);
+    if (blend > 0.0)
+    {
+        vec3 nextColor = cascade + 1 < _DirectionalCascadeCount ? palette[cascade + 1] : outsideColor;
+        color = mix(color, nextColor, blend);
+    }
     return color * mix(0.32, 1.0, REI_DirectionalLightVisibility(cascade, blend));
 }
 

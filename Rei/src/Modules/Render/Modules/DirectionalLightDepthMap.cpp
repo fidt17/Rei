@@ -9,6 +9,7 @@ namespace
     constexpr f32 SHADOW_DISTANCE = 100.0f;
     constexpr f32 CASTER_PADDING = 40.0f;
     constexpr f32 CASCADE_BLEND_FRACTION = 0.1f;
+    constexpr f32 SHADOW_DISTANCE_FADE_FRACTION = 0.1f;
     constexpr f32 NEAR_PLANE = 0.1f;
     using PlaneCorners = std::array<glm::vec3, 4>;
 
@@ -82,7 +83,10 @@ bool rei::render::DirectionalLightDepthMap::Render(
     {
         const auto step = static_cast<f32>(cascade + 1) / count;
         const auto end = range * step * step;
-        const auto blendStart = cascade + 1 < count ? end - (end - previousEnd) * CASCADE_BLEND_FRACTION : end;
+        const auto blendWidth = cascade + 1 < count
+            ? (end - previousEnd) * CASCADE_BLEND_FRACTION
+            : range * SHADOW_DISTANCE_FADE_FRACTION;
+        const auto blendStart = end - blendWidth;
         // The next map must already cover receivers in this slice's blend strip.
         const auto corners = GetSliceCorners(nearCorners, farCorners, previousBlendStart / depthSpan, end / depthSpan);
         _worldToLightClip[cascade] = FitCascade(corners, viewToLight, RESOLUTION) * worldToLight;

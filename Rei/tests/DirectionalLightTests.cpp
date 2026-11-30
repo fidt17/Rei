@@ -36,13 +36,16 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
     {
         NativeEngineFixture engine(internal::engine::PlayMode, "directional light", PrepareRenderResources);
         engine.Start();
+        ecs::Entity camera = ecs::NULL_ENTITY;
+        ecs::Entity receiver = ecs::NULL_ENTITY;
+        ecs::Entity caster = ecs::NULL_ENTITY;
         ecs::Entity light = ecs::NULL_ENTITY;
         ecs::Entity second = ecs::NULL_ENTITY;
         engine.OnEngineThread([&]
         {
-            CreateCamera();
-            const auto receiver = CreateMesh(4, render::Color::White());
-            const auto caster = CreateMesh(0, render::Color::White());
+            camera = CreateCamera();
+            receiver = CreateMesh(4, render::Color::White());
+            caster = CreateMesh(0, render::Color::White());
             auto registry = GetInternalWorld()->GetRegistry();
             registry->Get<Transform>(caster).SetLocalPosition({-1.68f, 0, 2});
             registry->Get<Transform>(caster).SetLocalScale({0.26f, 0.26f, 0.26f});
@@ -75,6 +78,39 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
         });
         const auto shadowed = center(Capture(engine));
         REQUIRE(shadowed < lit / 2);
+
+        const auto shadowAtDepth = [&](const f32 depth)
+        {
+            engine.OnEngineThread([&]
+            {
+                auto registry = GetInternalWorld()->GetRegistry();
+                registry->Get<Transform>(receiver).SetLocalPosition({0, 0, depth - 4});
+                registry->Get<Transform>(caster).SetLocalPosition({-1.68f, 0, depth - 2});
+            });
+            return center(Capture(engine));
+        };
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            auto& perspective = registry->Get<render::Camera>(camera);
+            perspective.SetPerspective(render::Perspective);
+            perspective.REI_SET(SerializedField("_fov", 10.0f));
+            registry->Get<Transform>(caster).SetLocalScale({0.5f, 0.5f, 0.26f});
+        });
+        const auto fullShadow = shadowAtDepth(87);
+        const auto partialShadow = shadowAtDepth(95);
+        const auto outsideShadowDistance = shadowAtDepth(101);
+        CAPTURE(static_cast<i32>(fullShadow), static_cast<i32>(partialShadow), static_cast<i32>(outsideShadowDistance));
+        CHECK(fullShadow < partialShadow);
+        CHECK(partialShadow < outsideShadowDistance);
+        CHECK(outsideShadowDistance == lit);
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<render::Camera>(camera).SetPerspective(render::Orthographic);
+            registry->Get<Transform>(caster).SetLocalScale({0.26f, 0.26f, 0.26f});
+        });
+        REQUIRE(shadowAtDepth(4) == shadowed);
 
         engine.OnEngineThread([&]
         {
@@ -129,11 +165,13 @@ TEST_CASE("The cascade debug color follows the camera profile and shadow distanc
         NativeEngineFixture engine(internal::engine::PlayMode, "cascade debug", PrepareRenderResources);
         engine.Start();
         rei::assets::AssetRef<render::RendererSettings> settings;
+        ecs::Entity cameraEntity = ecs::NULL_ENTITY;
         ecs::Entity receiver = ecs::NULL_ENTITY;
         engine.OnEngineThread([&]
         {
             auto registry = GetInternalWorld()->GetRegistry();
-            auto& camera = registry->Get<render::Camera>(CreateCamera());
+            cameraEntity = CreateCamera();
+            auto& camera = registry->Get<render::Camera>(cameraEntity);
             settings = GetAssetManager().CreateAsset<render::RendererSettings>();
             REQUIRE(settings->GetDirectionalShadowCascades() == 2);
             camera.SetRendererSettings(settings);
@@ -189,6 +227,18 @@ TEST_CASE("The cascade debug color follows the camera profile and shadow distanc
         const auto fourthColor = center();
         REQUIRE(fourthColor[2] > fourthColor[0]);
         REQUIRE(fourthColor[0] > fourthColor[1]);
+
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetPerspective(render::Perspective);
+        });
+        const auto fadeColor = colorAtDepth(95);
+        const auto outsideColor = colorAtDepth(101);
+        CHECK(fourthColor[2] > fadeColor[2]);
+        CHECK(fadeColor[2] > outsideColor[2]);
+        CHECK(outsideColor[0] > 0);
+        CHECK(outsideColor[0] == outsideColor[1]);
+        CHECK(outsideColor[1] == outsideColor[2]);
         engine.Stop();
     }, 30000, 1024);
 }
