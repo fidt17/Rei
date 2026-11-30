@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -19,6 +20,13 @@ namespace ReiEditor.ViewModels.Windows.Editor.BuildProject;
 
 public class BuildProjectWindowViewModel : BaseViewModel
 {
+    public sealed record BuildSummary(string OutputPath, TimeSpan Duration, long? PackageSizeBytes)
+    {
+        public string DurationText => $"{(int)Duration.TotalMinutes}:{Duration.Seconds:00}";
+        public string SizeText => PackageSizeBytes is long bytes ? FileSizeFormatter.FormatBytes(bytes) : "Unavailable";
+    }
+
+    public RelayCommand OpenOutputFolderCommand { get; }
     public RelayCommand BuildCommand { get; }
     public RelayCommand CancelCommand { get; }
     public RelayCommand SelectOutputPathCommand { get; }
@@ -33,7 +41,21 @@ public class BuildProjectWindowViewModel : BaseViewModel
 
     private CancellationTokenSource? _buildCancellationTokenSource;
     private DispatcherTimer? _elapsedTimer;
-    private DateTime _buildStartedAtUtc;
+    private readonly Stopwatch _buildClock = new();
+    private readonly IFileExplorerProvider _fileExplorer;
+    private bool _isPreparingBuild;
+    private bool _isDisposed;
+
+    private BuildSummary? _completedBuild;
+    public BuildSummary? CompletedBuild
+    {
+        get => _completedBuild;
+        private set
+        {
+            if (!SetField(ref _completedBuild, value)) return;
+            OpenOutputFolderCommand.InvokeCanExecuteChanged();
+        }
+    }
 
     private string _outputPath = string.Empty;
     public string OutputPath
@@ -127,16 +149,19 @@ public class BuildProjectWindowViewModel : BaseViewModel
         IProjectBuildService projectBuildService,
         IProjectBuildWindowService windowService,
         ProjectBuildOutputPathUtility outputPathUtility,
-        IStorageProvider storageProvider)
+        IStorageProvider storageProvider,
+        IFileExplorerProvider fileExplorer)
     {
         _projectBuildService = projectBuildService;
         _windowService = windowService;
         _outputPathUtility = outputPathUtility;
         _storageProvider = storageProvider;
+        _fileExplorer = fileExplorer;
 
         OutputPath = _outputPathUtility.GetDefaultPackageOutputPath(SelectedConfiguration);
 
-        BuildCommand = new RelayCommand(StartBuildAsync, () => !IsBuildInProgress);
+        BuildCommand = new RelayCommand(StartBuildAsync, CanStartBuild);
+        OpenOutputFolderCommand = new RelayCommand(OpenOutputFolder, () => CompletedBuild != null);
         CancelCommand = new RelayCommand(CancelOrClose);
         SelectOutputPathCommand = new RelayCommand(SelectOutputPathAsync);
         SelectIconPathCommand = new RelayCommand(SelectIconPathAsync);
@@ -146,51 +171,69 @@ public class BuildProjectWindowViewModel : BaseViewModel
 
     public override void Dispose()
     {
+        _isDisposed = true;
         base.Dispose();
         StopElapsedTimer();
         _buildCancellationTokenSource?.Dispose();
         _buildCancellationTokenSource = null;
     }
 
+    private bool CanStartBuild() => !_isDisposed && !_isPreparingBuild && !IsBuildInProgress && CompletedBuild == null;
+
     private async void StartBuildAsync()
     {
-        if (IsBuildInProgress) return;
-        if (!await ConfirmOutputDirectoryDeletionAsync()) return;
+        if (!CanStartBuild()) return;
+        ErrorText = string.Empty;
+        if (string.IsNullOrWhiteSpace(OutputPath))
+        {
+            ErrorText = "Output path is required.";
+            return;
+        }
 
-        ProjectBuildResult result = default;
-        var hasResult = false;
+        _isPreparingBuild = true;
+        BuildCommand.InvokeCanExecuteChanged();
         try
         {
-            ErrorText = string.Empty;
+            var request = new ProjectBuildRequest(SelectedConfiguration, Path.GetFullPath(OutputPath), ShowConsole, IconPath);
+            if (!await ConfirmOutputDirectoryDeletionAsync(request.OutputPath) || _isDisposed) return;
+
+            using var cancellation = new CancellationTokenSource();
+            _buildCancellationTokenSource = cancellation;
             IsCancelRequested = false;
-            IsBuildInProgress = true;
             ProgressStatus = "Starting build...";
             ProgressValue = 0;
+            IsBuildInProgress = true;
             StartElapsedTimer();
 
-            _buildCancellationTokenSource = new CancellationTokenSource();
-            var request = new ProjectBuildRequest(
-                SelectedConfiguration,
-                OutputPath,
-                ShowConsole,
-                IconPath);
+            var (result, summary) = await Task.Run(async () =>
+            {
+                var outcome = await _projectBuildService.BuildAsync(request, progress => Dispatcher.UIThread.Post(() =>
+                {
+                    if (_buildCancellationTokenSource != cancellation || IsCancelRequested || CompletedBuild != null) return;
+                    ProgressStatus = progress.Status;
+                    ProgressValue = progress.ProgressValue;
+                }), cancellation.Token);
+                return (outcome, outcome.IsSuccess
+                    ? new BuildSummary(request.OutputPath, _buildClock.Elapsed, ReadPackageSize(request.OutputPath))
+                    : null);
+            }, cancellation.Token);
 
-            result = await Task.Run(
-                () => _projectBuildService.BuildAsync(
-                    request,
-                    progress => Dispatcher.UIThread.Post(() =>
-                    {
-                        ProgressStatus = progress.Status;
-                        ProgressValue = progress.ProgressValue;
-                    }),
-                    _buildCancellationTokenSource.Token),
-                _buildCancellationTokenSource.Token);
-            hasResult = true;
+            if (summary != null)
+            {
+                CompletedBuild = summary;
+                ProgressValue = 1;
+                ProgressStatus = "Build complete";
+            }
+            else
+            {
+                ErrorText = result.ErrorMessage;
+                ProgressStatus = result.IsCancelled ? "Build canceled" : "Build failed";
+            }
         }
         catch (OperationCanceledException)
         {
-            result = new ProjectBuildResult(false, true, "Build canceled.");
-            hasResult = true;
+            ErrorText = "Build canceled.";
+            ProgressStatus = "Build canceled";
         }
         catch (Exception e)
         {
@@ -200,26 +243,46 @@ public class BuildProjectWindowViewModel : BaseViewModel
         finally
         {
             StopElapsedTimer();
-            IsBuildInProgress = false;
-            IsCancelRequested = false;
-            _buildCancellationTokenSource?.Dispose();
             _buildCancellationTokenSource = null;
+            IsCancelRequested = false;
+            _isPreparingBuild = false;
+            if (IsBuildInProgress) IsBuildInProgress = false;
+            else BuildCommand.InvokeCanExecuteChanged();
         }
+    }
 
-        if (!hasResult) return;
-
-        if (result.IsSuccess)
+    private static long? ReadPackageSize(string outputPath)
+    {
+        try
         {
-            _windowService.CloseWindow();
+            return new DirectoryInfo(outputPath).EnumerateFiles("*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                IgnoreInaccessible = false,
+            }).Sum(file => file.Length);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private void OpenOutputFolder()
+    {
+        if (CompletedBuild is not { } summary) return;
+        if (!Directory.Exists(summary.OutputPath))
+        {
+            ErrorText = "Output folder is no longer available.";
             return;
         }
 
-        ErrorText = result.ErrorMessage;
-        ProgressStatus = "Build failed";
-        if (result.IsCancelled)
-        {
-            ProgressStatus = "Build canceled";
-        }
+        ErrorText = string.Empty;
+        _fileExplorer.OpenDirectory(summary.OutputPath);
     }
 
     private void CancelOrClose()
@@ -279,15 +342,8 @@ public class BuildProjectWindowViewModel : BaseViewModel
         SelectedConfiguration = BuildConfigurationEnum.Release;
     }
 
-    private async Task<bool> ConfirmOutputDirectoryDeletionAsync()
+    private async Task<bool> ConfirmOutputDirectoryDeletionAsync(string fullOutputPath)
     {
-        if (string.IsNullOrWhiteSpace(OutputPath))
-        {
-            ErrorText = "Output path is required.";
-            return false;
-        }
-
-        var fullOutputPath = Path.GetFullPath(OutputPath);
         if (!Directory.Exists(fullOutputPath)) return true;
         if (!Directory.EnumerateFileSystemEntries(fullOutputPath).Any()) return true;
 
@@ -304,7 +360,8 @@ public class BuildProjectWindowViewModel : BaseViewModel
 
     private void StartElapsedTimer()
     {
-        _buildStartedAtUtc = DateTime.UtcNow;
+        _buildClock.Restart();
+        ElapsedTimeText = "00:00";
         _elapsedTimer?.Stop();
         _elapsedTimer = new DispatcherTimer
         {
@@ -312,7 +369,7 @@ public class BuildProjectWindowViewModel : BaseViewModel
         };
         _elapsedTimer.Tick += (_, _) =>
         {
-            var elapsed = DateTime.UtcNow - _buildStartedAtUtc;
+            var elapsed = _buildClock.Elapsed;
             ElapsedTimeText = $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}";
         };
         _elapsedTimer.Start();
@@ -321,6 +378,7 @@ public class BuildProjectWindowViewModel : BaseViewModel
     private void StopElapsedTimer()
     {
         if (_elapsedTimer == null) return;
+        _buildClock.Stop();
         _elapsedTimer.Stop();
         _elapsedTimer = null;
     }

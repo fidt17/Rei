@@ -1,0 +1,60 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Rei.RadioButton" TargetType="RadioButton">
+            <Setter Property="MinHeight" Value="{DynamicResource Rei.InputHeight}" />
+            <Setter Property="Padding" Value="6,0,9,0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="Frame" Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding CornerRadius}"
+                            BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"
+                            Background="{TemplateBinding Background}">
+                        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                            <Border Name="Circle" Width="16" Height="16" CornerRadius="8" BorderThickness="1"
+                                    BorderBrush="{DynamicResource Rei.InputBorder}">
+                                <Ellipse Name="Dot" Width="6" Height="6" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Opacity="0" Fill="{DynamicResource Rei.Accent}" />
+                            </Border>
+                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource Rei.Hover}" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Background" Value="{DynamicResource Rei.Pressed}" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#Circle">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Accent}" />
+            </Style>
+            <Style Selector="^:checked /template/ Ellipse#Dot">
+                <Setter Property="Opacity" Value="1" />
+            </Style>
+            <Style Selector="^:focus-visible">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.45" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="RadioButton.rei-radio">
+        <Setter Property="Theme" Value="{StaticResource Rei.RadioButton}" />
+    </Style>
+    <Style Selector="Window.rei-motion RadioButton.rei-radio /template/ Ellipse#Dot">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{StaticResource Rei.Motion.Checkmark}" />
+            </Transitions>
+        </Setter>
+    </Style>
+</Styles>

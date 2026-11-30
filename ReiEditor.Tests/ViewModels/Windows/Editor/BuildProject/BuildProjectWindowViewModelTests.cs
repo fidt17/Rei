@@ -1,3 +1,8 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using ReiEditor.Models.EditorApp.ProjectBuildWindow;
@@ -5,9 +10,11 @@ using ReiEditor.Models.ProjectManagement;
 using ReiEditor.Models.ProjectManagement.Active;
 using ReiEditor.Models.Services.Build;
 using ReiEditor.Models.Services.Build.ProjectBuild;
+using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.ViewModels.Windows.Editor.BuildProject;
+using ReiEditor.Views.Windows.Editor.BuildProject;
 using ProjectModel = ReiEditor.Models.ProjectManagement.Project;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.BuildProject;
@@ -63,9 +70,17 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
         public void Fail(Exception exception) => _completion.TrySetException(exception);
     }
 
-    private readonly TemporaryProjectFixture _project = new();
+    private sealed class TestFileExplorer : IFileExplorerProvider
+    {
+        public List<string> OpenedDirectories { get; } = new();
+        public void OpenDirectory(string directoryPath) => OpenedDirectories.Add(directoryPath);
+        public void OpenAndSelect(string path) => throw new NotSupportedException();
+    }
 
-    /// <summary>Build command locks while running, applies progress, and closes window on success.</summary>
+    private readonly TemporaryProjectFixture _project = new();
+    private readonly TestFileExplorer _explorer = new();
+
+    /// <summary>Build progress stays in the footer, then switches to actual package stats and optional folder reveal.</summary>
     [AvaloniaFact]
     public async Task TestSuccessfulBuildTracksRequestProgressAndCommandAvailability()
     {
@@ -76,12 +91,38 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
         vm.ShowConsole = false;
         vm.IconPath = "game.ico";
 
-        vm.BuildCommand.Execute(null);
+        var styles = Application.Current!.Styles;
+        var fluent = new FluentTheme();
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml"),
+        };
+        styles.Add(fluent);
+        styles.Add(graphite);
+        var view = new BuildProjectWindowView { DataContext = vm };
+        view.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        view.Resources.Add("Rei.Font.Mono", FontFamily.Default);
+
         try
         {
+            view.Show();
+            Dispatcher.UIThread.RunJobs();
+            var form = view.GetControl<StackPanel>("BuildForm");
+            var progress = view.GetControl<Border>("BuildProgress");
+            var success = view.GetControl<StackPanel>("BuildSuccess");
+            var open = view.GetControl<Button>("OpenOutputFolder");
+            Assert.True(form.IsEffectivelyVisible);
+            Assert.False(progress.IsEffectivelyVisible);
+            Assert.False(success.IsEffectivelyVisible);
+            Assert.False(open.IsEffectivelyVisible);
+
+            view.GetControl<Button>("StartBuild").Command!.Execute(null);
             await build.Started.WaitAsync(TimeSpan.FromSeconds(3));
 
             Assert.True(vm.IsBuildInProgress);
+            Assert.True(progress.IsEffectivelyVisible);
+            Assert.True(view.GetControl<ContentControl>("BuildSpinner").IsEffectivelyVisible);
+            Assert.False(form.IsEffectivelyEnabled);
             Assert.False(vm.BuildCommand.CanExecute(null));
             Assert.Equal(BuildConfigurationEnum.Debug, build.Request.Configuration);
             Assert.Equal(vm.OutputPath, build.Request.OutputPath);
@@ -93,13 +134,65 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
             Assert.Equal("Packaging", vm.ProgressStatus);
             Assert.Equal(0.5, vm.ProgressValue);
 
+            var builtPath = build.Request.OutputPath;
+            Directory.CreateDirectory(Path.Combine(builtPath, "Resources"));
+            File.WriteAllBytes(Path.Combine(builtPath, "Game.exe"), new byte[1000]);
+            File.WriteAllBytes(Path.Combine(builtPath, "Resources", "assets.bin"), new byte[536]);
+            vm.OutputPath = Path.Combine(builtPath, "Different");
+            var idle = TestWaitForIdleAsync(vm);
+            build.Complete(new ProjectBuildResult(true, false, string.Empty));
+            await idle;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(vm.BuildCommand.CanExecute(null));
+            Assert.False(progress.IsEffectivelyVisible);
+            Assert.False(form.IsEffectivelyVisible);
+            Assert.True(success.IsEffectivelyVisible);
+            Assert.True(open.IsEffectivelyVisible);
+            Assert.Equal(builtPath, view.GetControl<SelectableTextBlock>("CompletedOutputPath").Text);
+            var summary = Assert.IsType<BuildProjectWindowViewModel.BuildSummary>(vm.CompletedBuild);
+            Assert.Equal(1536L, summary.PackageSizeBytes);
+            Assert.True(summary.Duration > TimeSpan.Zero);
+            Assert.Empty(_explorer.OpenedDirectories);
+            Assert.Equal(0, window.CloseCount);
+            Assert.Empty(vm.ErrorText);
+
+            open.Command!.Execute(null);
+            Assert.Equal(builtPath, Assert.Single(_explorer.OpenedDirectories));
+            view.GetControl<Button>("Done").Command!.Execute(null);
+            Assert.Equal(1, window.CloseCount);
+        }
+        finally
+        {
+            await TestFinishBuildAsync(build, vm);
+            view.Close();
+            styles.Remove(graphite);
+            styles.Remove(fluent);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task TestUnavailablePackageSizeKeepsSuccessfulResult()
+    {
+        var build = new TestProjectBuildService();
+        var window = new TestProjectBuildWindowService();
+        using var vm = TestCreateViewModel(build, window);
+        vm.OutputPath = Path.Combine(vm.OutputPath, "missing");
+
+        vm.BuildCommand.Execute(null);
+        try
+        {
+            await build.Started.WaitAsync(TimeSpan.FromSeconds(3));
             var idle = TestWaitForIdleAsync(vm);
             build.Complete(new ProjectBuildResult(true, false, string.Empty));
             await idle;
 
-            Assert.True(vm.BuildCommand.CanExecute(null));
-            Assert.Equal(1, window.CloseCount);
+            Assert.Equal("Unavailable", vm.CompletedBuild?.SizeText);
             Assert.Empty(vm.ErrorText);
+            vm.OpenOutputFolderCommand.Execute(null);
+            Assert.Empty(_explorer.OpenedDirectories);
+            Assert.Equal("Output folder is no longer available.", vm.ErrorText);
+            Assert.NotNull(vm.CompletedBuild);
         }
         finally
         {
@@ -208,7 +301,7 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
     private BuildProjectWindowViewModel TestCreateViewModel(TestProjectBuildService build, TestProjectBuildWindowService window)
     {
         var outputPaths = new ProjectBuildOutputPathUtility(new TestActiveProjectService(_project.Project), _project.Resources);
-        return new BuildProjectWindowViewModel(build, window, outputPaths, null!);
+        return new BuildProjectWindowViewModel(build, window, outputPaths, null!, _explorer);
     }
 
     /// <summary>Waits for build VM to publish terminal idle state without timing polls.</summary>

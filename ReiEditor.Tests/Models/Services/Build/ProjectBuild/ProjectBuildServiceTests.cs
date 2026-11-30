@@ -12,7 +12,6 @@ using ReiEditor.Models.Services.Build.Assets;
 using ReiEditor.Models.Services.Build.ProjectBuild;
 using ReiEditor.Models.Services.Engine.Playmode;
 using ReiEditor.Models.Services.Engine.Settings;
-using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.Utils.Common.Condition;
@@ -70,13 +69,6 @@ public sealed class ProjectBuildServiceTests
         public void Start() { StartCalls++; calls.Add("editor"); }
     }
 
-    private sealed class TestFileExplorer(List<string> calls) : IFileExplorerProvider
-    {
-        public List<string> OpenedDirectories { get; } = new();
-        public void OpenDirectory(string directoryPath) { OpenedDirectories.Add(directoryPath); calls.Add("explorer"); }
-        public void OpenAndSelect(string path) => throw new NotSupportedException();
-    }
-
     private sealed class TestEngineSettingsProvider(string includeDirectory) : IEngineSettingsProvider
     {
         public Task InitializeAsync() => Task.CompletedTask;
@@ -95,7 +87,6 @@ public sealed class ProjectBuildServiceTests
         public List<string> Calls { get; } = new();
         public TestBuildStarter Build { get; }
         public TestEditorModeStarter Editor { get; }
-        public TestFileExplorer Explorer { get; }
         public TestLogger<ProjectBuildService> Logger { get; } = new();
         public ProjectBuildOutputPathUtility Paths { get; }
         public ProjectBuildService Service { get; }
@@ -129,12 +120,10 @@ public sealed class ProjectBuildServiceTests
             active.OpenProject(Fixture.Project);
             Build = new(Calls);
             Editor = new(Calls);
-            Explorer = new(Calls);
             Paths = new(active, Fixture.Resources);
             Service = new(
                 Build,
                 Editor,
-                Explorer,
                 new ProjectBuildConfigurationUtility(active, new TestLogger<ProjectBuildConfigurationUtility>()),
                 Paths,
                 new TestEngineSettingsProvider(EngineIncludePath),
@@ -255,13 +244,15 @@ public sealed class ProjectBuildServiceTests
         Assert.Contains(percentages, value => value > 0 && value < 1);
         Assert.True(percentages.SequenceEqual(percentages.Order()));
         Assert.False(result.IsCancelled);
-        Assert.Equal(new[] { "solution", "assets", "explorer", "editor" }, context.Calls);
-        Assert.Equal(context.OutputPath, Assert.Single(context.Explorer.OpenedDirectories));
+        Assert.Equal(new[] { "solution", "assets", "editor" }, context.Calls);
         Assert.Equal(1, context.Editor.StartCalls);
         Assert.Equal(2, context.Build.Requests.Count);
         Assert.Equal((true, true, false, true, false), (context.Build.Requests[0].ForceSolution, context.Build.Requests[0].CleanSolution, context.Build.Requests[0].ForceAssets, context.Build.Requests[0].BuildSolution, context.Build.Requests[0].BuildAssets));
         Assert.Equal((false, false, true, false, true), (context.Build.Requests[1].ForceSolution, context.Build.Requests[1].CleanSolution, context.Build.Requests[1].ForceAssets, context.Build.Requests[1].BuildSolution, context.Build.Requests[1].BuildAssets));
-        Assert.Contains(progress, item => item.Status == "Building asset 1/2: Brick.png" && item.CurrentStep == 3 && item.TotalSteps == 6);
+        Assert.Contains(progress, item => item.Status == "Building asset 1/2: Brick.png" && item.CompletedSteps == 2 && item.TotalSteps == 5);
+        Assert.Equal(0, progress[0].ProgressValue);
+        Assert.All(progress.Take(progress.Count - 1), item => Assert.True(item.ProgressValue < 1));
+        Assert.Equal(1, progress[^1].ProgressValue);
         Assert.Equal(new byte[] { 7, 8, 9 }, File.ReadAllBytes(Path.Combine(context.OutputPath, "Game.exe")));
         Assert.Equal(new byte[] { 4, 5 }, File.ReadAllBytes(Path.Combine(context.OutputPath, "Game.dll")));
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7 }, File.ReadAllBytes(Path.Combine(context.OutputPath, "Resources", "assets.bin")));
@@ -287,7 +278,7 @@ public sealed class ProjectBuildServiceTests
         Assert.True(duration >= 0);
     }
 
-    /// <summary>A failed solution build returns failure and skips assets, packaging, Explorer and editor restart.</summary>
+    /// <summary>A failed solution build returns failure and skips assets, packaging and editor restart.</summary>
     [Fact]
     public async Task SolutionFailureStopsRemainingStages()
     {
@@ -312,7 +303,7 @@ public sealed class ProjectBuildServiceTests
         Assert.False(Directory.Exists(context.OutputPath));
     }
 
-    /// <summary>Malformed asset map fails during reporting after package copy and never opens Explorer or restarts editor.</summary>
+    /// <summary>Malformed asset map fails during reporting after package copy and never restarts editor.</summary>
     [Fact]
     public async Task MalformedMapFailsBeforeSuccessActions()
     {

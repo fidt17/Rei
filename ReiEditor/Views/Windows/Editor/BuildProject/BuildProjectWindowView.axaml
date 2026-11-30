@@ -1,139 +1,118 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:buildProject="clr-namespace:ReiEditor.ViewModels.Windows.Editor.BuildProject"
-        mc:Ignorable="d"
+        xmlns:data="using:Avalonia.Data.Converters"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        xmlns:vm="using:ReiEditor.ViewModels.Windows.Editor.BuildProject"
         x:Class="ReiEditor.Views.Windows.Editor.BuildProject.BuildProjectWindowView"
-        x:DataType="buildProject:BuildProjectWindowViewModel"
-        Width="700"
-        Height="460"
-        Title="Build Project"
-        WindowStartupLocation="CenterOwner"
-        CanResize="False"
-        Background="{StaticResource Dark_0}">
-
+        x:DataType="vm:BuildProjectWindowViewModel"
+        Classes="rei rei-motion" RequestedThemeVariant="Dark"
+        Width="560" Height="380" CanResize="False" SystemDecorations="BorderOnly"
+        Title="Build Project" WindowStartupLocation="CenterOwner">
     <Design.DataContext>
-        <buildProject:BuildProjectWindowViewModel />
+        <vm:BuildProjectWindowViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,*">
-        <Border Classes="Window"
-                Padding="14">
-            <TextBlock Classes="h2"
-                       Text="Build Project" />
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
+        <ui:WindowTitleBar Classes="dialog">
+            <ui:WindowTitleBar.Identity>
+                <TextBlock Text="Build Project" FontWeight="SemiBold" />
+            </ui:WindowTitleBar.Identity>
+        </ui:WindowTitleBar>
+
+        <Grid Grid.Row="1" Margin="{DynamicResource Rei.PanelPadding}" RowDefinitions="*,Auto">
+            <StackPanel Name="BuildForm" Spacing="{DynamicResource Rei.SpaceSmall}"
+                        IsVisible="{Binding CompletedBuild, Converter={x:Static data:ObjectConverters.IsNull}}"
+                        IsEnabled="{Binding !IsBuildInProgress}">
+                <ui:ReiFieldRow Header="Configuration">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Rei.SpaceMedium}">
+                        <RadioButton Classes="rei-radio" Content="Debug" GroupName="BuildConfiguration"
+                                     IsChecked="{Binding IsDebugSelected, Mode=OneWay}"
+                                     Command="{Binding SelectDebugConfigurationCommand}" />
+                        <RadioButton Classes="rei-radio" Content="Release" GroupName="BuildConfiguration"
+                                     IsChecked="{Binding IsReleaseSelected, Mode=OneWay}"
+                                     Command="{Binding SelectReleaseConfigurationCommand}" />
+                    </StackPanel>
+                </ui:ReiFieldRow>
+                <ui:ReiFieldRow Header="Output folder">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Classes="rei-text-field" Text="{Binding OutputPath, Mode=TwoWay}"
+                                 x:Name="OutputPathField" />
+                        <Button Grid.Column="1" Classes="rei rei-soft quiet" Content="Browse" Margin="4,0,0,0"
+                                x:Name="BrowseOutputButton" Command="{Binding SelectOutputPathCommand}" />
+                    </Grid>
+                </ui:ReiFieldRow>
+                <ui:ReiFieldRow Header="App icon">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Classes="rei-text-field" Text="{Binding IconPath, Mode=TwoWay}"
+                                 Watermark="Optional (.ico)" x:Name="IconPathField" />
+                        <Button Grid.Column="1" Classes="rei rei-soft quiet" Content="Browse" Margin="4,0,0,0"
+                                x:Name="BrowseIconButton" Command="{Binding SelectIconPathCommand}" />
+                    </Grid>
+                </ui:ReiFieldRow>
+                <ui:ReiFieldRow Header="Console">
+                    <CheckBox Content="Show console window" IsChecked="{Binding ShowConsole, Mode=TwoWay}" />
+                </ui:ReiFieldRow>
+            </StackPanel>
+
+            <StackPanel Name="BuildSuccess" Spacing="{DynamicResource Rei.SpaceMedium}" VerticalAlignment="Center"
+                        IsVisible="{Binding CompletedBuild, Converter={x:Static data:ObjectConverters.IsNotNull}}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Rei.SpaceSmall}">
+                    <Path Width="16" Height="16" Stroke="{DynamicResource Rei.Success}" StrokeThickness="1.6"
+                          StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" Data="M 2,8 L 6,12 L 14,4" />
+                    <TextBlock Text="Build complete" FontSize="{DynamicResource Rei.PageHeadingSize}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Rei.Success}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="Build time" Classes="rei-muted" />
+                    <TextBlock Grid.Column="1" Text="Package size" Classes="rei-muted" />
+                    <TextBlock Grid.Row="1" Text="{Binding CompletedBuild.DurationText}" FontSize="{DynamicResource Rei.PageHeadingSize}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CompletedBuild.SizeText}" FontSize="{DynamicResource Rei.PageHeadingSize}" />
+                </Grid>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Output folder" Classes="rei-muted" />
+                    <SelectableTextBlock Name="CompletedOutputPath" Text="{Binding CompletedBuild.OutputPath}" Cursor="IBeam"
+                                         Background="Transparent" Foreground="{DynamicResource Rei.Text}"
+                                         SelectionBrush="{DynamicResource Rei.InputBorder}" TextWrapping="Wrap"
+                                         FontFamily="{DynamicResource Rei.Font.Mono}" />
+                </StackPanel>
+            </StackPanel>
+
+            <SelectableTextBlock Grid.Row="1" Name="BuildError" Text="{Binding ErrorText}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                 Foreground="{DynamicResource Rei.Danger}" Background="Transparent" Cursor="IBeam"
+                                 SelectionBrush="{DynamicResource Rei.InputBorder}" AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+
+        <Border Grid.Row="2" Name="BuildProgress" Classes="rei-action-footer" IsVisible="{Binding IsBuildInProgress}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+                <ContentControl Name="BuildSpinner" Classes="rei-busy-ring" Theme="{StaticResource Rei.BusyRing}"
+                                IsVisible="{Binding IsBuildInProgress}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding ProgressStatus}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Grid.Column="2" Classes="rei-muted" Margin="8,0,0,0" Text="{Binding ProgressValue, StringFormat={}{0:P0}}" />
+                <TextBlock Grid.Column="3" Classes="rei-muted" Margin="8,0,0,0" Text="{Binding ElapsedTimeText}" />
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="4" Classes="rei-progress" Margin="0,8,0,0" Maximum="1" Value="{Binding ProgressValue}" />
+            </Grid>
         </Border>
 
-        <Grid Grid.Row="1"
-              Margin="14"
-              RowDefinitions="Auto,Auto,Auto,Auto,*,Auto"
-              ColumnDefinitions="Auto,*">
-            <TextBlock Text="Configuration"
-                       VerticalAlignment="Center"
-                       Margin="0,0,10,0" />
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        Spacing="14">
-                <RadioButton Content="Debug"
-                             GroupName="buildConfig"
-                             IsChecked="{Binding IsDebugSelected, Mode=OneWay}"
-                             Command="{Binding SelectDebugConfigurationCommand}" />
-                <RadioButton Content="Release"
-                             GroupName="buildConfig"
-                             IsChecked="{Binding IsReleaseSelected, Mode=OneWay}"
-                             Command="{Binding SelectReleaseConfigurationCommand}" />
-            </StackPanel>
-
-            <TextBlock Grid.Row="1"
-                       Text="Output Path"
-                       VerticalAlignment="Center"
-                       Margin="0,5,10,0" />
-            <Grid Grid.Row="1"
-                  Grid.Column="1"
-                  ColumnDefinitions="*,Auto">
-                <TextBox Text="{Binding OutputPath, Mode=TwoWay}" />
-                <Button Grid.Column="1"
-                        Margin="8,0,0,0"
-                        Command="{Binding SelectOutputPathCommand}"
-                        Content="Browse" />
+        <Border Grid.Row="3" Classes="rei-action-footer">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6"
+                            IsVisible="{Binding CompletedBuild, Converter={x:Static data:ObjectConverters.IsNull}}">
+                    <Button Classes="rei rei-soft quiet" Content="Cancel" Command="{Binding CancelCommand}"
+                            IsVisible="{Binding !IsBuildInProgress}" />
+                    <Button Name="StartBuild" Classes="rei rei-soft primary" Content="Build" Command="{Binding BuildCommand}"
+                            IsVisible="{Binding !IsBuildInProgress}" />
+                    <Button Name="CancelBuild" Classes="rei rei-soft quiet" Content="Cancel build" Command="{Binding CancelCommand}"
+                            IsVisible="{Binding IsBuildInProgress}" IsEnabled="{Binding !IsCancelRequested}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6"
+                            IsVisible="{Binding CompletedBuild, Converter={x:Static data:ObjectConverters.IsNotNull}}">
+                    <Button Name="Done" Classes="rei rei-soft quiet" Content="Done" Command="{Binding CancelCommand}" />
+                    <Button Name="OpenOutputFolder" Classes="rei rei-soft primary" Content="Open folder"
+                            Command="{Binding OpenOutputFolderCommand}" />
+                </StackPanel>
             </Grid>
-
-            <TextBlock Grid.Row="2"
-                       Text="App Icon (.ico)"
-                       VerticalAlignment="Center"
-                       Margin="0,5,10,0" />
-            <Grid Grid.Row="2"
-                  Grid.Column="1"
-                  ColumnDefinitions="*,Auto">
-                <TextBox Text="{Binding IconPath, Mode=TwoWay}" />
-                <Button Grid.Column="1"
-                        Margin="8,0,0,0"
-                        Command="{Binding SelectIconPathCommand}"
-                        Content="Browse" />
-            </Grid>
-
-            <TextBlock Grid.Row="3"
-                       Text="Console"
-                       VerticalAlignment="Center"
-                       Margin="0,5,10,0" />
-            <CheckBox Grid.Row="3"
-                      Grid.Column="1"
-                      IsChecked="{Binding ShowConsole, Mode=TwoWay}"
-                      Content="Show console window" />
-
-            <TextBlock Grid.Row="4"
-                       Grid.ColumnSpan="2"
-                       Foreground="{StaticResource Error}"
-                       Text="{Binding ErrorText}" />
-
-            <StackPanel Grid.Row="5"
-                        Grid.ColumnSpan="2"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Spacing="10">
-                <Button Command="{Binding CancelCommand}"
-                        Content="Cancel" />
-                <Button Command="{Binding BuildCommand}"
-                        Content="Build"
-                        Classes="success" />
-            </StackPanel>
-
-            <Border Grid.RowSpan="6"
-                    Grid.ColumnSpan="2"
-                    IsVisible="{Binding IsBuildInProgress}"
-                    Background="Transparent">
-                <Border Width="430"
-                        Padding="14"
-                        CornerRadius="5"
-                        Background="{StaticResource Dark_1}"
-                        BorderBrush="{StaticResource Gray_0}"
-                        BorderThickness="1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                    <StackPanel Spacing="10">
-                        <TextBlock Classes="h4"
-                                   Text="Building..." />
-                        <ProgressBar Minimum="0"
-                                     Maximum="1"
-                                     Value="{Binding ProgressValue}">
-                            <ProgressBar.Transitions>
-                                <Transitions>
-                                    <DoubleTransition Property="Value"
-                                                      Duration="0:0:0.2" />
-                                </Transitions>
-                            </ProgressBar.Transitions>
-                        </ProgressBar>
-                        <TextBlock Text="{Binding ProgressStatus}" />
-                        <TextBlock Text="{Binding ElapsedTimeText, StringFormat=Elapsed: {0}}" />
-                        <TextBlock Foreground="{StaticResource Warning}"
-                                   IsVisible="{Binding IsCancelRequested}"
-                                   Text="Cancel requested. Waiting for active step to end." />
-                        <Button HorizontalAlignment="Right"
-                                Command="{Binding CancelCommand}"
-                                Content="Cancel Build" />
-                    </StackPanel>
-                </Border>
-            </Border>
-        </Grid>
+        </Border>
     </Grid>
 </Window>

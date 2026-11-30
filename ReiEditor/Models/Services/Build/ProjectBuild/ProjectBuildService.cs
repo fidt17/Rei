@@ -12,7 +12,6 @@ using ReiEditor.Models.EditorApp.EditorProcedures;
 using ReiEditor.Utils.Common.Procedures;
 using ReiEditor.Models.Services.Engine.Playmode;
 using ReiEditor.Models.Services.Engine.Settings;
-using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Models.Services.Logging.Loggers;
 
 namespace ReiEditor.Models.Services.Build.ProjectBuild;
@@ -29,7 +28,6 @@ public class ProjectBuildService : IProjectBuildService
     private readonly IBuildStarter _buildStarter;
     private readonly IEditorProceduresService _procedures;
     private readonly IEditorModeStarter _editorModeStarter;
-    private readonly IFileExplorerProvider _fileExplorerProvider;
     private readonly ProjectBuildConfigurationUtility _configurationUtility;
     private readonly ProjectBuildOutputPathUtility _outputPathUtility;
     private readonly IEngineSettingsProvider _engineSettingsProvider;
@@ -38,7 +36,6 @@ public class ProjectBuildService : IProjectBuildService
     public ProjectBuildService(
         IBuildStarter buildStarter,
         IEditorModeStarter editorModeStarter,
-        IFileExplorerProvider fileExplorerProvider,
         ProjectBuildConfigurationUtility configurationUtility,
         ProjectBuildOutputPathUtility outputPathUtility,
         IEngineSettingsProvider engineSettingsProvider,
@@ -47,7 +44,6 @@ public class ProjectBuildService : IProjectBuildService
     {
         _buildStarter = buildStarter;
         _editorModeStarter = editorModeStarter;
-        _fileExplorerProvider = fileExplorerProvider;
         _configurationUtility = configurationUtility;
         _outputPathUtility = outputPathUtility;
         _engineSettingsProvider = engineSettingsProvider;
@@ -80,12 +76,13 @@ public class ProjectBuildService : IProjectBuildService
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var stepNumber = i + 1;
-                PostProgress(new ProjectBuildProgress(steps[i].Status, stepNumber, totalSteps));
-                var result = await steps[i].ExecuteAsync(cancellationToken, stepNumber, totalSteps);
+                PostProgress(new ProjectBuildProgress(steps[i].Status, i, totalSteps));
+                var result = await steps[i].ExecuteAsync(cancellationToken, i, totalSteps);
                 if (result.HasValue) return result.Value;
                 procedure.ReportProgress((double)stepNumber / totalSteps);
             }
 
+            PostProgress(new ProjectBuildProgress("Build complete", totalSteps, totalSteps));
             return new ProjectBuildResult(true, false, string.Empty);
         }
         catch (OperationCanceledException)
@@ -116,15 +113,12 @@ public class ProjectBuildService : IProjectBuildService
                 (ct, _, _) => BuildSolutionStepAsync(request, ct)),
             new(
                 "Building assets",
-                (ct, currentStep, totalSteps) => BuildAssetsStepAsync(request, ct, currentStep, totalSteps, postProgress)),
+                (ct, completedSteps, totalSteps) => BuildAssetsStepAsync(request, ct, completedSteps, totalSteps, postProgress)),
             new(
                 "Packaging executable",
                 (ct, _, _) => PackageExecutableStepAsync(request, stopwatch, ct)),
             new(
-                "Opening output folder",
-                (ct, _, _) => OpenOutputFolderStepAsync(request, ct)),
-            new(
-                "Done",
+                "Finalizing build",
                 (ct, _, _) => FinalizeStepAsync(ct)),
         };
     }
@@ -158,7 +152,7 @@ public class ProjectBuildService : IProjectBuildService
     private async Task<ProjectBuildResult?> BuildAssetsStepAsync(
         ProjectBuildRequest request,
         CancellationToken cancellationToken,
-        int currentStep,
+        int completedSteps,
         int totalSteps,
         Action<ProjectBuildProgress> postProgress)
     {
@@ -166,7 +160,7 @@ public class ProjectBuildService : IProjectBuildService
         {
             var assetName = Path.GetFileName(progress.AssetPath);
             var label = string.IsNullOrWhiteSpace(assetName) ? progress.AssetPath : assetName;
-            postProgress(new ProjectBuildProgress($"Building asset {progress.CurrentAssetIndex}/{progress.TotalAssets}: {label}", currentStep, totalSteps));
+            postProgress(new ProjectBuildProgress($"Building asset {progress.CurrentAssetIndex}/{progress.TotalAssets}: {label}", completedSteps, totalSteps));
         }
 
         var didBuild = await _buildStarter.BuildProject(
@@ -188,13 +182,6 @@ public class ProjectBuildService : IProjectBuildService
         cancellationToken.ThrowIfCancellationRequested();
         PackageBuildOutput(request);
         WriteBuildResultFile(request, stopwatch.Elapsed);
-        return Task.FromResult<ProjectBuildResult?>(null);
-    }
-
-    private Task<ProjectBuildResult?> OpenOutputFolderStepAsync(ProjectBuildRequest request, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        _fileExplorerProvider.OpenDirectory(request.OutputPath);
         return Task.FromResult<ProjectBuildResult?>(null);
     }
 

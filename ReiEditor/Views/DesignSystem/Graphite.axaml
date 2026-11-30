@@ -195,6 +195,7 @@
     <StyleInclude Source="Inspector.axaml" />
     <StyleInclude Source="Slider.axaml" />
     <StyleInclude Source="Checkbox.axaml" />
+    <StyleInclude Source="RadioButton.axaml" />
     <StyleInclude Source="Dropdown.axaml" />
     <StyleInclude Source="DragHandle.axaml" />
 </Styles>
