@@ -1,0 +1,44 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls">
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ui:ReiSidebarLayout}" TargetType="ui:ReiSidebarLayout">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Border Name="NavigationPane" Width="126" Background="{DynamicResource Rei.Header}"
+                                BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,0,1,0">
+                            <ContentPresenter Content="{TemplateBinding Navigation}" />
+                        </Border>
+                        <ContentPresenter Grid.Column="1" Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:compact /template/ Border#NavigationPane">
+                <Setter Property="Width" Value="52" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="ListBox.rei-navigation">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.rei-navigation ListBoxItem">
+        <Setter Property="Theme" Value="{DynamicResource Rei.ListRow}" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style Selector="ListBox.rei-navigation.rail ListBoxItem">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ListBox.rei-navigation.rail ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ListBox.rei-navigation.rail TextBlock.rei-navigation-label">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+</Styles>

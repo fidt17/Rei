@@ -76,7 +76,7 @@
     <Style Selector="ScrollViewer.rei-scroll /template/ ScrollBar#PART_VerticalScrollBar, TextBox.rei-scroll-text ScrollViewer /template/ ScrollBar#PART_VerticalScrollBar">
         <Setter Property="Theme" Value="{StaticResource Rei.ScrollBar}" />
     </Style>
-    <Style Selector="TextBox.rei-scroll-text ScrollViewer /template/ ScrollBar#PART_HorizontalScrollBar">
+    <Style Selector="ScrollViewer.rei-scroll /template/ ScrollBar#PART_HorizontalScrollBar, TextBox.rei-scroll-text ScrollViewer /template/ ScrollBar#PART_HorizontalScrollBar">
         <Setter Property="Theme" Value="{StaticResource Rei.ScrollBar}" />
         <Setter Property="Width" Value="NaN" />
         <Setter Property="Height" Value="12" />

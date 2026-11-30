@@ -1,8 +1,10 @@
-using Avalonia;
+using System;
+using System.Linq;
+using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using ReiEditor.ViewModels.Windows.Editor.Settings;
+using Avalonia.Layout;
+using Avalonia.Media;
+using ReiEditor.Views.DesignSystem.Controls;
 
 namespace ReiEditor.Views.Windows.Editor.Settings;
 
@@ -11,42 +13,39 @@ public partial class ProjectSettingsWindow : Window
     public ProjectSettingsWindow()
     {
         InitializeComponent();
+        AutomationProperties.SetName(Sections, "Settings sections");
+        Closed += (_, _) =>
+        {
+            foreach (var item in Sections.Items.OfType<ListBoxItem>())
+            {
+                if (item.Tag is Lazy<Control> { IsValueCreated: true } page)
+                    (page.Value.DataContext as IDisposable)?.Dispose();
+            }
+        };
     }
 
-    private void OnSettingsLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
+    internal void AddSection(string title, string iconResource, Func<Control> createPage)
     {
-        if (sender is Grid layout)
-            PhysicsPage.Width = System.Math.Max(0, e.NewSize.Width - layout.ColumnDefinitions[0].ActualWidth);
+        var icon = new PathIcon { Width = 15, Height = 15, VerticalAlignment = VerticalAlignment.Center };
+        if (this.TryFindResource(iconResource, out var resource) && resource is Geometry geometry) icon.Data = geometry;
+        var label = new TextBlock { Text = title };
+        label.Classes.Add("rei-navigation-label");
+
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
+        content.Children.Add(icon);
+        content.Children.Add(label);
+        var item = new ListBoxItem { Content = content, Tag = new Lazy<Control>(createPage) };
+        item.Classes.Add("rei-tooltip-target");
+        AutomationProperties.SetName(item, title);
+        ToolTip.SetTip(item, new ReiToolTip { Content = title });
+        Sections.Items.Add(item);
     }
 
-    private void OnCollisionLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
-    {
-        var sideBySide = e.NewSize.Width >= 835;
-        CollisionLayout.ColumnDefinitions[1].Width = new GridLength(sideBySide ? 420 : 0);
-        Grid.SetRow(UserLayersPanel, sideBySide ? 0 : 1);
-        Grid.SetColumn(UserLayersPanel, sideBySide ? 1 : 0);
-        UserLayersPanel.Margin = sideBySide ? new Thickness(14, 0, 0, 0) : new Thickness(0, 16, 0, 0);
-    }
+    internal void SelectFirstSection() => Sections.SelectedIndex = 0;
 
-    private void OnLayerNameLostFocus(object? sender, RoutedEventArgs e) => Rename(sender);
-
-    private void OnLayerNameKeyDown(object? sender, KeyEventArgs e)
+    private void OnSectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (e.Key != Key.Enter) return;
-        Rename(sender);
-        e.Handled = true;
-    }
-
-    private void Rename(object? sender)
-    {
-        if (sender is TextBox {DataContext: CollisionLayersViewModel.Slot {CanRename: true} slot} textBox &&
-            DataContext is ProjectPhysicsSettingsViewModel {Layers: {} layers})
-            textBox.SetCurrentValue(TextBox.TextProperty, layers.Rename(slot, textBox.Text ?? ""));
-    }
-
-    private void OnPairClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is CheckBox {DataContext: CollisionLayersViewModel.Cell cell, IsChecked: bool enabled})
-            cell.Change(enabled);
+        if (!ReferenceEquals(e.Source, Sections)) return;
+        Sidebar.Content = Sections.SelectedItem is ListBoxItem { Tag: Lazy<Control> page } ? page.Value : null;
     }
 }

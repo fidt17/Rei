@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:drawers="using:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers"
+             xmlns:property="using:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
+             x:Class="ReiEditor.Views.Windows.Editor.Settings.ProjectRenderingSettingsPage"
+             x:DataType="drawers:DataAssetMonitorDrawerViewModel">
+    <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20,14,20,20" Spacing="12" MaxWidth="850">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Rendering" Classes="rei-title" />
+                <TextBlock Text="Default camera rendering profile. Changes affect cameras that use this profile."
+                           Classes="rei-muted" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Text="{Binding StatusText}" Classes="rei-muted" IsVisible="{Binding !!StatusText}" TextWrapping="Wrap" />
+            <property:PropertiesDisplayControl Value="{Binding Properties}" IsVisible="{Binding IsLoaded}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

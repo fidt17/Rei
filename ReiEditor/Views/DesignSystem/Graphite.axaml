@@ -182,6 +182,7 @@
 
     <StyleInclude Source="IconButton.axaml" />
     <StyleInclude Source="ListRow.axaml" />
+    <StyleInclude Source="Navigation.axaml" />
     <StyleInclude Source="TextField.axaml" />
     <StyleInclude Source="FieldRow.axaml" />
     <StyleInclude Source="PageHeader.axaml" />

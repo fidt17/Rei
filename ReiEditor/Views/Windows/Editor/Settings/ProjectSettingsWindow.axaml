@@ -1,141 +1,22 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:settings="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Settings"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
         x:Class="ReiEditor.Views.Windows.Editor.Settings.ProjectSettingsWindow"
-        x:DataType="settings:ProjectPhysicsSettingsViewModel"
-        Title="Project Settings" Width="1130" Height="740" MinWidth="680" MinHeight="500"
-        WindowStartupLocation="CenterOwner" Background="{StaticResource Dark_0}">
-    <Grid Margin="14" ColumnDefinitions="116,*" SizeChanged="OnSettingsLayoutSizeChanged">
-        <ListBox SelectedIndex="0" VerticalAlignment="Top" Background="Transparent">
-            <ListBox.Styles>
-                <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-                    <Setter Property="Background" Value="{StaticResource Dark_4}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource Gray_2}" />
-                    <Setter Property="BorderThickness" Value="2,0,0,0" />
-                </Style>
-            </ListBox.Styles>
-            <ListBoxItem Content="Physics" />
-        </ListBox>
-        <Grid Name="PhysicsPage" Grid.Column="1" HorizontalAlignment="Left" RowDefinitions="*,Auto" ClipToBounds="True">
-            <ScrollViewer Name="PhysicsPageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="18,2,12,10" Spacing="18" IsVisible="{Binding !!Layers}">
-                    <TextBlock Classes="h1" Text="Physics" />
-                    <Border Padding="14" CornerRadius="4" Background="{StaticResource Dark_2}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Classes="h4" Text="Simulation" />
-                            <Grid ColumnDefinitions="164,*">
-                                <TextBlock VerticalAlignment="Center" Text="Gravity (m/s&#178;)" />
-                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Gravity}" x:CompileBindings="False">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="0,0,8,0" Orientation="Horizontal" Spacing="6">
-                                                <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
-                                                <NumericUpDown Width="78" ShowButtonSpinner="False"
-                                                               Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
-                                                               Increment="{Binding Increment}" FormatString="{Binding Format}"
-                                                               Value="{Binding Value, Mode=TwoWay}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding Simulation}" x:CompileBindings="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid ColumnDefinitions="164,120" Margin="0,0,0,5">
-                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                            <NumericUpDown Grid.Column="1" ShowButtonSpinner="False"
-                                                           Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
-                                                           Increment="{Binding Increment}" FormatString="{Binding Format}"
-                                                           Value="{Binding Value, Mode=TwoWay}" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-                    <Border Padding="14" CornerRadius="4" Background="{StaticResource Dark_2}">
-                        <Grid Name="CollisionLayout" RowDefinitions="Auto,Auto" ColumnDefinitions="*,420"
-                              DataContext="{Binding Layers}" SizeChanged="OnCollisionLayoutSizeChanged" x:CompileBindings="False">
-                            <StackPanel Spacing="10">
-                                <TextBlock Classes="h4" Text="Layer Collision Matrix" />
-                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                    <StackPanel>
-                                        <ItemsControl Margin="142,0,0,0" ItemsSource="{Binding Columns}" x:CompileBindings="False">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Width="24" Height="112" ToolTip.Tip="{Binding Name}">
-                                                        <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Bottom">
-                                                            <LayoutTransformControl.LayoutTransform>
-                                                                <RotateTransform Angle="-90" />
-                                                            </LayoutTransformControl.LayoutTransform>
-                                                            <TextBlock Width="110" Height="20" Padding="4,0,0,0"
-                                                                       Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                        </LayoutTransformControl>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <ItemsControl ItemsSource="{Binding Rows}" x:CompileBindings="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Width="142" Height="24" VerticalAlignment="Center"
-                                                                   Padding="0,3,8,0" Text="{Binding Layer.Name}"
-                                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Layer.Name}" />
-                                                        <ItemsControl ItemsSource="{Binding Cells}">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <Grid Width="24" Height="24">
-                                                                        <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                                  Cursor="Hand"
-                                                                                  IsChecked="{Binding Enabled, Mode=OneWay}"
-                                                                                  ToolTip.Tip="{Binding Pair}" AutomationProperties.Name="{Binding Pair}"
-                                                                                  Click="OnPairClick" />
-                                                                    </Grid>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </ScrollViewer>
-                            </StackPanel>
-                            <StackPanel Name="UserLayersPanel" Grid.Column="1" Margin="14,0,0,0" Spacing="10">
-                                <TextBlock Classes="h4" Text="User Layers" />
-                                <ItemsControl ItemsSource="{Binding UserSlots}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid ColumnDefinitions="21,105" Margin="0,0,9,5">
-                                                <TextBlock Text="{Binding Id}" VerticalAlignment="Center"
-                                                           Foreground="{StaticResource Gray_4}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Name, Mode=OneWay}" ToolTip.Tip="{Binding Name}"
-                                                         MinHeight="26" Padding="7,3" LostFocus="OnLayerNameLostFocus" KeyDown="OnLayerNameKeyDown" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
-            <TextBlock Grid.Row="1" Margin="18,8,12,0" Foreground="{StaticResource Gray_4}"
-                       Text="{Binding Status}" TextWrapping="Wrap" />
-        </Grid>
+        Title="Project Settings" Classes="rei rei-motion" RequestedThemeVariant="Dark"
+        Width="850" Height="720" MinWidth="510" MinHeight="380"
+        WindowStartupLocation="CenterOwner" SystemDecorations="BorderOnly">
+    <Grid RowDefinitions="Auto,*" Margin="{ReflectionBinding OffScreenMargin, RelativeSource={RelativeSource AncestorType=Window}}">
+        <ui:WindowTitleBar>
+            <ui:WindowTitleBar.Identity>
+                <TextBlock Text="Project Settings" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </ui:WindowTitleBar.Identity>
+        </ui:WindowTitleBar>
+
+        <ui:ReiSidebarLayout Grid.Row="1" Name="Sidebar" CompactBelow="660">
+            <ui:ReiSidebarLayout.Navigation>
+                <ListBox Name="Sections" Classes="rei-navigation rei-scroll" Margin="4,8"
+                         AutoScrollToSelectedItem="False" SelectionChanged="OnSectionChanged" />
+            </ui:ReiSidebarLayout.Navigation>
+        </ui:ReiSidebarLayout>
     </Grid>
 </Window>
