@@ -23,9 +23,10 @@ namespace rei::render
         static constexpr u32 DIRECTIONAL_STRENGTH_SLOT = SHADOW_PROJECTION_START_SLOT + SpotLightDepthMap::MAX_LIGHTS;
         static constexpr u32 DIRECTIONAL_COLOR_SLOT = DIRECTIONAL_STRENGTH_SLOT + 1;
         static constexpr u32 DIRECTIONAL_DIRECTION_SLOT = DIRECTIONAL_COLOR_SLOT + 1;
-        static constexpr u32 DIRECTIONAL_SHADOW_ENABLED_SLOT = DIRECTIONAL_DIRECTION_SLOT + 1;
-        static constexpr u32 DIRECTIONAL_SHADOW_PROJECTION_SLOT = DIRECTIONAL_SHADOW_ENABLED_SLOT + 1;
-        static constexpr u32 LIGHT_UNIFORM_COUNT = DIRECTIONAL_SHADOW_PROJECTION_SLOT + 1;
+        static constexpr u32 DIRECTIONAL_CASCADE_COUNT_SLOT = DIRECTIONAL_DIRECTION_SLOT + 1;
+        static constexpr u32 DIRECTIONAL_CASCADE_DEBUG_SLOT = DIRECTIONAL_CASCADE_COUNT_SLOT + 1;
+        static constexpr u32 DIRECTIONAL_CASCADE_START_SLOT = DIRECTIONAL_CASCADE_DEBUG_SLOT + 1;
+        static constexpr u32 LIGHT_UNIFORM_COUNT = DIRECTIONAL_CASCADE_START_SLOT + 2 * RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES;
         using LightLocations = std::array<i32, LIGHT_UNIFORM_COUNT>;
 
     public:
@@ -34,6 +35,7 @@ namespace rei::render
         void OnBeforeRender();
         bool HasSpotLights() const { return _snapshot.GetSpotLightLimit() > 0 && !_snapshot.GetSpotLights().empty(); }
         const LightSnapshot::DirectionalLightData& GetDirectionalLight() const { return _snapshot.GetDirectionalLight(); }
+        i32 GetDirectionalShadowCascades() const { return _snapshot.GetDirectionalShadowCascades(); }
         void BindSpotShadows(SpotLightDepthMap& map);
         void BindDirectionalShadow(DirectionalLightDepthMap& map);
         void UnbindShadows();

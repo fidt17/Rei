@@ -13,6 +13,11 @@
 
     void main()
     {
+        if (_DirectionalCascadeDebug != 0)
+        {
+            FragColor = vec4(REI_DirectionalCascadeColor(), 1.0);
+            return;
+        }
         vec4 ambient = REI_CalculateAmbientLight();
         vec3 directLight = REI_CalculatePointLight(_Shininess) + REI_CalculateSpotLight(_Shininess)
             + REI_CalculateDirectionalLight(_Shininess);

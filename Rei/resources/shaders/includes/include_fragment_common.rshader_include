@@ -3,10 +3,12 @@ in vec3 _Normal;
 in vec3 _PointLightPositions[NR_POINT_LIGHTS];
 in vec2 _TexCoords;
 in vec4 _SpotShadowClip[NR_SPOT_SHADOWS];
-in vec4 _DirectionalShadowClip;
+in vec4 _DirectionalShadowClip[NR_DIRECTIONAL_CASCADES];
 
 uniform sampler2DArrayShadow _DirectionalShadowDepth;
-uniform int _DirectionalShadowEnabled;
+uniform int _DirectionalCascadeCount;
+uniform int _DirectionalCascadeDebug;
+uniform float _DirectionalCascadeFarDepth[NR_DIRECTIONAL_CASCADES];
 uniform vec3 _DirectionalLightDirection;
 uniform float _DirectionalLightStrength;
 uniform vec4 _DirectionalLightColor;
@@ -85,12 +87,34 @@ float REI_FilterShadow(sampler2DArrayShadow shadowMap, vec3 projected, int layer
     return visibility / 9.0;
 }
 
-float REI_DirectionalLightVisibility()
+int REI_DirectionalCascadeIndex()
 {
-    if (_DirectionalShadowEnabled == 0) return 1.0;
-    vec3 ndc = _DirectionalShadowClip.xyz / _DirectionalShadowClip.w;
+    float viewDepth = -_FragPos.z;
+    for (int cascade = 0; cascade < _DirectionalCascadeCount; ++cascade)
+        if (viewDepth <= _DirectionalCascadeFarDepth[cascade]) return cascade;
+    return -1;
+}
+
+float REI_DirectionalLightVisibility(int cascade)
+{
+    if (cascade < 0) return 1.0;
+    vec4 lightClip = _DirectionalShadowClip[cascade];
+    vec3 ndc = lightClip.xyz / lightClip.w;
     if (any(greaterThan(abs(ndc), vec3(1.0)))) return 1.0;
-    return REI_FilterShadow(_DirectionalShadowDepth, ndc * 0.5 + 0.5, 0, 0.0005);
+    return REI_FilterShadow(_DirectionalShadowDepth, ndc * 0.5 + 0.5, cascade, 0.0005);
+}
+
+vec3 REI_DirectionalCascadeColor()
+{
+    const vec3 palette[4] = vec3[4](
+        vec3(0.18, 0.62, 0.25),
+        vec3(0.18, 0.42, 0.92),
+        vec3(0.95, 0.46, 0.12),
+        vec3(0.65, 0.23, 0.77)
+    );
+    int cascade = REI_DirectionalCascadeIndex();
+    if (cascade < 0) return vec3(0.15);
+    return palette[cascade] * mix(0.32, 1.0, REI_DirectionalLightVisibility(cascade));
 }
 
 vec3 REI_CalculateDirectionalLight(float shininess)
@@ -101,7 +125,7 @@ vec3 REI_CalculateDirectionalLight(float shininess)
     float diffuse = max(dot(norm, directionToLight), 0.0);
     vec3 reflectDir = reflect(-directionToLight, norm);
     float specular = pow(max(dot(normalize(-_FragPos), reflectDir), 0.0), shininess);
-    return (diffuse + specular) * _DirectionalLightColor.rgb * (_DirectionalLightStrength * REI_DirectionalLightVisibility());
+    return (diffuse + specular) * _DirectionalLightColor.rgb * (_DirectionalLightStrength * REI_DirectionalLightVisibility(REI_DirectionalCascadeIndex()));
 }
 
 float REI_SpotLightVisibility(int lightIndex)

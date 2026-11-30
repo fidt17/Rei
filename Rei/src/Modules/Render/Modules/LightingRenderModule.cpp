@@ -46,11 +46,20 @@ void rei::render::LightingRenderModule::SetDirectionalValues(const Shader& shade
     shader.SetFloat(locations[DIRECTIONAL_STRENGTH_SLOT], light.Strength);
     shader.SetLinearColor(locations[DIRECTIONAL_COLOR_SLOT], light.LinearColor);
     shader.SetVector3(locations[DIRECTIONAL_DIRECTION_SLOT], direction);
-    shader.SetInt(locations[DIRECTIONAL_SHADOW_ENABLED_SLOT], _directionalShadowMap ? 1 : 0);
-    if (_directionalShadowMap && locations[DIRECTIONAL_SHADOW_PROJECTION_SLOT] >= 0
+    const auto& camera = _cameraModule->GetCamera();
+    const auto debug = !camera.IsNull() && camera.Get().GetRenderMode() == DirectionalShadowCascades;
+    shader.SetInt(locations[DIRECTIONAL_CASCADE_DEBUG_SLOT], debug);
+    const auto count = _directionalShadowMap ? _directionalShadowMap->GetCascadeCount() : 0;
+    shader.SetInt(locations[DIRECTIONAL_CASCADE_COUNT_SLOT], count);
+    if (_directionalShadowMap && locations[DIRECTIONAL_CASCADE_START_SLOT] >= 0
         && _directionalProjectionPrograms.insert(shader.GetProgramRevision()).second)
     {
-        shader.SetMatrix4f(locations[DIRECTIONAL_SHADOW_PROJECTION_SLOT], _directionalShadowMap->GetWorldToLightClip());
+        for (i32 cascade = 0; cascade < count; ++cascade)
+        {
+            const auto slot = DIRECTIONAL_CASCADE_START_SLOT + 2 * cascade;
+            shader.SetMatrix4f(locations[slot], _directionalShadowMap->GetWorldToLightClip(cascade));
+            shader.SetFloat(locations[slot + 1], _directionalShadowMap->GetCascadeFarDepth(cascade));
+        }
     }
 }
 
@@ -154,8 +163,14 @@ const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRe
         values[DIRECTIONAL_STRENGTH_SLOT] = "_DirectionalLightStrength";
         values[DIRECTIONAL_COLOR_SLOT] = "_DirectionalLightColor";
         values[DIRECTIONAL_DIRECTION_SLOT] = "_DirectionalLightDirection";
-        values[DIRECTIONAL_SHADOW_ENABLED_SLOT] = "_DirectionalShadowEnabled";
-        values[DIRECTIONAL_SHADOW_PROJECTION_SLOT] = "_DirectionalShadowFromWorld";
+        values[DIRECTIONAL_CASCADE_COUNT_SLOT] = "_DirectionalCascadeCount";
+        values[DIRECTIONAL_CASCADE_DEBUG_SLOT] = "_DirectionalCascadeDebug";
+        for (i32 cascade = 0; cascade < RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES; ++cascade)
+        {
+            const auto slot = DIRECTIONAL_CASCADE_START_SLOT + 2 * cascade;
+            values[slot] = "_DirectionalShadowFromWorld[" + std::to_string(cascade) + "]";
+            values[slot + 1] = "_DirectionalCascadeFarDepth[" + std::to_string(cascade) + "]";
+        }
         return values;
     }();
     LightLocations locations;

@@ -5,15 +5,15 @@ layout (location = 2) in vec2 aTexCoords;
 uniform mat4 _Model;
 uniform mat4 _View;
 uniform mat4 _Projection;
-uniform int _DirectionalShadowEnabled;
-uniform mat4 _DirectionalShadowFromWorld;
+uniform int _DirectionalCascadeCount;
+uniform mat4 _DirectionalShadowFromWorld[NR_DIRECTIONAL_CASCADES];
 uniform int _SpotShadowCount;
 uniform mat4 _SpotShadowFromWorld[NR_SPOT_SHADOWS];
 
 out vec3 _FragPos;
 out vec3 _Normal;
 out vec2 _TexCoords;
-out vec4 _DirectionalShadowClip;
+out vec4 _DirectionalShadowClip[NR_DIRECTIONAL_CASCADES];
 out vec4 _SpotShadowClip[NR_SPOT_SHADOWS];
 
 out vec3 _PointLightPositions[NR_POINT_LIGHTS];
@@ -24,8 +24,8 @@ void REI_CalculateFragPosAndNormal()
     vec4 viewPosition = _View * worldPosition;
     gl_Position = _Projection * viewPosition;
     _FragPos = viewPosition.xyz;
-    if (_DirectionalShadowEnabled != 0)
-        _DirectionalShadowClip = _DirectionalShadowFromWorld * worldPosition;
+    for (int cascade = 0; cascade < _DirectionalCascadeCount; ++cascade)
+        _DirectionalShadowClip[cascade] = _DirectionalShadowFromWorld[cascade] * worldPosition;
     for (int layer = 0; layer < _SpotShadowCount; ++layer)
         _SpotShadowClip[layer] = _SpotShadowFromWorld[layer] * worldPosition;
     _Normal = mat3(transpose(inverse(_View * _Model))) * aNormal;

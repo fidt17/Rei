@@ -23,6 +23,7 @@ public sealed class RenderOptionsViewModelTests
     [InlineData("Depth", RenderMode.Depth)]
     [InlineData("Spot Light Depth", RenderMode.SpotLightDepth)]
     [InlineData("Spot Light Shadow Mask", RenderMode.SpotLightShadowMask)]
+    [InlineData("Directional Shadow Cascades", RenderMode.DirectionalShadowCascades)]
     [InlineData("Grayscale", RenderMode.Grayscale)]
     [InlineData("Inversion", RenderMode.Inversion)]
     [InlineData("BVH", RenderMode.BVH)]

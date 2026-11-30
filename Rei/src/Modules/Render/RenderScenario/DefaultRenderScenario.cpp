@@ -172,7 +172,8 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
 
     _outline->RenderPass();
     const auto& directional = _lighting->GetDirectionalLight();
-    if (directional.CastShadows && _directionalLightDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix()))
+    if (directional.CastShadows && _directionalLightDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
+        _cameraModule->GetProjectionMatrix(), _lighting->GetDirectionalShadowCascades()))
         _lighting->BindDirectionalShadow(_directionalLightDepthMap);
     if (_lighting->HasSpotLights() && _spotLightDepthMap.Render(true)) _lighting->BindSpotShadows(_spotLightDepthMap);
 

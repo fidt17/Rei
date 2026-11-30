@@ -42,13 +42,21 @@ void rei::render::LightSnapshot::FindAmbientLights()
 void rei::render::LightSnapshot::FindDirectionalLight()
 {
     _directionalLight = {};
-    VisitEnabledLights<DirectionalLight>([this](const auto& reference)
+    ecs::ComponentRef<DirectionalLight> first;
+    VisitEnabledLights<DirectionalLight>([&first](const auto& reference)
     {
-        const auto& light = reference.Get();
-        if (light.GetStrength() <= 0) return true;
-        _directionalLight = {light.GetWorldDirection(), light.GetColor().ToLinear(), light.GetStrength(), light.GetCastShadows()};
-        return false;
+        if (first.IsNull() || (reference.SceneEntityId > 0
+            && (first.SceneEntityId == 0 || reference.SceneEntityId < first.SceneEntityId)))
+        {
+            first = reference;
+        }
+        return true;
     });
+    if (first.IsNull()) return;
+
+    const auto& light = first.Get();
+    const auto strength = light.GetStrength();
+    _directionalLight = {light.GetWorldDirection(), light.GetColor().ToLinear(), strength, strength > 0 && light.GetCastShadows()};
 }
 
 void rei::render::LightSnapshot::FindPointLights()
@@ -65,6 +73,7 @@ void rei::render::LightSnapshot::BuildSnapshot(const ecs::ComponentRef<Camera>& 
 {
     _pointLightLimit = RendererSettings{}.GetMaxPointLights();
     _spotLightLimit = RendererSettings{}.GetMaxSpotLights();
+    _directionalShadowCascades = RendererSettings{}.GetDirectionalShadowCascades();
     if (!camera.IsNull())
     {
         const auto& settingsRef = camera.Get().GetRendererSettings();
@@ -72,6 +81,7 @@ void rei::render::LightSnapshot::BuildSnapshot(const ecs::ComponentRef<Camera>& 
         {
             _pointLightLimit = settingsRef->GetMaxPointLights();
             _spotLightLimit = settingsRef->GetMaxSpotLights();
+            _directionalShadowCascades = settingsRef->GetDirectionalShadowCascades();
         }
     }
     _ambientStrength = 0;

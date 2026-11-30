@@ -37,6 +37,7 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
         NativeEngineFixture engine(internal::engine::PlayMode, "directional light", PrepareRenderResources);
         engine.Start();
         ecs::Entity light = ecs::NULL_ENTITY;
+        ecs::Entity second = ecs::NULL_ENTITY;
         engine.OnEngineThread([&]
         {
             CreateCamera();
@@ -77,6 +78,20 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
 
         engine.OnEngineThread([&]
         {
+            second = CreateEntity("second sun");
+            GetEntityManager().AddBehaviour(second, 7320, nlohmann::json(), false);
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<Transform>(second).SetRotation(math::Vector3(0, -40, 0));
+            auto& directional = registry->Get<render::DirectionalLight>(second);
+            directional.SetStrength(3);
+            directional.SetColor({1, 0, 0, 1});
+            directional.SetCastShadows(true);
+            Refresh();
+        });
+        REQUIRE(center(Capture(engine)) == shadowed);
+
+        engine.OnEngineThread([&]
+        {
             GetInternalWorld()->GetRegistry()->Get<Transform>(light).SetLocalPosition({150, 30, -70});
         });
         REQUIRE(center(Capture(engine)) == shadowed);
@@ -89,9 +104,76 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
 
         engine.OnEngineThread([&]
         {
-            GetInternalWorld()->GetRegistry()->Get<render::DirectionalLight>(light).Disable();
+            GetInternalWorld()->GetRegistry()->Get<render::DirectionalLight>(light).SetStrength(0);
         });
         REQUIRE(center(Capture(engine)) == 0);
+
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Get<render::DirectionalLight>(light).Disable();
+        });
+        REQUIRE(center(Capture(engine)) > lit);
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Get<render::DirectionalLight>(second).Disable();
+        });
+        REQUIRE(center(Capture(engine)) == 0);
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("The cascade debug color follows the camera profile and shadow distance", "[native][gl][lighting][directional-light][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "cascade debug", PrepareRenderResources);
+        engine.Start();
+        rei::assets::AssetRef<render::RendererSettings> settings;
+        ecs::Entity receiver = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            auto& camera = registry->Get<render::Camera>(CreateCamera());
+            settings = GetAssetManager().CreateAsset<render::RendererSettings>();
+            REQUIRE(settings->GetDirectionalShadowCascades() == 2);
+            camera.SetRendererSettings(settings);
+            camera.SetRenderMode(DirectionalShadowCascades);
+
+            receiver = CreateMesh(0, render::Color::White());
+            registry->Get<Transform>(receiver).SetLocalPosition({0, 0, 15});
+            auto material = GetAssetManager().CreateAsset<render::Material>(
+                GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
+            material->SetDepth(true);
+            registry->Get<render::MeshRenderer>(receiver).SetMaterial(material);
+            const auto light = CreateEntity("sun");
+            GetEntityManager().AddBehaviour(light, 7320, nlohmann::json(), false);
+            registry->Get<render::DirectionalLight>(light).SetCastShadows(true);
+            Refresh();
+        });
+        const auto center = [&]
+        {
+            const auto frame = Capture(engine);
+            return Pixel(*frame, frame->Width / 2, frame->Height / 2);
+        };
+        const auto nearColor = center();
+        REQUIRE(nearColor[1] > nearColor[2]);
+
+        engine.OnEngineThread([&] { settings->SetDirectionalShadowCascades(99); });
+        const auto secondColor = center();
+        REQUIRE(secondColor[2] > secondColor[1]);
+
+        engine.OnEngineThread([&] { settings->SetDirectionalShadowCascades(0); });
+        const auto singleColor = center();
+        REQUIRE(singleColor[1] > singleColor[2]);
+
+        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<Transform>(receiver).SetLocalPosition({0, 0, 85}); });
+        const auto farColor = center();
+        REQUIRE(farColor[1] > farColor[2]);
+
+        engine.OnEngineThread([&] { settings->SetDirectionalShadowCascades(4); });
+        const auto fourthColor = center();
+        REQUIRE(fourthColor[2] > fourthColor[0]);
+        REQUIRE(fourthColor[0] > fourthColor[1]);
         engine.Stop();
     }, 30000, 1024);
 }

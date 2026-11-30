@@ -1,20 +1,92 @@
 #include "pch.h"
 #include "DirectionalLightDepthMap.h"
 #include "glm/gtc/matrix_transform.hpp"
+#include <algorithm>
+#include <cmath>
 
-bool rei::render::DirectionalLightDepthMap::Render(const glm::vec3& direction, const glm::mat4& cameraView)
+namespace
 {
-    constexpr f32 halfExtent = 20.0f;
-    constexpr f32 halfDepth = 40.0f;
-    constexpr f32 nearPlane = 0.1f;
-    constexpr f32 texel = 2.0f * halfExtent / RESOLUTION;
-    const auto center = glm::vec3(glm::inverse(cameraView) * glm::vec4(0, 0, -12, 1));
+    constexpr f32 SHADOW_DISTANCE = 100.0f;
+    constexpr f32 CASTER_PADDING = 40.0f;
+    constexpr f32 NEAR_PLANE = 0.1f;
+    using PlaneCorners = std::array<glm::vec3, 4>;
+
+    PlaneCorners UnprojectPlane(const glm::mat4& inverseProjection, const f32 clipZ)
+    {
+        PlaneCorners corners;
+        u32 index = 0;
+        for (const auto y : {-1.0f, 1.0f})
+        {
+            for (const auto x : {-1.0f, 1.0f})
+            {
+                const auto point = inverseProjection * glm::vec4(x, y, clipZ, 1);
+                corners[index++] = glm::vec3(point) / point.w;
+            }
+        }
+        return corners;
+    }
+
+    using SliceCorners = std::array<glm::vec3, 8>;
+
+    SliceCorners GetSliceCorners(const PlaneCorners& nearCorners, const PlaneCorners& farCorners, const f32 start, const f32 end)
+    {
+        SliceCorners result;
+        for (u32 i = 0; i < nearCorners.size(); ++i)
+        {
+            result[i] = glm::mix(nearCorners[i], farCorners[i], start);
+            result[i + nearCorners.size()] = glm::mix(nearCorners[i], farCorners[i], end);
+        }
+        return result;
+    }
+
+    glm::mat4 FitCascade(const SliceCorners& viewCorners, const glm::mat4& viewToLight, const i32 resolution)
+    {
+        glm::vec3 center(0);
+        for (const auto& corner : viewCorners) center += corner;
+        center /= static_cast<f32>(viewCorners.size());
+
+        f32 radius = 0;
+        for (const auto& corner : viewCorners) radius = std::max(radius, glm::distance(corner, center));
+        const auto extent = std::ceil(radius * 16.0f) / 16.0f + 2.0f * radius / resolution;
+        const auto texel = 2.0f * extent / resolution;
+        auto lightCenter = glm::vec3(viewToLight * glm::vec4(center, 1));
+        lightCenter.x = std::round(lightCenter.x / texel) * texel;
+        lightCenter.y = std::round(lightCenter.y / texel) * texel;
+        const auto offset = -lightCenter - glm::vec3(0, 0, extent + CASTER_PADDING + NEAR_PLANE);
+        const auto projection = glm::ortho(-extent, extent, -extent, extent, NEAR_PLANE, 2 * extent + CASTER_PADDING + NEAR_PLANE);
+        return projection * glm::translate(glm::mat4(1), offset);
+    }
+}
+
+bool rei::render::DirectionalLightDepthMap::Render(
+    const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const i32 requestedCascades)
+{
+    _cascadeCount = 0;
+    const auto inverseProjection = glm::inverse(cameraProjection);
+    const auto nearCorners = UnprojectPlane(inverseProjection, -1.0f);
+    const auto farCorners = UnprojectPlane(inverseProjection, 1.0f);
+    const auto nearDepth = -nearCorners.front().z;
+    const auto farDepth = -farCorners.front().z;
+    const auto range = std::min(farDepth, SHADOW_DISTANCE) - nearDepth;
+    if (!(range > 0) || !std::isfinite(range) || !std::isfinite(farDepth)) return false;
+
+    const auto count = std::clamp(requestedCascades, 1, MAX_CASCADES);
     const auto up = std::abs(direction.y) > 0.99f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
-    const auto rotation = glm::lookAt(glm::vec3(0), direction, up);
-    auto lightCenter = glm::vec3(rotation * glm::vec4(center, 1));
-    lightCenter.x = std::round(lightCenter.x / texel) * texel;
-    lightCenter.y = std::round(lightCenter.y / texel) * texel;
-    const auto view = glm::translate(glm::mat4(1), -lightCenter - glm::vec3(0, 0, halfDepth + nearPlane)) * rotation;
-    _worldToLightClip = glm::ortho(-halfExtent, halfExtent, -halfExtent, halfExtent, nearPlane, 2 * halfDepth + nearPlane) * view;
-    return _depthPass.Render({&_worldToLightClip, 1});
+    const auto worldToLight = glm::lookAt(glm::vec3(0), direction, up);
+    const auto viewToLight = worldToLight * glm::inverse(cameraView);
+    f32 previous = 0;
+    for (i32 cascade = 0; cascade < count; ++cascade)
+    {
+        const auto step = static_cast<f32>(cascade + 1) / count;
+        const auto end = range * step * step;
+        const auto depthSpan = farDepth - nearDepth;
+        const auto corners = GetSliceCorners(nearCorners, farCorners, previous / depthSpan, end / depthSpan);
+        _worldToLightClip[cascade] = FitCascade(corners, viewToLight, RESOLUTION) * worldToLight;
+        _cascadeFarDepths[cascade] = nearDepth + end;
+        previous = end;
+    }
+    if (!_depthPass.Render({_worldToLightClip.data(), static_cast<size_t>(count)})) return false;
+
+    _cascadeCount = count;
+    return true;
 }
