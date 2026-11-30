@@ -158,6 +158,21 @@ TEST_CASE("The cascade debug color follows the camera profile and shadow distanc
         const auto nearColor = center();
         REQUIRE(nearColor[1] > nearColor[2]);
 
+        const auto colorAtDepth = [&](const f32 depth)
+        {
+            engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<Transform>(receiver).SetLocalPosition({0, 0, depth}); });
+            return center();
+        };
+        const auto beforeBlend = colorAtDepth(22);
+        const auto blend = colorAtDepth(23.84f);
+        const auto nextCascade = colorAtDepth(26);
+        REQUIRE(beforeBlend == nearColor);
+        CHECK(nextCascade[1] < blend[1]);
+        CHECK(blend[1] < beforeBlend[1]);
+        CHECK(beforeBlend[2] < blend[2]);
+        CHECK(blend[2] < nextCascade[2]);
+        colorAtDepth(15);
+
         engine.OnEngineThread([&] { settings->SetDirectionalShadowCascades(99); });
         const auto secondColor = center();
         REQUIRE(secondColor[2] > secondColor[1]);

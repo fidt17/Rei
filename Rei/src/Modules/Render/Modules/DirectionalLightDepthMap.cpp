@@ -8,6 +8,7 @@ namespace
 {
     constexpr f32 SHADOW_DISTANCE = 100.0f;
     constexpr f32 CASTER_PADDING = 40.0f;
+    constexpr f32 CASCADE_BLEND_FRACTION = 0.1f;
     constexpr f32 NEAR_PLANE = 0.1f;
     using PlaneCorners = std::array<glm::vec3, 4>;
 
@@ -74,16 +75,21 @@ bool rei::render::DirectionalLightDepthMap::Render(
     const auto up = std::abs(direction.y) > 0.99f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
     const auto worldToLight = glm::lookAt(glm::vec3(0), direction, up);
     const auto viewToLight = worldToLight * glm::inverse(cameraView);
-    f32 previous = 0;
+    const auto depthSpan = farDepth - nearDepth;
+    f32 previousEnd = 0;
+    f32 previousBlendStart = 0;
     for (i32 cascade = 0; cascade < count; ++cascade)
     {
         const auto step = static_cast<f32>(cascade + 1) / count;
         const auto end = range * step * step;
-        const auto depthSpan = farDepth - nearDepth;
-        const auto corners = GetSliceCorners(nearCorners, farCorners, previous / depthSpan, end / depthSpan);
+        const auto blendStart = cascade + 1 < count ? end - (end - previousEnd) * CASCADE_BLEND_FRACTION : end;
+        // The next map must already cover receivers in this slice's blend strip.
+        const auto corners = GetSliceCorners(nearCorners, farCorners, previousBlendStart / depthSpan, end / depthSpan);
         _worldToLightClip[cascade] = FitCascade(corners, viewToLight, RESOLUTION) * worldToLight;
         _cascadeFarDepths[cascade] = nearDepth + end;
-        previous = end;
+        _cascadeBlendStarts[cascade] = nearDepth + blendStart;
+        previousEnd = end;
+        previousBlendStart = blendStart;
     }
     if (!_depthPass.Render({_worldToLightClip.data(), static_cast<size_t>(count)})) return false;
 

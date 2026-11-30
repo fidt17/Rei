@@ -56,9 +56,10 @@ void rei::render::LightingRenderModule::SetDirectionalValues(const Shader& shade
     {
         for (i32 cascade = 0; cascade < count; ++cascade)
         {
-            const auto slot = DIRECTIONAL_CASCADE_START_SLOT + 2 * cascade;
+            const auto slot = DIRECTIONAL_CASCADE_START_SLOT + FIELDS_PER_DIRECTIONAL_CASCADE * cascade;
             shader.SetMatrix4f(locations[slot], _directionalShadowMap->GetWorldToLightClip(cascade));
             shader.SetFloat(locations[slot + 1], _directionalShadowMap->GetCascadeFarDepth(cascade));
+            shader.SetFloat(locations[slot + 2], _directionalShadowMap->GetCascadeBlendStart(cascade));
         }
     }
 }
@@ -167,9 +168,10 @@ const rei::render::LightingRenderModule::LightLocations& rei::render::LightingRe
         values[DIRECTIONAL_CASCADE_DEBUG_SLOT] = "_DirectionalCascadeDebug";
         for (i32 cascade = 0; cascade < RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES; ++cascade)
         {
-            const auto slot = DIRECTIONAL_CASCADE_START_SLOT + 2 * cascade;
+            const auto slot = DIRECTIONAL_CASCADE_START_SLOT + FIELDS_PER_DIRECTIONAL_CASCADE * cascade;
             values[slot] = "_DirectionalShadowFromWorld[" + std::to_string(cascade) + "]";
             values[slot + 1] = "_DirectionalCascadeFarDepth[" + std::to_string(cascade) + "]";
+            values[slot + 2] = "_DirectionalCascadeBlendStart[" + std::to_string(cascade) + "]";
         }
         return values;
     }();

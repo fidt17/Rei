@@ -17,12 +17,14 @@ namespace rei::render
         i32 GetCascadeCount() const { return _cascadeCount; }
         const glm::mat4& GetWorldToLightClip(i32 cascade) const { return _worldToLightClip[cascade]; }
         f32 GetCascadeFarDepth(i32 cascade) const { return _cascadeFarDepths[cascade]; }
+        f32 GetCascadeBlendStart(i32 cascade) const { return _cascadeBlendStarts[cascade]; }
 
     private:
         static constexpr i32 RESOLUTION = 1024;
         ShadowDepthPass _depthPass{RESOLUTION, MAX_CASCADES};
         std::array<glm::mat4, MAX_CASCADES> _worldToLightClip{};
         std::array<f32, MAX_CASCADES> _cascadeFarDepths{};
+        std::array<f32, MAX_CASCADES> _cascadeBlendStarts{};
         i32 _cascadeCount = 0;
     };
 }
