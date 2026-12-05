@@ -3,7 +3,7 @@
 #include "Modules/Render/Mesh/VertexObjects/CircleVertexData.h"
 #include "Modules/Render/Mesh/VertexObjects/CubeVertexData.h"
 #include "Modules/Render/Mesh/VertexObjects/LineVertexData.h"
-#include "Modules/Render/RenderScenario/CameraModule.h"
+#include "Modules/Render/Modules/CameraModule.h"
 
 namespace rei::render
 {

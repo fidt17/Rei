@@ -784,7 +784,7 @@
     <ClInclude Include="src\Modules\Render\Batching\InstancedQuadBatch.h" />
     <ClInclude Include="src\Modules\Render\Renderer.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\BaseRenderScenario.h" />
-    <ClInclude Include="src\Modules\Render\RenderScenario\CameraModule.h" />
+    <ClInclude Include="src\Modules\Render\Modules\CameraModule.h" />
     <ClInclude Include="src\Modules\Render\Lighting\Shadows\DepthPassMeshes.h" />
     <ClInclude Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthMap.h" />
     <ClInclude Include="src\Modules\Render\Lighting\Shadows\DirectionalLightDepthMap.h" />
@@ -1019,7 +1019,7 @@
     <ClCompile Include="src\Modules\Render\Modules\DebugOverlayModule.cpp" />
     <ClCompile Include="src\Modules\Render\Renderer.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\BaseRenderScenario.cpp" />
-    <ClCompile Include="src\Modules\Render\RenderScenario\CameraModule.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\CameraModule.cpp" />
     <ClCompile Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthMap.cpp" />
     <ClCompile Include="src\Modules\Render\Lighting\Shadows\DirectionalLightDepthMap.cpp" />
     <ClCompile Include="src\Modules\Render\Lighting\Shadows\ShadowDepthPass.cpp" />

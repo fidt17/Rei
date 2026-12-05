@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "Common/Math/Bounds.h"
-#include "Modules/Render/RenderScenario/CameraModule.h"
+#include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Lighting/LightSnapshot.h"
 #include "Modules/Render/Lighting/LightSelector.h"

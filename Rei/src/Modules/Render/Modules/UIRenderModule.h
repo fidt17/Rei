@@ -3,7 +3,7 @@
 #include "Modules/Render/UI/UiHierarchy.h"
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Model/Model.h"
-#include "Modules/Render/RenderScenario/CameraModule.h"
+#include "Modules/Render/Modules/CameraModule.h"
 
 namespace rei::render
 {

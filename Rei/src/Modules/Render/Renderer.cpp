@@ -94,6 +94,7 @@ namespace rei::render
             _renderScenario->OnBeforeRender();
         }
         _renderScenario->Render();
+        _renderScenario->OnAfterRender();
     }
 
     bool Renderer::RequestFrameCapture(const FrameCaptureCallback& callback) const

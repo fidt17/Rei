@@ -867,6 +867,46 @@ TEST_CASE("CAPTURE05 no-camera capture follows resized hidden window dimensions"
     });
 }
 
+TEST_CASE("CAPTURE06 camera frame capture completes once in OnAfterRender", "[native][gl][capture][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const std::vector<std::unique_ptr<render::CustomRenderModule>> custom;
+        render::DefaultRenderScenario scenario(fixture.Gl.Window(), custom);
+        render::BaseRenderScenario& frame = scenario;
+        auto camera = MakeCamera(fixture);
+        camera->GetCamera().Get().SetRenderMode(WireframeLines);
+        frame.Setup();
+        frame.SetCamera(camera->GetCamera());
+
+        i32 called = 0, width = 0, height = 0;
+        i32 expectedWidth = 0, expectedHeight = 0;
+        glfwGetFramebufferSize(fixture.Gl.Window(), &expectedWidth, &expectedHeight);
+        REQUIRE(frame.RequestFrameCapture([&](const u8* pixels, const i32 w, const i32 h)
+        {
+            if (!pixels) return;
+            ++called;
+            width = w;
+            height = h;
+        }));
+
+        frame.OnBeforeRender();
+        frame.Render();
+        CHECK(called == 0);
+        frame.OnAfterRender();
+        CHECK(width == expectedWidth);
+        CHECK(height == expectedHeight);
+        CHECK(called == 1);
+
+        frame.OnBeforeRender();
+        frame.Render();
+        frame.OnAfterRender();
+        CHECK(called == 1);
+        frame.Dispose();
+    });
+}
+
 namespace
 {
     struct GpuQuerySpy

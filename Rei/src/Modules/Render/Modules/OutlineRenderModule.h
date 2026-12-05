@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Mesh/VertexObjects/QuadVertexData.h"
-#include "Modules/Render/RenderScenario/CameraModule.h"
+#include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
 
 namespace rei::render

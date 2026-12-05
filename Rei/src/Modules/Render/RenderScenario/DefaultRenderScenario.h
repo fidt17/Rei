@@ -5,11 +5,11 @@
 
 #include "Common/Profiling/GpuTimer.h"
 #include "BaseRenderScenario.h"
-#include "CameraModule.h"
 #include "FrameBuffer.h"
 #include "Modules/Render/CustomRenderModule.h"
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Modules/BVHRenderModule.h"
+#include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/GridRenderModule.h"
 #include "Modules/Render/Modules/LightingRenderModule.h"
@@ -38,13 +38,15 @@ namespace rei::render
         void Setup() override;
         void OnBeforeRender() override;
         void Render() override;
+        void OnAfterRender() override;
         void RenderWithoutCamera() override;
         bool RequestFrameCapture(const FrameCaptureCallback& callback) override;
         void Dispose() override;
 
     private:
-        void OnAfterRender();
-        void RenderInWireframeMode() const;
+        void RenderScene(RenderMode mode);
+        void RenderDebugOverlay();
+        void RenderInWireframeMode(RenderMode mode) const;
         void RenderInNormalMode();
         void RenderInDepthMode() const;
         void RenderSpotLightPreview(RenderMode mode);

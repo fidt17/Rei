@@ -97,51 +97,51 @@ void rei::render::DefaultRenderScenario::Render()
 {
     time::Stopwatch renderStopwatch;
     renderStopwatch.Start();
-    {
-        REI_PROFILE_SCOPE(profiling::markers::SCENE.Id);
-        profiling::GpuTimer::Scope gpu(_gpuScene);
-        const auto renderMode = _camera.Get().GetRenderMode();
-        if (renderMode == WireframeLines || renderMode == WireframePoints)
-        {
-            RenderInWireframeMode();
-        }
-        else if (renderMode == SpotLightDepth || renderMode == RenderMode::SpotLightShadowMask)
-        {
-            RenderSpotLightPreview(renderMode);
-        }
-        else if (renderMode == Depth)
-        {
-            RenderInDepthMode();
-        }
-        else
-        {
-            RenderInNormalMode();
-        }
-        OnAfterRender();
-    }
+    RenderScene(_camera.Get().GetRenderMode());
     renderStopwatch.Stop();
     GetDiagnostics().SetRenderCpuTime(renderStopwatch.ElapsedMs());
-
-    // Dear ImGui's stock shader outputs display-encoded colors.
-    glDisable(GL_FRAMEBUFFER_SRGB);
-    _debugOverlayModule->Render();
-    glEnable(GL_FRAMEBUFFER_SRGB);
-    CaptureFrame(GL_BACK);
-
-    time::Stopwatch presentStopwatch;
-    presentStopwatch.Start();
-    {
-        REI_PROFILE_SCOPE(profiling::markers::SWAP.Id);
-        glfwSwapBuffers(_target);
-    }
-    presentStopwatch.Stop();
-    GetDiagnostics().SetPresentTime(presentStopwatch.ElapsedMs());
 }
 
 void rei::render::DefaultRenderScenario::OnAfterRender()
 {
     _postProcessingModule->OnAfterRender();
     _lighting->OnAfterRender();
+
+    RenderDebugOverlay();
+    CaptureFrame(GL_BACK);
+    PresentFrame();
+}
+
+void rei::render::DefaultRenderScenario::RenderScene(const RenderMode mode)
+{
+    REI_PROFILE_SCOPE(profiling::markers::SCENE.Id);
+    profiling::GpuTimer::Scope gpu(_gpuScene);
+
+    switch (mode)
+    {
+        case RenderMode::WireframeLines:
+        case RenderMode::WireframePoints:
+            RenderInWireframeMode(mode);
+            break;
+        case RenderMode::SpotLightDepth:
+        case RenderMode::SpotLightShadowMask:
+            RenderSpotLightPreview(mode);
+            break;
+        case RenderMode::Depth:
+            RenderInDepthMode();
+            break;
+        default:
+            RenderInNormalMode();
+            break;
+    }
+}
+
+void rei::render::DefaultRenderScenario::RenderDebugOverlay()
+{
+    // Dear ImGui's stock shader outputs display-encoded colors.
+    glDisable(GL_FRAMEBUFFER_SRGB);
+    _debugOverlayModule->Render();
+    glEnable(GL_FRAMEBUFFER_SRGB);
 }
 
 void rei::render::DefaultRenderScenario::RenderWithoutCamera()
@@ -151,17 +151,9 @@ void rei::render::DefaultRenderScenario::RenderWithoutCamera()
     CaptureFrame(GL_FRONT);
 }
 
-void rei::render::DefaultRenderScenario::RenderInWireframeMode() const
+void rei::render::DefaultRenderScenario::RenderInWireframeMode(const RenderMode mode) const
 {
-    auto renderMode = _camera.Get().GetRenderMode();
-    if (renderMode == WireframeLines)
-    {
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    }
-    else if (renderMode == WireframePoints)
-    {
-        glPolygonMode(GL_FRONT_AND_BACK, GL_POINT);
-    }
+    glPolygonMode(GL_FRONT_AND_BACK, mode == WireframeLines ? GL_LINE : GL_POINT);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     SetBackgroundColor(_camera.Get().GetBackgroundColor());
