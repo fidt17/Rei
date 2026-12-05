@@ -1240,6 +1240,7 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
             profiler.BeginFrame();
             module.OnBeforeRender();
             module.SetLightValues(*shader.Get(), bounds, fixture.Scene.Registry->Get<Transform>(object).CalculateWorldModelMatrix(), object);
+            module.OnAfterRender();
             profiler.EndFrame();
             // Frame metrics publish at the next start boundary, including inter-frame work.
             profiler.BeginFrame();
@@ -1309,9 +1310,12 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         bounds.Include({1, 1, 1});
         verify(1, true);
         const auto other = fixture.Scene.Entity(1605);
+        module.OnBeforeRender();
+        module.SetLightValues(*shader.Get(), bounds, fixture.Scene.Registry->Get<Transform>(object).CalculateWorldModelMatrix(), object);
         module.SetLightValues(*shader.Get(), bounds, glm::translate(glm::mat4(1), glm::vec3(1000, 0, 0)), other);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 0);
         RequireEmptyLightSlots(*shader.Get(), 0);
+        module.OnAfterRender();
         verify(1, false);
         auto settings = camera->GetCamera().Get().GetRendererSettings();
         settings->SetMaxPointLights(0);
@@ -1329,9 +1333,9 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         fixture.Scene.World->Refresh();
         fixture.Scene.World->RefreshAll();
         verify(1, true);
-        // Invisible/deleted objects do not retain cache storage indefinitely.
+        // An object skipped for a frame must be tested when drawn again.
         module.OnBeforeRender();
-        module.OnBeforeRender();
+        module.OnAfterRender();
         verify(1, true);
         REQUIRE(glGetError() == GL_NO_ERROR);
     });

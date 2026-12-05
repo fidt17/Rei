@@ -14,6 +14,7 @@ namespace rei::render
         void Setup();
         void OnBeforeRender();
         void Render(const FrameBuffer& frameBuffer) const;
+        void OnAfterRender();
 
     private:
         struct UniformState

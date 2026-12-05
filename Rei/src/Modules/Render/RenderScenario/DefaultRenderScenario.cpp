@@ -117,7 +117,7 @@ void rei::render::DefaultRenderScenario::Render()
         {
             RenderInNormalMode();
         }
-
+        OnAfterRender();
     }
     renderStopwatch.Stop();
     GetDiagnostics().SetRenderCpuTime(renderStopwatch.ElapsedMs());
@@ -136,6 +136,12 @@ void rei::render::DefaultRenderScenario::Render()
     }
     presentStopwatch.Stop();
     GetDiagnostics().SetPresentTime(presentStopwatch.ElapsedMs());
+}
+
+void rei::render::DefaultRenderScenario::OnAfterRender()
+{
+    _postProcessingModule->OnAfterRender();
+    _lighting->OnAfterRender();
 }
 
 void rei::render::DefaultRenderScenario::RenderWithoutCamera()
@@ -218,7 +224,6 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
 
     _uiRenderModule->Render();
     RenderMeshRenderers(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
-    _lighting->UnbindShadows();
 }
 
 void rei::render::DefaultRenderScenario::RenderInDepthMode() const

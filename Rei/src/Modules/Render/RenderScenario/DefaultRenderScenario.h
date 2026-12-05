@@ -43,6 +43,7 @@ namespace rei::render
         void Dispose() override;
 
     private:
+        void OnAfterRender();
         void RenderInWireframeMode() const;
         void RenderInNormalMode();
         void RenderInDepthMode() const;

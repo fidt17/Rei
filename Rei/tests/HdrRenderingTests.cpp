@@ -128,12 +128,17 @@ TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and rep
         glViewport(0, 0, 32, 32);
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_BLEND);
+        const auto frame = [&]
+        {
+            module.OnBeforeRender();
+            module.Render(source);
+            module.OnAfterRender();
+        };
         const auto checkExposure = [&](const f32 ev)
         {
             profile->SetExposure(ev);
             target.EnableBuffer(32, 32);
-            module.OnBeforeRender();
-            module.Render(source);
+            frame();
             const auto scale = std::exp2(ev);
             RequirePixel(ReadPixel(), {DisplayCode(2 * scale / (1 + 2 * scale)), DisplayCode(4 * scale / (1 + 4 * scale)), DisplayCode(8 * scale / (1 + 8 * scale)), 128});
         };
@@ -142,26 +147,26 @@ TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and rep
         checkExposure(1);
         profile->SetToneMapping(render::Off);
         profile->SetExposure(-2);
-        module.OnBeforeRender();
-        module.Render(source);
+        frame();
         RequirePixel(ReadPixel(), {DisplayCode(0.5f), 255, 255, 128});
         auto replacement = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
         replacement->SetExposure(-1);
         camera->GetCamera().Get().SetRendererSettings(replacement);
-        module.OnBeforeRender();
-        module.Render(source);
+        frame();
         RequirePixel(ReadPixel(), {DisplayCode(0.5f), DisplayCode(2.0f / 3), DisplayCode(0.8f), 128});
         source.EnableBuffer(32, 32);
         glClearColor(65504, 131008, 1e9f, 0.5f);
         glClear(GL_COLOR_BUFFER_BIT);
         target.EnableBuffer(32, 32);
-        module.OnBeforeRender();
-        module.Render(source);
+        frame();
         RequirePixel(ReadPixel(), {255, 255, 255, 128});
         camera->GetCamera().Get().SetRendererSettings({});
-        module.OnBeforeRender();
-        module.Render(source);
+        frame();
         RequirePixel(ReadPixel(), {255, 255, 255, 128});
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        module.Render(source);
+        RequirePixel(ReadPixel(), {0, 0, 0, 255});
         CHECK(glGetError() == GL_NO_ERROR);
     });
 }
@@ -256,7 +261,12 @@ TEST_CASE("HDR05 uniforms change only with effective settings and reset after sh
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_BLEND);
         UniformWriteCounter writes;
-        const auto frame = [&] { module.OnBeforeRender(); module.Render(source); };
+        const auto frame = [&]
+        {
+            module.OnBeforeRender();
+            module.Render(source);
+            module.OnAfterRender();
+        };
         frame();
         RequirePixel(ReadPixel(), {DisplayCode(2.0f / 3), DisplayCode(0.8f), DisplayCode(8.0f / 9), 255});
         REQUIRE(writes.FloatWrites == 1);

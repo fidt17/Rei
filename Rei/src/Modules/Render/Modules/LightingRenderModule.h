@@ -36,7 +36,7 @@ namespace rei::render
         void OnBeforeRender();
         void RenderShadows(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap);
         const RendererSettings::SpotShadows& GetSpotShadows() const { return _snapshot.GetSpotShadows(); }
-        void UnbindShadows();
+        void OnAfterRender();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {}, const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
 

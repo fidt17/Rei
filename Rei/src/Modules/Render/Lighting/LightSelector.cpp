@@ -35,7 +35,11 @@ namespace
 void rei::render::LightSelector::BeginFrame()
 {
     ++_frame;
-    const auto expired = [this](const auto& entry) { return entry.second.LastFrame + 1 < _frame; };
+}
+
+void rei::render::LightSelector::EndFrame()
+{
+    const auto expired = [this](const auto& entry) { return entry.second.LastFrame != _frame; };
     std::erase_if(_selectionCache, expired);
     std::erase_if(_spotSelectionCache, expired);
 }

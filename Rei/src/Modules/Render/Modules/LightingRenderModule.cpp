@@ -13,9 +13,6 @@ void rei::render::LightingRenderModule::OnBeforeRender()
 {
     _selector.BeginFrame();
     _snapshot.Update(_cameraModule->GetCamera());
-    _lightLocations.clear();
-    _shadowProjectionPrograms.clear();
-    _directionalProjectionPrograms.clear();
 }
 
 void rei::render::LightingRenderModule::RenderShadows(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap)
@@ -36,12 +33,16 @@ void rei::render::LightingRenderModule::RenderShadows(DirectionalLightDepthMap& 
     }
 }
 
-void rei::render::LightingRenderModule::UnbindShadows()
+void rei::render::LightingRenderModule::OnAfterRender()
 {
     if (_spotShadowMap) _spotShadowMap->GetDepthPass().Unbind();
     if (_directionalShadowMap) _directionalShadowMap->GetDepthPass().Unbind();
     _spotShadowMap = nullptr;
     _directionalShadowMap = nullptr;
+    _lightLocations.clear();
+    _shadowProjectionPrograms.clear();
+    _directionalProjectionPrograms.clear();
+    _selector.EndFrame();
 }
 
 void rei::render::LightingRenderModule::SetDirectionalValues(const Shader& shader, const LightLocations& locations) const

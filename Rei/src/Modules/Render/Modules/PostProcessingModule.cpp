@@ -19,7 +19,6 @@ void rei::render::PostProcessingModule::Setup()
 
 void rei::render::PostProcessingModule::OnBeforeRender()
 {
-    _activeOutput = nullptr;
     if (!_cameraModule || _cameraModule->GetCamera().IsNull()) return;
 
     const auto& camera = _cameraModule->GetCamera().Get();
@@ -37,6 +36,11 @@ void rei::render::PostProcessingModule::Render(const FrameBuffer& frameBuffer) c
 
     _activeOutput->Material->GetShader().Use();
     DrawOutput(frameBuffer);
+}
+
+void rei::render::PostProcessingModule::OnAfterRender()
+{
+    _activeOutput = nullptr;
 }
 
 rei::render::PostProcessingModule::OutputState& rei::render::PostProcessingModule::GetOutput(const RenderMode renderMode)
