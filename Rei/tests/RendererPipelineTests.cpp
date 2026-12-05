@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 #include "support/NativeRenderPipelineFixture.h"
+#include "rei_behaviours/render/SpriteRenderer.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
 
 using namespace rei;
@@ -247,6 +248,63 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
         });
         const auto frame = Capture(engine);
         RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), {255, 0, 0, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overlays after post-processing", "[native][gl][engine-integration][renderer][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "renderer", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity cameraEntity = ecs::NULL_ENTITY;
+        ecs::Entity overlay = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            cameraEntity = CreateCamera();
+            auto registry = GetInternalWorld()->GetRegistry();
+            auto& camera = registry->Get<render::Camera>(cameraEntity);
+            auto settings = GetAssetManager().CreateAsset<render::RendererSettings>();
+            settings->SetToneMapping(render::Off);
+            camera.SetRendererSettings(settings);
+            camera.SetRenderMode(Inversion);
+
+            const auto spriteEntity = CreateEntity("pipeline sprite");
+            registry->Get<Transform>(spriteEntity).SetLocalPosition({0, 0, 1});
+            GetEntityManager().AddBehaviour(spriteEntity, 7309, nlohmann::json(), false);
+            auto& sprite = registry->Get<render::SpriteRenderer>(spriteEntity);
+            sprite.SetSprite(GetAssetManager().GetById<render::Texture>(REI_WHITE_FALLBACK_TEXTURE_ID));
+            sprite.SetColor(render::Color::Red());
+
+            overlay = CreateMesh(2, render::Color(0, 1, 0, 1));
+            registry->Get<render::MeshRenderer>(overlay).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING);
+            Refresh();
+        });
+
+        const auto expectCenter = [&](const std::array<u8, 4>& color)
+        {
+            const auto frame = Capture(engine);
+            RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), color);
+        };
+        expectCenter({0, 255, 255, 255});
+
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(overlay).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
+        });
+        expectCenter({0, 255, 0, 255});
+
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<render::MeshRenderer>(overlay).Disable();
+            registry->Get<render::Camera>(cameraEntity).SetRenderMode(Depth);
+        });
+        expectCenter({255, 255, 255, 255});
+
+        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Shaded); });
+        expectCenter({255, 0, 0, 255});
         engine.Stop();
     }, 30000, 1024);
 }

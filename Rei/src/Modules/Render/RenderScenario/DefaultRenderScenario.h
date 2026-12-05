@@ -10,6 +10,7 @@
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Modules/BVHRenderModule.h"
 #include "Modules/Render/Modules/CameraModule.h"
+#include "Modules/Render/Modules/GeometryRenderModule.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/GridRenderModule.h"
 #include "Modules/Render/Modules/LightingRenderModule.h"
@@ -24,10 +25,6 @@
 
 namespace rei::render
 {
-    class Shader;
-    class PointLight;
-    class AmbientLight;
-
     class DefaultRenderScenario : public BaseRenderScenario
     {
     public:
@@ -55,11 +52,6 @@ namespace rei::render
         void SetBackgroundColor(const Color& color) const;
         void ClearBuffer(i32 clearMask = GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, i32 stencilMask = 0xFF) const;
 
-        void RenderMeshRenderers(i32 minSortingOrder, i32 maxSortingOrder) const;
-        void RenderMeshRenderersWithOverrideMaterial(const assets::AssetRef<Material>& material) const;
-        void RenderSpriteRenderers(i32 minSortingOrder, i32 maxSortingOrder) const;
-        void RenderSpriteRenderersWithOverrideMaterial(const assets::AssetRef<Material>& material) const;
-
     public:
         void SetCamera(const ecs::ComponentRef<Camera>& camera) override
         {
@@ -73,6 +65,7 @@ namespace rei::render
         std::shared_ptr<Gizmos> _gizmos;
         std::shared_ptr<BVHRenderModule> _bvh;
         std::shared_ptr<LightingRenderModule> _lighting;
+        GeometryRenderModule _geometry;
         std::shared_ptr<OutlineRenderModule> _outline;
         std::shared_ptr<PostProcessingModule> _postProcessingModule;
         std::shared_ptr<GridRenderModule> _gridRenderModule;
@@ -80,7 +73,6 @@ namespace rei::render
         std::shared_ptr<UIRenderModule> _uiRenderModule;
 
         mutable profiling::GpuTimer _gpuScene{profiling::markers::GPU_SCENE_NS.Id, profiling::markers::GPU_SCENE_SAMPLES.Id};
-        mutable profiling::GpuTimer _gpuGeometry{profiling::markers::GPU_GEOMETRY_NS.Id, profiling::markers::GPU_GEOMETRY_SAMPLES.Id};
         SpotLightDepthMap _spotLightDepthMap;
         DirectionalLightDepthMap _directionalLightDepthMap;
         SpotLightDepthPreview _spotLightDepthPreview;

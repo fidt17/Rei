@@ -1,6 +1,5 @@
 ﻿#include "pch.h"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "Modules/Render/RenderTransform.h"
 #include "DefaultRenderScenario.h"
 
 #include <algorithm>
@@ -14,13 +13,8 @@
 #include "Engine/Engine.h"
 #include "glad/glad.h"
 #include <limits>
-#include "Modules/Components/ActiveTag.h"
-#include "Modules/EntityManagement/EntityManager.h"
 
 #include "Modules/Render/Shaders/Shader.h"
-#include "rei_behaviours/render/MeshRenderer.h"
-#include "rei_behaviours/render/SpriteRenderer.h"
-#include "rei_behaviours/transformation/Transform.h"
 
 rei::render::DefaultRenderScenario::DefaultRenderScenario(
     GLFWwindow* target,
@@ -31,6 +25,7 @@ rei::render::DefaultRenderScenario::DefaultRenderScenario(
       _gizmos(std::make_shared<Gizmos>(_cameraModule)),
       _bvh(std::make_shared<BVHRenderModule>(_gizmos)),
       _lighting(std::make_shared<LightingRenderModule>(_cameraModule)),
+      _geometry(*_cameraModule, *_lighting),
       _outline(std::make_shared<OutlineRenderModule>(_cameraModule)),
       _postProcessingModule(std::make_shared<PostProcessingModule>(_cameraModule)),
       _gridRenderModule(std::make_shared<GridRenderModule>(_cameraModule, _gizmos)),
@@ -159,9 +154,9 @@ void rei::render::DefaultRenderScenario::RenderInWireframeMode(const RenderMode 
     SetBackgroundColor(_camera.Get().GetBackgroundColor());
     ClearBuffer();
 
-    RenderMeshRenderers((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+    _geometry.Render((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
     _uiRenderModule->Render();
-    RenderMeshRenderers(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
+    _geometry.Render(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
 }
 
 void rei::render::DefaultRenderScenario::RenderInNormalMode()
@@ -182,7 +177,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
         _gridRenderModule->DrawGrids();
     }
 
-    RenderMeshRenderers((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+    _geometry.Render((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
 
     const RenderContext context {
         _cameraModule->GetWidth(),
@@ -215,7 +210,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     // ------
 
     _uiRenderModule->Render();
-    RenderMeshRenderers(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
+    _geometry.Render(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
 }
 
 void rei::render::DefaultRenderScenario::RenderInDepthMode() const
@@ -229,7 +224,7 @@ void rei::render::DefaultRenderScenario::RenderInDepthMode() const
     SetBackgroundColor(Color(0, 0, 0, 0));
     ClearBuffer();
 
-    RenderMeshRenderersWithOverrideMaterial(_depthMaterial);
+    _geometry.RenderWithOverrideMaterial(_depthMaterial);
     _outline->RenderOutlineFrame();
     // ------
     _uiRenderModule->Render();
@@ -253,7 +248,7 @@ void rei::render::DefaultRenderScenario::Dispose()
     _spotLightDepthMap.Dispose();
     _directionalLightDepthMap.Dispose();
     _gpuScene.Dispose();
-    _gpuGeometry.Dispose();
+    _geometry.Dispose();
     for (const auto& customRenderModule : std::views::reverse(_customRenderModules))
     {
         customRenderModule->Dispose();
@@ -309,121 +304,4 @@ void rei::render::DefaultRenderScenario::SetBackgroundColor(const Color& color) 
 {
     const auto linear = color.ToLinear();
     glClearColor(linear.r, linear.g, linear.b, linear.a);
-}
-
-void rei::render::DefaultRenderScenario::RenderMeshRenderers(const i32 minSortingOrder, const i32 maxSortingOrder) const
-{
-    REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
-    profiling::GpuTimer::Scope gpu(_gpuGeometry);
-    ECS_WORLD(rei::GetInternalWorld());
-    const auto meshRenderers = FILTER(MeshRenderer, ActiveTag);
-
-    FOR(e, meshRenderers)
-    {
-        auto& meshRenderer = GET(e, rei::render::MeshRenderer);
-        if (!meshRenderer.IsEnabled()) continue;
-
-        auto& material = meshRenderer.GetRenderMaterial();
-        const auto sortingOrder = material.GetSortingOrder();
-
-        if (sortingOrder < minSortingOrder || sortingOrder > maxSortingOrder) continue;
-
-        const Shader& shader = material.GetShader();
-        const auto modelMatrix = GetRenderModelMatrix(meshRenderer.GetTransform());
-        const auto& model = meshRenderer.GetModel();
-        _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
-        {
-            REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
-            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), modelMatrix);
-        }
-        meshRenderer.Render();
-    }
-
-    RenderSpriteRenderers(minSortingOrder, maxSortingOrder);
-}
-
-void rei::render::DefaultRenderScenario::RenderMeshRenderersWithOverrideMaterial(const assets::AssetRef<Material>& material) const
-{
-    REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
-    profiling::GpuTimer::Scope gpu(_gpuGeometry);
-    ECS_WORLD(rei::GetInternalWorld());
-    const auto meshRenderers = FILTER(MeshRenderer, ActiveTag);
-
-    FOR(e, meshRenderers)
-    {
-        auto& meshRenderer = GET(e, rei::render::MeshRenderer);
-        if (!meshRenderer.IsEnabled()) continue;
-
-        const auto originalMaterial = meshRenderer.GetMaterial();
-        meshRenderer.SetMaterial(material);
-
-        const Shader& shader = meshRenderer.GetRenderMaterial().GetShader();
-        const auto modelMatrix = GetRenderModelMatrix(meshRenderer.GetTransform());
-        const auto& model = meshRenderer.GetModel();
-        _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
-        {
-            REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
-            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), modelMatrix);
-        }
-        meshRenderer.Render();
-
-        meshRenderer.SetMaterial(originalMaterial);
-    }
-    
-    RenderSpriteRenderersWithOverrideMaterial(material);
-}
-
-void rei::render::DefaultRenderScenario::RenderSpriteRenderers(const i32 minSortingOrder, const i32 maxSortingOrder) const
-{
-    ECS_WORLD(rei::GetInternalWorld());
-    const auto spriteRenderers = FILTER(SpriteRenderer, ActiveTag);
-
-    FOR(e, spriteRenderers)
-    {
-        auto& spriteRenderer = GET(e, rei::render::SpriteRenderer);
-        if (!spriteRenderer.IsEnabled()) continue;
-
-        auto& material = spriteRenderer.GetRenderMaterial();
-        const auto sortingOrder = material.GetSortingOrder();
-
-        if (sortingOrder < minSortingOrder || sortingOrder > maxSortingOrder) continue;
-
-        const Shader& shader = material.GetShader();
-        const auto modelMatrix = GetRenderModelMatrix(spriteRenderer.GetTransform());
-        const auto& model = spriteRenderer.GetModel();
-        _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
-        {
-            REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
-            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), modelMatrix);
-        }
-        spriteRenderer.Render();
-    }
-}
-
-void rei::render::DefaultRenderScenario::RenderSpriteRenderersWithOverrideMaterial(const assets::AssetRef<Material>& material) const
-{
-    ECS_WORLD(rei::GetInternalWorld());
-    const auto spriteRenderers = FILTER(SpriteRenderer, ActiveTag);
-
-    FOR(e, spriteRenderers)
-    {
-        auto& spriteRenderer = GET(e, rei::render::SpriteRenderer);
-        if (!spriteRenderer.IsEnabled()) continue;
-        if (!spriteRenderer.GetModel().IsLoaded()) continue;
-
-        const Shader& shader = material->GetShader();
-        const auto modelMatrix = GetRenderModelMatrix(spriteRenderer.GetTransform());
-        const auto& model = spriteRenderer.GetModel();
-        _lighting->SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, e);
-        {
-            REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
-            shader.SetViewMatrices(_cameraModule->GetProjectionMatrix(), _cameraModule->GetViewMatrix(), modelMatrix);
-        }
-        material->Use();
-
-        for (const auto& mesh : spriteRenderer.GetModel()->GetMeshes())
-        {
-            mesh.Render();
-        }
-    }
 }

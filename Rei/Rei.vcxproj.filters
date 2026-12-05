@@ -40,6 +40,12 @@
     <ClCompile Include="src\Modules\Render\Modules\CameraModule.cpp">
       <Filter>src\Modules\Render\Modules</Filter>
     </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\GeometryRenderModule.h">
+      <Filter>src\Modules\Render\Modules</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\GeometryRenderModule.cpp">
+      <Filter>src\Modules\Render\Modules</Filter>
+    </ClCompile>
     <ClInclude Include="src\Modules\Render\Modules\LightingRenderModule.h">
       <Filter>src\Modules\Render\Modules</Filter>
     </ClInclude>

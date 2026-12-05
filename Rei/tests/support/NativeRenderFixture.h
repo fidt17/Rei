@@ -56,6 +56,7 @@ namespace rei::tests
         }) pack.push_back({id, id, source(path)});
         for (const auto& [id, shader] : std::vector<std::pair<std::string, std::string>>{
             {REI_IMAGE_MATERIAL_ID, "rei_image.rshader"}, {REI_COLOR_MATERIAL_ID, REI_SHADER_COLOR_ASSET_ID},
+            {REI_SPRITE_MATERIAL_ID, REI_SHADER_SPRITE_ASSET_ID},
             {REI_OVERLAY_TEXTURE_MATERIAL_ID, REI_SHADER_OVERLAY_TEXTURE_ASSET_ID},
             {REI_OVERLAY_GRAYSCALE_MATERIAL_ID, REI_SHADER_GRAYSCALE_ASSET_ID},
             {REI_OVERLAY_INVERSION_MATERIAL_ID, REI_SHADER_INVERSION_ASSET_ID}
