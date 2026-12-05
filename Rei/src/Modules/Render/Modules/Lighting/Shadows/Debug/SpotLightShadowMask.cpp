@@ -67,7 +67,7 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
 {
     if (!Initialize()) return;
 
-    REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
+    REI_PROFILE_SCOPE(profiling::markers::DEPTH_PREVIEW_GEOMETRY.Id);
     i32 activeTexture;
     i32 previousTexture;
     i32 previousSampler;

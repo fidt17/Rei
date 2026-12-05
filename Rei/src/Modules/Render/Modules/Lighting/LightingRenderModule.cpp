@@ -28,6 +28,8 @@ namespace rei::render
 
     void LightingRenderModule::RenderShadowMaps()
     {
+        REI_PROFILE_SCOPE(profiling::markers::SHADOWS.Id);
+
         const auto& directional = _snapshot.Directional;
         if (directional.CastShadows && _directionalDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
             _cameraModule->GetProjectionMatrix(), _snapshot.Settings.DirectionalShadows))

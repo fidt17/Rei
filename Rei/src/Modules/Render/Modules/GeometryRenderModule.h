@@ -1,5 +1,4 @@
 #pragma once
-#include "Common/Profiling/GpuTimer.h"
 #include "Ecs/Entity.h"
 
 namespace rei
@@ -27,7 +26,6 @@ namespace rei::render
 
         void Render(i32 minSortingOrder, i32 maxSortingOrder) const;
         void RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const;
-        void Dispose();
 
     private:
         template <typename TRenderer>
@@ -38,6 +36,5 @@ namespace rei::render
 
         const CameraModule& _camera;
         const LightingRenderModule& _lighting;
-        mutable profiling::GpuTimer _gpuGeometry{profiling::markers::GPU_GEOMETRY_NS.Id, profiling::markers::GPU_GEOMETRY_SAMPLES.Id};
     };
 }

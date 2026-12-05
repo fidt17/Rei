@@ -1,5 +1,6 @@
 #pragma once
 #include "Common/Primitives.h"
+#include "Common/Profiling/GpuTimer.h"
 #include "glm/mat4x4.hpp"
 #include <span>
 
@@ -8,10 +9,16 @@ namespace rei::render
     class ShadowDepthPass
     {
     public:
+        struct LayerProfile
+        {
+            u64 Marker;
+            profiling::GpuTimer Timer;
+        };
+
         ShadowDepthPass(i32 resolution, i32 layerCapacity) : _resolution(resolution), _layerCapacity(layerCapacity) {}
 
         void SetResolution(i32 resolution);
-        bool Render(std::span<const glm::mat4> worldToLight);
+        bool Render(std::span<const glm::mat4> worldToLight, std::span<LayerProfile> layerProfiles = {});
         void Bind(i32 unit);
         void Unbind();
         void Dispose();

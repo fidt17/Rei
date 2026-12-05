@@ -35,6 +35,15 @@ namespace rei::profiling::markers
     inline constexpr auto PHYSICS_DISPATCH_EVENTS = MakeScope("Rei.Physics.DispatchEvents");
     inline constexpr auto OUTLINE_PASS = MakeScope("Rei.Render.Outline.Pass");
     inline constexpr auto GEOMETRY = MakeScope("Rei.Render.Geometry");
+    inline constexpr auto OVERLAY_GEOMETRY = MakeScope("Rei.Render.Geometry.Overlay");
+    inline constexpr auto DEPTH_PREVIEW_GEOMETRY = MakeScope("Rei.Render.Geometry.DepthPreview");
+    inline constexpr auto SHADOWS = MakeScope("Rei.Render.Shadows");
+    inline constexpr auto DIRECTIONAL_SHADOWS = MakeScope("Rei.Render.Shadows.Directional");
+    inline constexpr auto SPOT_SHADOWS = MakeScope("Rei.Render.Shadows.Spot");
+    inline constexpr auto CASCADE_1 = MakeScope("Rei.Render.Shadows.Directional.Cascade1");
+    inline constexpr auto CASCADE_2 = MakeScope("Rei.Render.Shadows.Directional.Cascade2");
+    inline constexpr auto CASCADE_3 = MakeScope("Rei.Render.Shadows.Directional.Cascade3");
+    inline constexpr auto CASCADE_4 = MakeScope("Rei.Render.Shadows.Directional.Cascade4");
     inline constexpr auto LIGHTING_APPLY = MakeScope("Rei.Render.Lighting.Apply");
     inline constexpr auto OBJECT_DATA = MakeScope("Rei.Render.ObjectData");
     inline constexpr auto MODEL_MATRIX = MakeScope("Rei.Render.ModelMatrix");
@@ -68,6 +77,22 @@ namespace rei::profiling::markers
     inline constexpr auto GPU_SCENE_SAMPLES = MakeCounter("Rei.Gpu.Scene.Samples");
     inline constexpr auto GPU_GEOMETRY_NS = MakeCounter("Rei.Gpu.Geometry.Nanoseconds");
     inline constexpr auto GPU_GEOMETRY_SAMPLES = MakeCounter("Rei.Gpu.Geometry.Samples");
+    inline constexpr auto GPU_OVERLAY_GEOMETRY_NS = MakeCounter("Rei.Gpu.Geometry.Overlay.Nanoseconds");
+    inline constexpr auto GPU_OVERLAY_GEOMETRY_SAMPLES = MakeCounter("Rei.Gpu.Geometry.Overlay.Samples");
+    inline constexpr auto GPU_OUTPUT_NS = MakeCounter("Rei.Gpu.Output.Nanoseconds");
+    inline constexpr auto GPU_OUTPUT_SAMPLES = MakeCounter("Rei.Gpu.Output.Samples");
+    inline constexpr auto GPU_DIRECTIONAL_SHADOWS_NS = MakeCounter("Rei.Gpu.Shadows.Directional.Nanoseconds");
+    inline constexpr auto GPU_DIRECTIONAL_SHADOWS_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Directional.Samples");
+    inline constexpr auto GPU_SPOT_SHADOWS_NS = MakeCounter("Rei.Gpu.Shadows.Spot.Nanoseconds");
+    inline constexpr auto GPU_SPOT_SHADOWS_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Spot.Samples");
+    inline constexpr auto GPU_CASCADE_1_NS = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade1.Nanoseconds");
+    inline constexpr auto GPU_CASCADE_1_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade1.Samples");
+    inline constexpr auto GPU_CASCADE_2_NS = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade2.Nanoseconds");
+    inline constexpr auto GPU_CASCADE_2_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade2.Samples");
+    inline constexpr auto GPU_CASCADE_3_NS = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade3.Nanoseconds");
+    inline constexpr auto GPU_CASCADE_3_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade3.Samples");
+    inline constexpr auto GPU_CASCADE_4_NS = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade4.Nanoseconds");
+    inline constexpr auto GPU_CASCADE_4_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade4.Samples");
     inline constexpr auto GPU_UNSUPPORTED = MakeCounter("Rei.Gpu.Unsupported");
     inline constexpr auto GPU_SKIPPED = MakeCounter("Rei.Gpu.Skipped");
     inline constexpr auto DRAW_CALLS = MakeCounter("Rei.Draw.Calls");
@@ -92,7 +117,9 @@ namespace rei::profiling::markers
 
     inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, BEHAVIOUR_CALLBACK, FIXED_BEHAVIOURS, FIXED_BEHAVIOUR_CALLBACK,
         APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
-        RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, LIGHTING_APPLY, OBJECT_DATA, MODEL_MATRIX, MESH_SUBMIT,
+        RENDER, PREPARE, SCENE, OUTLINE_PASS, GEOMETRY, OVERLAY_GEOMETRY, DEPTH_PREVIEW_GEOMETRY,
+        SHADOWS, DIRECTIONAL_SHADOWS, SPOT_SHADOWS, CASCADE_1, CASCADE_2, CASCADE_3, CASCADE_4,
+        LIGHTING_APPLY, OBJECT_DATA, MODEL_MATRIX, MESH_SUBMIT,
         HELPERS, GIZMOS_SELECTED, GIZMO_SELECTION_CALLBACK, OUTPUT, OUTLINE_COMPOSITE,
         UI, UI_COLLECT, UI_IMAGE, UI_TEXT, UI_TEXT_LAYOUT, UI_TEXT_MEASURE, UI_TEXT_GEOMETRY, UI_TEXT_SUBMIT,
         MATERIAL, MATERIAL_TEXTURES, MATERIAL_PROPERTIES, MATERIAL_FALLBACK_TEXTURES, OVERLAY, CAPTURE, SWAP, SCENE_LOAD, SCENE_SYNC,
@@ -100,6 +127,10 @@ namespace rei::profiling::markers
         PHYSICS_STEP, PHYSICS_LOADS, PHYSICS_SIMULATE, PHYSICS_CONTACT_CALLBACK, PHYSICS_CONTACTS, PHYSICS_TRIGGERS,
         PHYSICS_RECORD_POSES, PHYSICS_APPLY_TRANSFORMS, PHYSICS_DISPATCH_EVENTS, PHYSICS_BODIES, PHYSICS_ACTIVE_BODIES,
         LIGHTING_TESTED, LIGHTING_SELECTED, LIGHTING_OBJECTS, GPU_SCENE_NS, GPU_SCENE_SAMPLES, GPU_GEOMETRY_NS, GPU_GEOMETRY_SAMPLES, GPU_UNSUPPORTED, GPU_SKIPPED,
+        GPU_OVERLAY_GEOMETRY_NS, GPU_OVERLAY_GEOMETRY_SAMPLES, GPU_OUTPUT_NS, GPU_OUTPUT_SAMPLES,
+        GPU_DIRECTIONAL_SHADOWS_NS, GPU_DIRECTIONAL_SHADOWS_SAMPLES, GPU_SPOT_SHADOWS_NS, GPU_SPOT_SHADOWS_SAMPLES,
+        GPU_CASCADE_1_NS, GPU_CASCADE_1_SAMPLES, GPU_CASCADE_2_NS, GPU_CASCADE_2_SAMPLES,
+        GPU_CASCADE_3_NS, GPU_CASCADE_3_SAMPLES, GPU_CASCADE_4_NS, GPU_CASCADE_4_SAMPLES,
         DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
         UNIFORMS_LIGHTING, UNIFORMS_CAMERA, UNIFORMS_OBJECT, UNIFORMS_MATERIAL, UNIFORMS_OTHER, TEXTURES, GLYPHS,
         UI_TEXT_DRAWS, UI_ITEMS, PICK_CANDIDATES, PICK_SELECTION_CANDIDATES, TASK_COUNT};

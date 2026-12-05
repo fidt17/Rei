@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GeometryRenderModule.h"
+#include "Common/Profiling/ProfileMarkers.h"
 
 #include "CameraModule.h"
 #include "Lighting/LightingRenderModule.h"
@@ -35,23 +36,16 @@ namespace rei::render
 
     void GeometryRenderModule::Render(const i32 minSortingOrder, const i32 maxSortingOrder) const
     {
-        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
-
         RenderComponents<MeshRenderer>(minSortingOrder, maxSortingOrder);
         RenderComponents<SpriteRenderer>(minSortingOrder, maxSortingOrder);
     }
 
     void GeometryRenderModule::RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const
     {
-        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
+        REI_PROFILE_SCOPE(profiling::markers::DEPTH_PREVIEW_GEOMETRY.Id);
 
         RenderMeshesWithOverrideMaterial(material);
         RenderSpritesWithOverrideMaterial(material);
-    }
-
-    void GeometryRenderModule::Dispose()
-    {
-        _gpuGeometry.Dispose();
     }
 
     template <typename TRenderer>

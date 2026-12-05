@@ -193,19 +193,26 @@ void rei::render::DefaultRenderScenario::RenderSceneHelpers()
 void rei::render::DefaultRenderScenario::RenderToScreen() const
 {
     ClearScreen();
-    _postProcessingModule->Render(_mainFrameBuffer);
+    {
+        REI_PROFILE_SCOPE(profiling::markers::OUTPUT.Id, _gpuOutput);
+        _postProcessingModule->Render(_mainFrameBuffer);
+    }
     _outline->RenderOutlineFrame();
     RenderUiAndOverlayGeometry();
 }
 
 void rei::render::DefaultRenderScenario::RenderSceneGeometry() const
 {
+    REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
+
     _geometry.Render((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
 }
 
 void rei::render::DefaultRenderScenario::RenderUiAndOverlayGeometry() const
 {
     _uiRenderModule->Render();
+
+    REI_PROFILE_SCOPE(profiling::markers::OVERLAY_GEOMETRY.Id, _gpuOverlayGeometry);
     _geometry.Render(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
 }
 
@@ -243,7 +250,9 @@ void rei::render::DefaultRenderScenario::Dispose()
 {
     _lighting->Dispose();
     _gpuScene.Dispose();
-    _geometry.Dispose();
+    _gpuGeometry.Dispose();
+    _gpuOverlayGeometry.Dispose();
+    _gpuOutput.Dispose();
     for (const auto& customRenderModule : std::views::reverse(_customRenderModules))
     {
         customRenderModule->Dispose();

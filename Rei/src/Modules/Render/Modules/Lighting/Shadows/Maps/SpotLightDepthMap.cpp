@@ -32,6 +32,8 @@ void rei::render::SpotLightDepthMap::UpdateProjections(std::span<const LightSnap
 
 bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings)
 {
+    REI_PROFILE_SCOPE(profiling::markers::SPOT_SHADOWS.Id, _gpuShadows);
+
     return Render(lights, settings.Resolution, std::clamp(settings.MaxCasters, 0, MAX_LIGHTS), true);
 }
 
@@ -49,4 +51,10 @@ bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotL
     for (i32 layer = 0; layer < _layerCount; ++layer)
         matrices[layer] = _projections[layer].WorldToLightClip;
     return _depthPass.Render({matrices.data(), static_cast<size_t>(_layerCount)});
+}
+
+void rei::render::SpotLightDepthMap::Dispose()
+{
+    _depthPass.Dispose();
+    _gpuShadows.Dispose();
 }

@@ -126,14 +126,24 @@ bool rei::render::ShadowDepthPass::Initialize()
     return false;
 }
 
-bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> worldToLight)
+bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> worldToLight, const std::span<LayerProfile> layerProfiles)
 {
     if (worldToLight.empty() || worldToLight.size() > static_cast<size_t>(_layerCapacity) || !Initialize()) return false;
 
-    REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
     const ShadowRasterScope rasterScope(_framebuffer, _resolution, _program);
     for (i32 layer = 0; layer < static_cast<i32>(worldToLight.size()); ++layer)
-        RenderLayer(layer, worldToLight[layer]);
+    {
+        if (static_cast<size_t>(layer) < layerProfiles.size())
+        {
+            auto& profile = layerProfiles[layer];
+            REI_PROFILE_SCOPE(profile.Marker, profile.Timer);
+            RenderLayer(layer, worldToLight[layer]);
+        }
+        else
+        {
+            RenderLayer(layer, worldToLight[layer]);
+        }
+    }
     return true;
 }
 

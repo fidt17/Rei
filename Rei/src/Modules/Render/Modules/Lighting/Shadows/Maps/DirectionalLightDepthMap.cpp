@@ -60,6 +60,8 @@ namespace
 bool rei::render::DirectionalLightDepthMap::Render(
     const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings)
 {
+    REI_PROFILE_SCOPE(profiling::markers::DIRECTIONAL_SHADOWS.Id, _gpuShadows);
+
     _cascadeCount = 0;
     const auto inverseProjection = glm::inverse(cameraProjection);
     const auto nearCorners = UnprojectPlane(inverseProjection, -1.0f);
@@ -92,8 +94,15 @@ bool rei::render::DirectionalLightDepthMap::Render(
         previousEnd = end;
         previousBlendStart = blendStart;
     }
-    if (!_depthPass.Render({_worldToLightClip.data(), static_cast<size_t>(count)})) return false;
+    if (!_depthPass.Render({_worldToLightClip.data(), static_cast<size_t>(count)}, _cascadeProfiles)) return false;
 
     _cascadeCount = count;
     return true;
+}
+
+void rei::render::DirectionalLightDepthMap::Dispose()
+{
+    _depthPass.Dispose();
+    _gpuShadows.Dispose();
+    for (auto& profile : _cascadeProfiles) profile.Timer.Dispose();
 }
