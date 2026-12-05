@@ -42,6 +42,8 @@ namespace rei::render
             bool _usesLocalLights = false;
             bool _usesSpotLights = false;
             bool _hasSpotShadowSampler = false;
+            mutable u64 _pointUniformRevision = 0;
+            mutable i32 _previousPointCount = REI_MAX_POINT_LIGHTS_COUNT;
             mutable bool _directionalProjectionsSet = false;
             mutable bool _spotProjectionsSet = false;
         };
@@ -68,7 +70,7 @@ namespace rei::render
 
     private:
         static void SetDirectionalValues(const Shader& shader, const Program& program, const FrameLights& frame);
-        static void SetPointValues(const Shader& shader, const LightLocations& locations, const LightSnapshot& snapshot, std::span<const u64> lights);
+        static void SetPointValues(const Shader& shader, const Program& program, const LightSnapshot& snapshot, std::span<const u64> lights);
         static void SetSpotValues(const Shader& shader, const Program& program, const FrameLights& frame, std::span<const u64> lights);
 
         mutable std::unordered_map<u64, Program> _programs;

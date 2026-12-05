@@ -64,7 +64,11 @@ namespace rei::render
         static REI_API Shader CreateInstanceFrom(const Shader& source);
         
     private:
+        friend class LightShaderBindings;
+
         void CacheUniformNames();
+        u64 GetUniformCacheRevision() const;
+        void RefreshUniformCache() const;
         void Bind() const;
         bool PrepareUniform(i32 location) const;
         bool PrepareUniform(i32 location, UniformValueCache::Kind kind, const void* value, size_t bytes) const;

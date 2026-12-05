@@ -89,7 +89,7 @@ namespace
 
     i32 ReadPointLightCount(const render::Shader& shader)
     {
-        shader.Use();
+        const render::Shader::UniformBatch uniforms(shader);
         i32 program = 0;
         glGetIntegerv(GL_CURRENT_PROGRAM, &program);
         const auto location = shader.GetLocation("_PointLightsCount");
@@ -101,14 +101,14 @@ namespace
 
     void RequireEmptyLightSlots(const render::Shader& shader, const i32 start)
     {
-        shader.Use();
+        const render::Shader::UniformBatch uniforms(shader);
         i32 program = 0;
         glGetIntegerv(GL_CURRENT_PROGRAM, &program);
         for (i32 i = start; i < REI_MAX_POINT_LIGHTS_COUNT; ++i)
         {
             const auto slot = "_PointLights[" + std::to_string(i) + "]";
-            REQUIRE(ReadFloatUniform(shader, slot + ".Strength") == 0);
-            REQUIRE(ReadFloatUniform(shader, slot + ".Range") == 0);
+            REQUIRE(ReadBoundFloatUniform(shader, slot + ".Strength") == 0);
+            REQUIRE(ReadBoundFloatUniform(shader, slot + ".Range") == 0);
             std::array<f32, 3> position{};
             std::array<f32, 4> color{};
             const auto positionLocation = shader.GetLocation(slot + ".Position");
@@ -395,6 +395,33 @@ TEST_CASE("RENDER14 point light count caps at eight and clears every unused nati
             verify(std::min(i + 1, 8));
         }
         REQUIRE(shader->GetLocation("_PointLights[8].Strength") == -1);
+
+        projectSettings.SetMaxPointLights(1);
+        verify(1);
+        projectSettings.SetMaxPointLights(0);
+        verify(0);
+
+        shader->SetFloat("_PointLights[7].Strength", 0.5f);
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_PointLights[7].Strength") == 0.5f);
+        verify(0);
+        {
+            const render::Shader::UniformBatch writes(*shader.Get(), true, render::Shader::UniformBatch::UploadPolicy::Changed);
+            shader->SetFloat("_PointLights[7].Range", 2.0f);
+        }
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_PointLights[7].Range") == 2.0f);
+        verify(0);
+
+        shader->Use();
+        glUniform1f(shader->GetLocation("_PointLights[7].Strength"), 1.0f);
+        REQUIRE(ReadBoundFloatUniform(*shader.Get(), "_PointLights[7].Strength") == 1.0f);
+        verify(0);
+
+        glUniform1f(shader->GetLocation("_PointLights[7].Strength"), 1.0f);
+        render::Shader::InvalidateProgramBinding();
+        verify(0);
+
+        projectSettings.SetMaxPointLights(8);
+        verify(8);
         for (i32 i = 8; i >= 0; --i)
         {
             fixture.Scene.Registry->Del<render::PointLight>(lights[i]);

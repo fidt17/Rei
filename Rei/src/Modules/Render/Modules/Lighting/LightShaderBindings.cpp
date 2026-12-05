@@ -34,11 +34,17 @@ namespace rei::render
         profiling::UniformPhaseScope phase(profiling::UniformPhase::Lighting);
         Shader::UniformBatch uniforms(shader, false, Shader::UniformBatch::UploadPolicy::Changed);
         const auto& locations = program._locations;
+        const auto usesPointLights = program.UsesLocalLights();
+        // External uniform writes can invalidate slots that were already cleared.
+        if (usesPointLights && program._pointUniformRevision != shader.GetUniformCacheRevision())
+            program._previousPointCount = REI_MAX_POINT_LIGHTS_COUNT;
+
         shader.SetFloat(locations[0], frame.Snapshot.Ambient.Strength);
         shader.SetLinearColor(locations[1], frame.Snapshot.Ambient.LinearColor);
         SetDirectionalValues(shader, program, frame);
-        if (program.UsesLocalLights()) SetPointValues(shader, locations, frame.Snapshot, object.Point);
+        if (usesPointLights) SetPointValues(shader, program, frame.Snapshot, object.Point);
         if (program.UsesSpotLights()) SetSpotValues(shader, program, frame, object.Spot);
+        if (usesPointLights) program._pointUniformRevision = shader.GetUniformCacheRevision();
     }
 
     void LightShaderBindings::SetDirectionalValues(const Shader& shader, const Program& program, const FrameLights& frame)
@@ -69,12 +75,14 @@ namespace rei::render
         }
     }
 
-    void LightShaderBindings::SetPointValues(const Shader& shader, const LightLocations& locations, const LightSnapshot& snapshot, const std::span<const u64> lights)
+    void LightShaderBindings::SetPointValues(const Shader& shader, const Program& program, const LightSnapshot& snapshot, const std::span<const u64> lights)
     {
-        const auto count = static_cast<i32>(lights.size());
+        const auto& locations = program._locations;
+        const auto count = static_cast<i32>(std::min(lights.size(), static_cast<size_t>(REI_MAX_POINT_LIGHTS_COUNT)));
+        const auto slotsToWrite = std::max(count, std::exchange(program._previousPointCount, count));
         profiling::Count(profiling::markers::LIGHTING_SELECTED.Id, count);
         const LightSnapshot::PointLightData empty{};
-        for (i32 i = 0; i < REI_MAX_POINT_LIGHTS_COUNT; ++i)
+        for (i32 i = 0; i < slotsToWrite; ++i)
         {
             const auto& light = i < count ? snapshot.PointLights[lights[i]] : empty;
             const auto slot = 2 + i * 4;

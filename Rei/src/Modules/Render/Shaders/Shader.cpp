@@ -132,6 +132,19 @@ namespace rei::render
         ++uniformEpoch;
     }
 
+    u64 Shader::GetUniformCacheRevision() const
+    {
+        RefreshUniformCache();
+        return _uniformValues.GetRevision();
+    }
+
+    void Shader::RefreshUniformCache() const
+    {
+        if (_uniformEpoch == uniformEpoch) return;
+        _uniformValues.Clear();
+        _uniformEpoch = uniformEpoch;
+    }
+
     bool Shader::PrepareUniform(const i32 location) const
     {
         if (_id == 0 || location < 0) return false;
@@ -145,11 +158,7 @@ namespace rei::render
         if (_id == 0 || location < 0) return false;
         if (cachedUniformWriter == this)
         {
-            if (_uniformEpoch != uniformEpoch)
-            {
-                _uniformValues.Clear();
-                _uniformEpoch = uniformEpoch;
-            }
+            RefreshUniformCache();
             if (!_uniformValues.Update(location, kind, value, bytes)) return false;
         }
         else
