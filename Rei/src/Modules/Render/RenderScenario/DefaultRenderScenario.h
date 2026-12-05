@@ -17,10 +17,6 @@
 #include "Modules/Render/Modules/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
-#include "Modules/Render/Modules/Lighting/Shadows/SpotLightDepthMap.h"
-#include "Modules/Render/Modules/Lighting/Shadows/DirectionalLightDepthMap.h"
-#include "Modules/Render/Modules/Lighting/Shadows/SpotLightDepthPreview.h"
-#include "Modules/Render/Modules/Lighting/Shadows/SpotLightShadowMask.h"
 
 namespace rei::render
 {
@@ -74,10 +70,6 @@ namespace rei::render
         std::shared_ptr<UIRenderModule> _uiRenderModule;
 
         mutable profiling::GpuTimer _gpuScene{profiling::markers::GPU_SCENE_NS.Id, profiling::markers::GPU_SCENE_SAMPLES.Id};
-        SpotLightDepthMap _spotLightDepthMap;
-        DirectionalLightDepthMap _directionalLightDepthMap;
-        SpotLightDepthPreview _spotLightDepthPreview;
-        SpotLightShadowMask _spotLightShadowMask;
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
         FrameCapture _frameCapture;
 

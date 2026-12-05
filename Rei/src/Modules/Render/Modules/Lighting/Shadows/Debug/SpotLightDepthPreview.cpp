@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "SpotLightDepthPreview.h"
 
-#include "SpotLightDepthMap.h"
+#include "../Maps/SpotLightDepthMap.h"
 #include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 #include "glad/glad.h"

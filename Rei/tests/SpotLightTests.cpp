@@ -7,7 +7,7 @@
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
-#include "Modules/Render/Modules/Lighting/Shadows/SpotLightDepthMap.h"
+#include "Modules/Render/Modules/Lighting/Shadows/Maps/SpotLightDepthMap.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
 #include "rei_behaviours/render/light/SpotLight.h"
 #include <limits>
@@ -402,6 +402,8 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
 
             render::SpotLightDepthMap map;
             render::RendererSettings::SpotShadows shadows;
+            render::LightSnapshot snapshot;
+            render::LightCollector::Collect({}, snapshot);
             const auto readCenterDepths = [&](const i32 layer)
             {
                 i32 previousTexture;
@@ -434,7 +436,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             glDepthMask(GL_FALSE);
             glDisable(GL_POLYGON_OFFSET_FILL);
             glPolygonOffset(0.25f, 4.0f);
-            REQUIRE(map.Render(shadows, true));
+            REQUIRE(map.Render(snapshot.SpotLights, shadows));
 
             std::array<i32, 4> restoredViewport;
             glGetIntegerv(GL_VIEWPORT, restoredViewport.data());
@@ -466,7 +468,8 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             Refresh();
             registry->Get<Transform>(mesh).SetRotation({0, 55, 0});
             glEnable(GL_POLYGON_OFFSET_FILL);
-            REQUIRE(map.Render(shadows, true));
+            render::LightCollector::Collect({}, snapshot);
+            REQUIRE(map.Render(snapshot.SpotLights, shadows));
             REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_TRUE);
             REQUIRE(map.GetLayerCount() == 2);
             REQUIRE(map.FindLayer(light) != map.FindLayer(secondLight));
@@ -474,17 +477,27 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             const auto farther = readCenterDepths(map.FindLayer(secondLight));
             REQUIRE(farther[0] > sloped[0]);
             REQUIRE(farther[0] < 1.0f);
+            const auto lightLayer = map.FindLayer(light);
+            REQUIRE(lightLayer >= 0);
+            const auto capturedProjection = map.GetWorldToLightClip(lightLayer);
             registry->Get<render::SpotLight>(light).SetCastShadows(false);
-            REQUIRE(map.Render(shadows, true));
+            registry->Get<Transform>(light).SetRotation({0, 30, 0});
+            REQUIRE(map.Render(snapshot.SpotLights, shadows));
+            REQUIRE(map.GetLayerCount() == 2);
+            REQUIRE(map.FindLayer(light) == lightLayer);
+            CHECK(map.GetWorldToLightClip(lightLayer) == capturedProjection);
+
+            render::LightCollector::Collect({}, snapshot);
+            REQUIRE(map.Render(snapshot.SpotLights, shadows));
             REQUIRE(map.GetLayerCount() == 1);
             REQUIRE(map.FindLayer(light) == -1);
             REQUIRE(map.FindLayer(secondLight) == 0);
             shadows.MaxCasters = 0;
-            CHECK_FALSE(map.Render(shadows, true));
+            CHECK_FALSE(map.Render(snapshot.SpotLights, shadows));
             CHECK(map.FindLayer(secondLight) == -1);
             shadows.MaxCasters = 1;
             shadows.Resolution = 512;
-            REQUIRE(map.Render(shadows, true));
+            REQUIRE(map.Render(snapshot.SpotLights, shadows));
             i32 previousTexture;
             glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
             glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());

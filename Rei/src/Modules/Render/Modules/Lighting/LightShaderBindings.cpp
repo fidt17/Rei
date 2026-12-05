@@ -7,21 +7,21 @@
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Shaders/Shader.h"
-#include "Shadows/DirectionalLightDepthMap.h"
-#include "Shadows/SpotLightDepthMap.h"
+#include "Shadows/Maps/DirectionalLightDepthMap.h"
+#include "Shadows/Maps/SpotLightDepthMap.h"
 
 namespace rei::render
 {
     void LightShaderBindings::BindShadowMaps(const ShadowMaps& maps)
     {
-        if (maps.Directional) maps.Directional->GetDepthPass().Bind(Shader::GetDirectionalShadowTextureUnit());
-        if (maps.Spot) maps.Spot->GetDepthPass().Bind(Shader::GetSpotShadowTextureUnit());
+        if (maps.Directional) maps.Directional->Bind(Shader::GetDirectionalShadowTextureUnit());
+        if (maps.Spot) maps.Spot->Bind(Shader::GetSpotShadowTextureUnit());
     }
 
     void LightShaderBindings::UnbindShadowMaps(const ShadowMaps& maps)
     {
-        if (maps.Spot) maps.Spot->GetDepthPass().Unbind();
-        if (maps.Directional) maps.Directional->GetDepthPass().Unbind();
+        if (maps.Spot) maps.Spot->Unbind();
+        if (maps.Directional) maps.Directional->Unbind();
     }
 
     void LightShaderBindings::EndFrame()

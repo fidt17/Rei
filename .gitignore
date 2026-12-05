@@ -18,6 +18,7 @@ mono_crash.*
 
 # Build results
 [Dd]ebug/
+!/Rei/src/Modules/Render/Modules/Lighting/Shadows/Debug/
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/

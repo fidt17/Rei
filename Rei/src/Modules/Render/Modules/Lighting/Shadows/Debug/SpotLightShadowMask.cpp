@@ -2,8 +2,8 @@
 #include "SpotLightShadowMask.h"
 
 #include "Common/Profiling/ProfileMarkers.h"
-#include "DepthPassMeshes.h"
-#include "SpotLightDepthMap.h"
+#include "../Depth/DepthPassMeshes.h"
+#include "../Maps/SpotLightDepthMap.h"
 #include "Modules/Render/Shaders/ShaderGenerator.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 

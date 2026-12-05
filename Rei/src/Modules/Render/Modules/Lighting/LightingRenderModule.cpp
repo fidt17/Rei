@@ -4,8 +4,6 @@
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Frame/LightCollector.h"
 #include "Modules/Render/Modules/CameraModule.h"
-#include "Shadows/DirectionalLightDepthMap.h"
-#include "Shadows/SpotLightDepthMap.h"
 
 namespace rei::render
 {
@@ -28,22 +26,29 @@ namespace rei::render
         _selector.BeginFrame();
     }
 
-    void LightingRenderModule::RenderShadowMaps(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap)
+    void LightingRenderModule::RenderShadowMaps()
     {
         const auto& directional = _snapshot.Directional;
-        if (directional.CastShadows && directionalMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
+        if (directional.CastShadows && _directionalDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
             _cameraModule->GetProjectionMatrix(), _snapshot.Settings.DirectionalShadows))
         {
-            _shadowMaps.Directional = &directionalMap;
+            _shadowMaps.Directional = &_directionalDepthMap;
         }
 
-        const bool hasSpotLights = _snapshot.Settings.SpotLightLimit > 0 && !_snapshot.SpotLights.empty();
-        if (hasSpotLights && spotMap.Render(_snapshot.Settings.SpotShadows, true))
+        if (_snapshot.Settings.SpotLightLimit > 0 && _spotDepthMap.Render(_snapshot.SpotLights, _snapshot.Settings.SpotShadows))
         {
-            _shadowMaps.Spot = &spotMap;
+            _shadowMaps.Spot = &_spotDepthMap;
         }
 
         LightShaderBindings::BindShadowMaps(_shadowMaps);
+    }
+
+    void LightingRenderModule::RenderSpotLightPreview(const RenderMode mode)
+    {
+        if (!_spotDepthMap.RenderPreview(_snapshot.SpotLights, _snapshot.Settings.SpotShadows.Resolution)) return;
+
+        if (mode == RenderMode::SpotLightDepth) _spotDepthPreview.Render(_spotDepthMap);
+        else _spotShadowMask.Render(_spotDepthMap, _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix());
     }
 
     void LightingRenderModule::OnAfterRender()
@@ -52,6 +57,15 @@ namespace rei::render
         _shadowMaps = {};
         _bindings.EndFrame();
         _selector.EndFrame();
+    }
+
+    void LightingRenderModule::Dispose()
+    {
+        _spotShadowMask.Dispose();
+        _spotDepthPreview.Dispose();
+        _spotDepthMap.Dispose();
+        _directionalDepthMap.Dispose();
+        _shadowMaps = {};
     }
 
     void LightingRenderModule::SetLightValues(const Shader& shader, const math::Bounds& localBounds, const glm::mat4& modelMatrix, const ecs::Entity object) const

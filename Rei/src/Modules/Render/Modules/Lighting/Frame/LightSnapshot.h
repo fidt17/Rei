@@ -36,8 +36,11 @@ namespace rei::render
         struct SpotLightData : PointLightData
         {
             math::Vector3 Direction{0, 0, 1};
+            math::Vector3 Up{0, 1, 0};
             f32 InnerCosine = 1;
             f32 OuterCosine = 1;
+            f32 OuterAngle = 0;
+            bool CastShadows = false;
         };
 
         struct LightingSettings

@@ -79,8 +79,10 @@ namespace rei::render
 
         LightSnapshot::SpotLightData ReadLight(const SpotLight& light)
         {
-            return {ReadLocalLight(light), light.GetWorldDirection(),
-                light_utility::ConeCosine(light.GetInnerAngle()), light_utility::ConeCosine(light.GetOuterAngle())};
+            const auto rotation = light_utility::WorldRotation(light.GetTransform());
+            const auto outerAngle = light.GetOuterAngle();
+            return {ReadLocalLight(light), rotation * glm::vec3(0, 0, 1), rotation * glm::vec3(0, 1, 0),
+                light_utility::ConeCosine(light.GetInnerAngle()), light_utility::ConeCosine(outerAngle), outerAngle, light.GetCastShadows()};
         }
 
         bool SameSelectionGeometry(const LightSnapshot::PointLightData& left, const LightSnapshot::PointLightData& right)

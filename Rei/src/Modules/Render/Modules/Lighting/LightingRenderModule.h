@@ -3,6 +3,11 @@
 
 #include "Frame/LightSelector.h"
 #include "LightShaderBindings.h"
+#include "Modules/Render/RenderScenario/RenderMode.h"
+#include "Shadows/Debug/SpotLightDepthPreview.h"
+#include "Shadows/Debug/SpotLightShadowMask.h"
+#include "Shadows/Maps/DirectionalLightDepthMap.h"
+#include "Shadows/Maps/SpotLightDepthMap.h"
 
 namespace rei::render
 {
@@ -15,9 +20,10 @@ namespace rei::render
         explicit LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule);
 
         void OnBeforeRender();
-        void RenderShadowMaps(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap);
-        const RendererSettings::SpotShadows& GetSpotShadows() const { return _snapshot.Settings.SpotShadows; }
+        void RenderShadowMaps();
+        void RenderSpotLightPreview(RenderMode mode);
         void OnAfterRender();
+        void Dispose();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {},
             const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
@@ -26,6 +32,10 @@ namespace rei::render
         std::shared_ptr<CameraModule> _cameraModule;
 
         LightSnapshot _snapshot;
+        DirectionalLightDepthMap _directionalDepthMap;
+        SpotLightDepthMap _spotDepthMap;
+        SpotLightDepthPreview _spotDepthPreview;
+        SpotLightShadowMask _spotShadowMask;
         ShadowMaps _shadowMaps;
         LightSelector _selector;
         LightShaderBindings _bindings;

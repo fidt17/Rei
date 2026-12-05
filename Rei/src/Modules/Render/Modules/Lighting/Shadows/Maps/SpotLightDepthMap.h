@@ -2,21 +2,25 @@
 
 #include "Common/Primitives.h"
 #include "Ecs/Entity.h"
-#include "ShadowDepthPass.h"
+#include "../Depth/ShadowDepthPass.h"
+#include "../../Frame/LightSnapshot.h"
 #include "rei_data_assets/render/RendererSettings.h"
 #include <array>
+#include <span>
 
 namespace rei::render
 {
     class SpotLightDepthMap
     {
     public:
-        bool Render(const RendererSettings::SpotShadows& settings, bool requireShadowCaster);
+        bool Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings);
+        bool RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution);
         void Dispose() { _depthPass.Dispose(); }
 
         static constexpr i32 MAX_LIGHTS = RendererSettings::MAX_SPOT_SHADOW_CASTERS;
 
-        ShadowDepthPass& GetDepthPass() { return _depthPass; }
+        void Bind(i32 unit) { _depthPass.Bind(unit); }
+        void Unbind() { _depthPass.Unbind(); }
         u32 GetTexture() const { return _depthPass.GetTexture(); }
         u32 GetComparisonSampler() const { return _depthPass.GetComparisonSampler(); }
         i32 GetLayerCount() const { return _layerCount; }
@@ -35,7 +39,8 @@ namespace rei::render
             f32 ConeSlope = 0;
         };
 
-        void UpdateProjections(i32 limit, bool requireShadowCaster);
+        bool Render(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution, i32 limit, bool requireShadowCaster);
+        void UpdateProjections(std::span<const LightSnapshot::SpotLightData> lights, i32 limit, bool requireShadowCaster);
 
         static constexpr f32 NEAR_CLIP = 0.10f;
         ShadowDepthPass _depthPass{1024, MAX_LIGHTS};

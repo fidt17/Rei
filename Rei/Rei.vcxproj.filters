@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\SpotLightShadowMask.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
     </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\SpotLightShadowMask.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
     </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\SpotLightDepthPreview.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
     </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\SpotLightDepthPreview.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
     </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\SpotLightDepthMap.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\SpotLightDepthMap.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Maps</Filter>
     </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\SpotLightDepthMap.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\SpotLightDepthMap.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Maps</Filter>
     </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\ShadowDepthPass.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
     </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\ShadowDepthPass.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
     </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\DirectionalLightDepthMap.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\DirectionalLightDepthMap.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Maps</Filter>
     </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\DirectionalLightDepthMap.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\DirectionalLightDepthMap.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Maps</Filter>
     </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\DepthPassMeshes.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\DepthPassMeshes.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
     </ClInclude>
     <ClInclude Include="src\Modules\Render\RenderScenario\FrameCapture.h">
       <Filter>src\Modules\Render\RenderScenario</Filter>
@@ -949,6 +949,15 @@
     </Filter>
     <Filter Include="src\Modules\Render\Modules\Lighting\Shadows">
       <UniqueIdentifier>{20CE2E07-9C38-4831-B6B2-7C7B754F464C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Modules\Lighting\Shadows\Maps">
+      <UniqueIdentifier>{90FAE1CC-2841-49A7-967C-2DC949CD4A47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Modules\Lighting\Shadows\Depth">
+      <UniqueIdentifier>{9F780FF9-E552-4282-902F-076766A47D97}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Modules\Lighting\Shadows\Debug">
+      <UniqueIdentifier>{FF47BAF9-BD6D-42CC-BFFE-7DC5973E8340}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Modules\Render\Modules">
       <UniqueIdentifier>{EAA6EA2C-FE4D-41CC-A1A6-35D68AFDBB17}</UniqueIdentifier>

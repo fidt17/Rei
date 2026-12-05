@@ -1,5 +1,5 @@
 #pragma once
-#include "ShadowDepthPass.h"
+#include "../Depth/ShadowDepthPass.h"
 #include "rei_data_assets/render/RendererSettings.h"
 #include "glm/vec3.hpp"
 #include <array>
@@ -13,7 +13,8 @@ namespace rei::render
 
         bool Render(const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings);
         void Dispose() { _depthPass.Dispose(); }
-        ShadowDepthPass& GetDepthPass() { return _depthPass; }
+        void Bind(i32 unit) { _depthPass.Bind(unit); }
+        void Unbind() { _depthPass.Unbind(); }
         i32 GetCascadeCount() const { return _cascadeCount; }
         const glm::mat4& GetWorldToLightClip(i32 cascade) const { return _worldToLightClip[cascade]; }
         f32 GetCascadeFarDepth(i32 cascade) const { return _cascadeFarDepths[cascade]; }

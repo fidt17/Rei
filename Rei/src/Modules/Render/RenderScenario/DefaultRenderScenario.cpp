@@ -150,7 +150,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     _outline->RenderPass();
-    _lighting->RenderShadowMaps(_directionalLightDepthMap, _spotLightDepthMap);
+    _lighting->RenderShadowMaps();
 
     RenderHdrScene();
     RenderToScreen();
@@ -236,18 +236,12 @@ void rei::render::DefaultRenderScenario::RenderSpotLightPreview(const RenderMode
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     constexpr f32 background[] = {0.025f, 0.025f, 0.025f, 1.0f};
     glClearBufferfv(GL_COLOR, 0, background);
-    if (!_spotLightDepthMap.Render(_lighting->GetSpotShadows(), false)) return;
-
-    if (mode == SpotLightDepth) _spotLightDepthPreview.Render(_spotLightDepthMap);
-    else _spotLightShadowMask.Render(_spotLightDepthMap, _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix());
+    _lighting->RenderSpotLightPreview(mode);
 }
 
 void rei::render::DefaultRenderScenario::Dispose()
 {
-    _spotLightShadowMask.Dispose();
-    _spotLightDepthPreview.Dispose();
-    _spotLightDepthMap.Dispose();
-    _directionalLightDepthMap.Dispose();
+    _lighting->Dispose();
     _gpuScene.Dispose();
     _geometry.Dispose();
     for (const auto& customRenderModule : std::views::reverse(_customRenderModules))
