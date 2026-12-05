@@ -1,4 +1,11 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Newtonsoft.Json.Linq;
 using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Resources;
@@ -12,6 +19,7 @@ using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom;
+using ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Monitor;
 
@@ -47,6 +55,40 @@ public sealed class PropertyHeaderDrawerTests
         public IEnumerable<DataAssetTypeInfo> GetDataAssetTypes() => [type];
         public int AllocateDataAssetTypeId() => throw new NotSupportedException();
         public Task RefreshAsync(IEnumerable<SerializableObjectInfo> declarations) => throw new NotSupportedException();
+    }
+
+    [AvaloniaFact]
+    public void PropertyGroupHeaderUsesGraphiteTextAndDivider()
+    {
+        var styles = Application.Current!.Styles;
+        var fluent = new FluentTheme();
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml"),
+        };
+        styles.Add(fluent);
+        styles.Add(graphite);
+        using var header = new PropertyHeaderViewModel("Simulation");
+        var view = new PropertiesDisplayControl { Value = [header] };
+        var window = new Window { Content = view, Width = 260, Height = 200 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var title = Assert.Single(view.GetVisualDescendants().OfType<TextBlock>(), label => label.Text == header.Text);
+            Assert.Equal(FontWeight.SemiBold, title.FontWeight);
+            Assert.Equal(Color.Parse("#F0EFEC"), Assert.IsAssignableFrom<ISolidColorBrush>(title.Foreground).Color);
+            var group = Assert.IsType<StackPanel>(title.Parent);
+            var divider = Assert.Single(group.Children.OfType<Border>());
+            Assert.Equal(1, divider.Bounds.Height);
+            Assert.Equal(Color.Parse("#2D2D2D"), Assert.IsAssignableFrom<ISolidColorBrush>(divider.Background).Color);
+        }
+        finally
+        {
+            window.Close();
+            styles.Remove(graphite);
+            styles.Remove(fluent);
+        }
     }
 
     [AvaloniaFact]

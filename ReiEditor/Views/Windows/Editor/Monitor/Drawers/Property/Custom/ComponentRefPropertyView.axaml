@@ -21,7 +21,7 @@
                 Classes="rei-muted" TextTrimming="CharacterEllipsis"
                 Text="{Binding PropertyName.Value}" />
 
-            <assets:AssetPickerView Classes="rei-monitor-picker"
+            <assets:AssetPickerView
                 Grid.Column="1"
                 DataContext="{Binding Picker}" />
         </Grid>

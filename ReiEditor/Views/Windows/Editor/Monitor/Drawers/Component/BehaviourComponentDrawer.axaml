@@ -37,14 +37,12 @@
                     <property:PropertiesDisplayControl Value="{Binding Properties}"
                                                        ClipToBounds="{Binding HasEditableColliderShape}" />
                     <ToggleButton Grid.Column="1"
-                                  Classes="EditorIconButton rei-tooltip-target"
-                                  Width="28"
-                                  Height="28"
+                                  Classes="rei-toolbar-toggle rei-tooltip-target"
+                                  Width="{DynamicResource Rei.ToolbarButtonHeight}"
+                                  Height="{DynamicResource Rei.ToolbarButtonHeight}"
+                                  MinHeight="{DynamicResource Rei.ToolbarButtonHeight}"
                                   Margin="0,0,12,0"
                                   VerticalAlignment="Center"
-                                  Background="{StaticResource Dark_4}"
-                                  BorderBrush="{StaticResource Gray_0}"
-                                  BorderThickness="1"
                                   IsVisible="{Binding HasEditableColliderShape}"
                                   IsEnabled="{Binding CanEditColliderShape}"
                                   IsChecked="{Binding IsEditingColliderShape, Mode=TwoWay}">
@@ -53,11 +51,7 @@
                             <Style Selector="ToggleButton">
                                 <Setter Property="AutomationProperties.Name" Value="Edit collider shape" />
                             </Style>
-                            <Style Selector="ToggleButton:not(:checked):pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                <Setter Property="BorderBrush" Value="{StaticResource Gray_4}" />
-                            </Style>
-                            <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
-                                <Setter Property="Background" Value="{DynamicResource Rei.Selected}" />
+                            <Style Selector="ToggleButton:checked">
                                 <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
                             </Style>
                         </ToggleButton.Styles>

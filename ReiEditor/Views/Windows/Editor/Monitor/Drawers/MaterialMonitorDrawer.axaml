@@ -23,7 +23,7 @@
 
         <StackPanel IsVisible="{Binding IsMaterialLoaded}" Spacing="9">
             <ui:ReiFieldRow Header="Shader">
-                <assets:AssetPickerView Classes="rei-monitor-picker" DataContext="{Binding ShaderPicker}" />
+                <assets:AssetPickerView DataContext="{Binding ShaderPicker}" />
             </ui:ReiFieldRow>
 
             <TextBlock IsVisible="{Binding !HasShaderProperties}" Text="{Binding ShaderPropertiesStatusText}"

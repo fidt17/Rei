@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
@@ -43,6 +45,40 @@ public sealed class AssetPickerGraphiteTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var select = picker.GetControl<Button>("SelectButton");
+            var field = picker.GetControl<Border>("LabelBorder");
+            var name = picker.GetControl<TextBlock>("AssetLabel");
+            Assert.Equal(AssetPickerViewModel.EmptyAssetName, name.Text);
+            Assert.Equal(TextTrimming.CharacterEllipsis, name.TextTrimming);
+            Assert.Equal(30, field.Bounds.Height);
+            Assert.Equal(Color.Parse("#151515"), ColorOf(field.Background));
+            Assert.Equal(Color.Parse("#696864"), ColorOf(field.BorderBrush));
+
+            vm.SyncSelectedAsset("1");
+            Assert.Equal("Material 1", name.Text);
+            var center = field.TranslatePoint(new Point(field.Bounds.Width / 2, field.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(center);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Color.Parse("#AEABA7"), ColorOf(field.BorderBrush));
+
+            Assert.True(field.Focus(NavigationMethod.Tab));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Color.Parse("#E7E6E2"), ColorOf(field.BorderBrush));
+
+            vm.SyncSelectedAsset("missing");
+            Assert.Equal(AssetPickerViewModel.MissingAssetName, name.Text);
+            Assert.Equal(Color.Parse("#E87879"), ColorOf(name.Foreground));
+            Assert.Equal(Color.Parse("#E7E6E2"), ColorOf(field.BorderBrush));
+            Assert.True(select.Focus());
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Color.Parse("#E87879"), ColorOf(field.BorderBrush));
+
+            vm.ClearAsset();
+            window.MouseMove(new Point(1, 1));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(AssetPickerViewModel.EmptyAssetName, name.Text);
+            Assert.Equal(Color.Parse("#F0EFEC"), ColorOf(name.Foreground));
+            Assert.Equal(Color.Parse("#696864"), ColorOf(field.BorderBrush));
+
             Assert.IsType<ReiToolTip>(ToolTip.GetTip(select));
             Assert.Equal(Colors.Transparent, ColorOf(select.Background));
             var flyout = Assert.IsType<Flyout>(select.Flyout);

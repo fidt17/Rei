@@ -23,7 +23,7 @@
                 Text="{Binding PropertyName.Value}" />
 
             <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
-                <assets:AssetPickerView Classes="rei-monitor-picker" DataContext="{Binding AssetPicker}" />
+                <assets:AssetPickerView DataContext="{Binding AssetPicker}" />
                 <ui:ReiTexturePreviewButton Grid.Column="1" Margin="6,0,0,0"
                                             PreviewPath="{Binding AssetPicker.SelectedTexturePreviewPath}" />
             </Grid>

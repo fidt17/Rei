@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Themes.Fluent;
@@ -62,14 +63,37 @@ public sealed partial class RectTransformPropertyViewModelTests
         fixture.Runner.EditorActive.Value = true;
         var theme = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
-        Application.Current!.Styles.Add(theme);
-        Application.Current.Styles.Add(styles);
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        var app = Application.Current!;
+        app.Styles.Add(theme);
+        app.Styles.Add(styles);
+        app.Styles.Add(graphite);
         var view = new RectTransformPropertyView { DataContext = vm };
-        var window = new Window { Content = view, Width = 600, Height = 600 };
+        var window = new Window { Content = view, Width = 260, Height = 600 };
         try
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var presets = view.GetControl<ItemsControl>("AnchorPresets").GetVisualDescendants().OfType<ToggleButton>().ToArray();
+            Assert.Equal(16, presets.Length);
+            foreach (var preset in presets) AssertFits(preset);
+
+            var raw = view.GetControl<StackPanel>("RawAnchorFields");
+            Assert.False(raw.IsEffectivelyVisible);
+            view.GetControl<Button>("RawAnchorsToggle").Command!.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(raw.IsEffectivelyVisible);
+            Assert.Equal(4, raw.GetVisualDescendants().OfType<ReiTextBox>().Count());
+            var numberFields = view.GetVisualDescendants().OfType<ReiTextBox>().ToArray();
+            Assert.Equal(10, numberFields.Length);
+            foreach (var field in numberFields)
+            {
+                AssertFits(field);
+                Assert.Equal(30, Assert.IsType<TextBox>(field.Content).Height);
+            }
+
             Assert.Empty(fixture.Api.Requests);
             var inputs = view.GetVisualDescendants().OfType<ReiTextBox>().Take(4).Select(input => (TextBox)input.Content!).ToArray();
             Assert.Equal(4, inputs.Length);
@@ -91,8 +115,17 @@ public sealed partial class RectTransformPropertyViewModelTests
         finally
         {
             window.Close();
-            Application.Current.Styles.Remove(theme);
-            Application.Current.Styles.Remove(styles);
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(styles);
+            app.Styles.Remove(theme);
+        }
+
+        void AssertFits(Control control)
+        {
+            var origin = control.TranslatePoint(default, view)!.Value;
+            Assert.InRange(origin.X, 0, view.Bounds.Width);
+            Assert.InRange(origin.X + control.Bounds.Width, 1, view.Bounds.Width);
+            Assert.True(control.Bounds.Width > 0);
         }
     }
 }

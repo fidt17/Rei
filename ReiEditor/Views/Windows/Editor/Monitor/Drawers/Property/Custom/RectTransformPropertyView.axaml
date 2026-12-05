@@ -3,7 +3,6 @@
              xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:custom="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom"
              xmlns:textBoxes="clr-namespace:ReiEditor.Views.Controls.TextBoxes"
              xmlns:rectTransform="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers.Property.Custom.RectTransform"
              mc:Ignorable="d"
@@ -14,239 +13,92 @@
         <rectTransform:RectTransformPropertyViewModel />
     </Design.DataContext>
 
-    <Border x:Name="Root"
-            Padding="1"
-            Focusable="True">
-        <StackPanel Spacing="6">
-            <Grid ColumnDefinitions="188,*">
-                <StackPanel Grid.Column="0" Spacing="4">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource White}"
-                            Text="{Binding AnchorModeName}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding AnchorPresetName}" />
-                    </StackPanel>
-
-                    <ItemsControl ItemsSource="{Binding Presets}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Rows="4" Columns="4" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.DataTemplates>
-                            <DataTemplate x:DataType="rectTransform:RectTransformAnchorPresetViewModel">
-                                <ToggleButton
-                                    Width="42"
-                                    Height="24"
-                                    MinHeight="0"
-                                    Padding="0"
-                                    Margin="1"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Classes="rei-tooltip-target"
-                                    IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                    PointerPressed="CommitFocusedTextBox_OnPointerPressed"
-                                    Command="{Binding ApplyCommand}">
-                                    <ToolTip.Tip><ui:ReiToolTip Content="{Binding DisplayName}" /></ToolTip.Tip>
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontSize="11"
-                                        Text="{Binding ButtonText}" />
-                                </ToggleButton>
-                            </DataTemplate>
-                        </ItemsControl.DataTemplates>
-                    </ItemsControl>
-                </StackPanel>
-
-                <StackPanel Grid.Column="1" 
-                            Margin="5,15,0,0"
-                            Spacing="4">
-                    <Grid ColumnDefinitions="Auto,64,Auto,64">
-                        <TextBlock
-                            Grid.Column="0"
-                            Width="48"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding HorizontalPrimaryLabel}" />
-                        <textBoxes:ReiTextBox
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            MaxWidth="64"
-                            IsFloat="True"
-                            Text="{Binding HorizontalPrimaryValue, Mode=TwoWay}" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Width="48"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding HorizontalSecondaryLabel}" />
-                        <textBoxes:ReiTextBox
-                            Grid.Column="3"
-                            VerticalAlignment="Center"
-                            MaxWidth="64"
-                            IsFloat="True"
-                            Text="{Binding HorizontalSecondaryValue, Mode=TwoWay}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="Auto,64,Auto,64">
-                        <TextBlock
-                            Grid.Column="0"
-                            Width="48"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding VerticalPrimaryLabel}" />
-                        <textBoxes:ReiTextBox
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            MaxWidth="64"
-                            IsFloat="True"
-                            Text="{Binding VerticalPrimaryValue, Mode=TwoWay}" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Width="48"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding VerticalSecondaryLabel}" />
-                        <textBoxes:ReiTextBox
-                            Grid.Column="3"
-                            VerticalAlignment="Center"
-                            MaxWidth="64"
-                            IsFloat="True"
-                            Text="{Binding VerticalSecondaryValue, Mode=TwoWay}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="Auto,64,Auto,64">
-                        <TextBlock
-                            Grid.Column="0"
-                            Width="48"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="Pivot X" />
-                        <textBoxes:ReiTextBox
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            MaxWidth="64"
-                            IsFloat="True"
-                            Text="{Binding PivotX, Mode=TwoWay}" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Width="48"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="Pivot Y" />
-                        <textBoxes:ReiTextBox
-                            Grid.Column="3"
-                            VerticalAlignment="Center"
-                            MaxWidth="64"
-                            IsFloat="True"
-                            Text="{Binding PivotY, Mode=TwoWay}" />
-                    </Grid>
-
-                    <StackPanel Orientation="Vertical" Spacing="6">
-                        <TextBlock
-                            FontSize="12"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding StretchXLabel}" />
-                        <TextBlock
-                            FontSize="12"
-                            Foreground="{StaticResource Gray_4}"
-                            Text="{Binding StretchYLabel}" />
-                        <Button
-                            MinHeight="0"
-                            Padding="6,2"
-                            PointerPressed="CommitFocusedTextBox_OnPointerPressed"
-                            Command="{Binding ToggleRawAnchorsCommand}">
-                            <TextBlock FontSize="12" Text="Raw" />
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
-            </Grid>
-
-            <StackPanel IsVisible="{Binding IsRawAnchorsVisible}" Spacing="4">
-                <Grid ColumnDefinitions="110,Auto,64,Auto,64">
-                    <TextBlock
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="Anchor Min" />
-                    <TextBlock
-                        Grid.Column="1"
-                        Margin="0,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="X" />
-                    <textBoxes:ReiTextBox
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        IsFloat="True"
-                        Text="{Binding AnchorMinX, Mode=TwoWay}" />
-                    <TextBlock
-                        Grid.Column="3"
-                        Margin="8,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="Y" />
-                    <textBoxes:ReiTextBox
-                        Grid.Column="4"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        IsFloat="True"
-                        Text="{Binding AnchorMinY, Mode=TwoWay}" />
+    <Border Name="Root" Padding="1" Focusable="True">
+        <StackPanel Spacing="{DynamicResource Rei.SpaceSmall}">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,6,*">
+                    <TextBlock FontSize="{DynamicResource Rei.BodySize}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Rei.Text}" Text="{Binding AnchorModeName}" />
+                    <TextBlock Grid.Column="2" Classes="rei-muted" FontSize="{DynamicResource Rei.BodySize}"
+                               TextTrimming="CharacterEllipsis" Text="{Binding AnchorPresetName}" />
                 </Grid>
 
-                <Grid ColumnDefinitions="110,Auto,64,Auto,64">
-                    <TextBlock
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="Anchor Max" />
-                    <TextBlock
-                        Grid.Column="1"
-                        Margin="0,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="X" />
-                    <textBoxes:ReiTextBox
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        IsFloat="True"
-                        Text="{Binding AnchorMaxX, Mode=TwoWay}" />
-                    <TextBlock
-                        Grid.Column="3"
-                        Margin="8,0,5,0"
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{StaticResource Gray_4}"
-                        Text="Y" />
-                    <textBoxes:ReiTextBox
-                        Grid.Column="4"
-                        VerticalAlignment="Center"
-                        MaxWidth="64"
-                        IsFloat="True"
-                        Text="{Binding AnchorMaxY, Mode=TwoWay}" />
+                <ItemsControl Name="AnchorPresets" ItemsSource="{Binding Presets}" MaxWidth="176" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="4" Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="rectTransform:RectTransformAnchorPresetViewModel">
+                            <ToggleButton Classes="rei-toolbar-toggle rei-tooltip-target" Width="42" Margin="1"
+                                          AutomationProperties.Name="{Binding DisplayName}" Content="{Binding ButtonText}"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}" Command="{Binding ApplyCommand}"
+                                          PointerPressed="CommitFocusedTextBox_OnPointerPressed">
+                                <ToolTip.Tip><ui:ReiToolTip Content="{Binding DisplayName}" /></ToolTip.Tip>
+                            </ToggleButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="46,*,8,46,*">
+                    <TextBlock Classes="rei-muted" VerticalAlignment="Center" Text="{Binding HorizontalPrimaryLabel}" />
+                    <textBoxes:ReiTextBox Grid.Column="1" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding HorizontalPrimaryValue, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="3" Classes="rei-muted" VerticalAlignment="Center" Text="{Binding HorizontalSecondaryLabel}" />
+                    <textBoxes:ReiTextBox Grid.Column="4" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding HorizontalSecondaryValue, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="46,*,8,46,*">
+                    <TextBlock Classes="rei-muted" VerticalAlignment="Center" Text="{Binding VerticalPrimaryLabel}" />
+                    <textBoxes:ReiTextBox Grid.Column="1" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding VerticalPrimaryValue, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="3" Classes="rei-muted" VerticalAlignment="Center" Text="{Binding VerticalSecondaryLabel}" />
+                    <textBoxes:ReiTextBox Grid.Column="4" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding VerticalSecondaryValue, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="46,*,8,46,*">
+                    <TextBlock Classes="rei-muted" VerticalAlignment="Center" Text="Pivot X" />
+                    <textBoxes:ReiTextBox Grid.Column="1" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding PivotX, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="3" Classes="rei-muted" VerticalAlignment="Center" Text="Pivot Y" />
+                    <textBoxes:ReiTextBox Grid.Column="4" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding PivotY, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Rei.SpaceSmall}" VerticalAlignment="Center">
+                    <TextBlock Classes="rei-muted" FontSize="12" Text="{Binding StretchXLabel}" />
+                    <TextBlock Classes="rei-muted" FontSize="12" Text="{Binding StretchYLabel}" />
+                </StackPanel>
+                <Button Grid.Column="1" Name="RawAnchorsToggle" Classes="rei quiet rei-toolbar-action" Content="Raw anchors"
+                        PointerPressed="CommitFocusedTextBox_OnPointerPressed" Command="{Binding ToggleRawAnchorsCommand}" />
+            </Grid>
+
+            <StackPanel Name="RawAnchorFields" IsVisible="{Binding IsRawAnchorsVisible}" Spacing="4">
+                <Grid ColumnDefinitions="74,14,*,8,14,*">
+                    <TextBlock Classes="rei-muted" VerticalAlignment="Center" Text="Anchor Min" />
+                    <TextBlock Grid.Column="1" Classes="rei-muted" VerticalAlignment="Center" Text="X" />
+                    <textBoxes:ReiTextBox Grid.Column="2" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding AnchorMinX, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="4" Classes="rei-muted" VerticalAlignment="Center" Text="Y" />
+                    <textBoxes:ReiTextBox Grid.Column="5" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding AnchorMinY, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="74,14,*,8,14,*">
+                    <TextBlock Classes="rei-muted" VerticalAlignment="Center" Text="Anchor Max" />
+                    <TextBlock Grid.Column="1" Classes="rei-muted" VerticalAlignment="Center" Text="X" />
+                    <textBoxes:ReiTextBox Grid.Column="2" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding AnchorMaxX, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="4" Classes="rei-muted" VerticalAlignment="Center" Text="Y" />
+                    <textBoxes:ReiTextBox Grid.Column="5" Classes="rei-inspector-input" IsFloat="True"
+                                         Text="{Binding AnchorMaxY, Mode=TwoWay}" />
                 </Grid>
             </StackPanel>
         </StackPanel>

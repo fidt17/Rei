@@ -17,9 +17,10 @@
         Padding="{Binding RowsPadding, RelativeSource={RelativeSource AncestorType=property1:PropertiesDisplayControl}}">
         <ItemsControl.DataTemplates>
             <DataTemplate DataType="property:PropertyHeaderViewModel">
-                <StackPanel Margin="1,12,1,6" Spacing="5">
-                    <TextBlock Text="{Binding Text}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Gray_2}" TextWrapping="Wrap" />
-                    <Border Height="1" Background="{StaticResource Dark_4}" />
+                <StackPanel Margin="1,12,1,6" Spacing="{DynamicResource Rei.Density.CompactGap}">
+                    <TextBlock Text="{Binding Text}" FontSize="{DynamicResource Rei.BodySize}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Rei.Text}" TextWrapping="Wrap" />
+                    <Border Height="{DynamicResource Rei.DividerSize}" Background="{DynamicResource Rei.Border}" />
                 </StackPanel>
             </DataTemplate>
             <DataTemplate DataType="property:StringPropertyViewModel">

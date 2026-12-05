@@ -10,79 +10,39 @@
              x:DataType="vm:AssetPickerViewModel">
 
     <UserControl.Styles>
-        <Style Selector="Border#PickerSurface">
-            <Setter Property="Padding" Value="1" />
-        </Style>
-        <Style Selector=":is(UserControl).rei-monitor-picker Border#PickerSurface">
-            <Setter Property="Padding" Value="0" />
-        </Style>
         <Style Selector="Border.asset-name">
-            <Setter Property="BorderBrush" Value="{StaticResource Gray_0}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{StaticResource Dark_3}" />
-            <Setter Property="CornerRadius" Value="2" />
-            <Setter Property="Height" Value="26" />
-        </Style>
-        <Style Selector="Label#AssetLabel">
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Margin" Value="15,0" />
-        </Style>
-        <Style Selector="Border.asset-name.missing">
-            <Setter Property="BorderBrush" Value="{StaticResource Error}" />
-        </Style>
-        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name">
             <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="BorderThickness" Value="{DynamicResource Rei.Stroke}" />
             <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
             <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+            <Setter Property="Padding" Value="{DynamicResource Rei.InputPadding}" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
-        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name:pointerover">
+        <Style Selector="Border.asset-name:pointerover:not(.missing)">
             <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
         </Style>
-        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name:focus-visible">
-            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
-        </Style>
-        <Style Selector=":is(UserControl).rei-monitor-picker Border.asset-name.missing">
+        <Style Selector="Border.asset-name.missing">
             <Setter Property="BorderBrush" Value="{DynamicResource Rei.Danger}" />
         </Style>
-        <Style Selector=":is(UserControl).rei-monitor-picker Label#AssetLabel">
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Margin" Value="8,0" />
-            <Setter Property="ContentTemplate">
-                <DataTemplate>
-                    <TextBlock Text="{ReflectionBinding}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Rei.Text}" />
-                </DataTemplate>
-            </Setter>
+        <Style Selector="Border.asset-name > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+        </Style>
+        <Style Selector="Border.asset-name.missing > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Danger}" />
+        </Style>
+        <Style Selector="Border.asset-name:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
         </Style>
     </UserControl.Styles>
 
-    <Border Name="PickerSurface"
-            DragDrop.AllowDrop="True">
-        <Grid ColumnDefinitions="*, Auto" VerticalAlignment="Center">
-            <Border
-                x:Name="LabelBorder"
-                Classes="asset-name"
-                Grid.Column="0"
-                Margin="0,0,6,0"
-                VerticalAlignment="Center"
-                Focusable="True"
-                Cursor="Hand"
-                PointerPressed="LabelBorder_OnPointerPressed"
-                KeyDown="LabelBorder_OnKeyDown"
-                Classes.missing="{Binding IsMissingAsset}">
-                <Border.Styles>
-                    <Style Selector="Border:pointerover">
-                        <Setter Property="BorderBrush" Value="{StaticResource Gray_3}"></Setter>
-                    </Style>
-                    <Style Selector="Border:focus">
-                        <Setter Property="BorderBrush" Value="{StaticResource Gray_3}"></Setter>
-                    </Style>
-                </Border.Styles>
-                <Label Name="AssetLabel"
-                    Background="{StaticResource Clear}"
-                    Foreground="{StaticResource Gray_3}"
-                    VerticalContentAlignment="Center"
-                    Content="{Binding AssetName}" />
+    <Border DragDrop.AllowDrop="True">
+        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <Border Name="LabelBorder" Classes="asset-name" Classes.missing="{Binding IsMissingAsset}"
+                    Margin="0,0,6,0" VerticalAlignment="Center" Focusable="True" Cursor="Hand"
+                    PointerPressed="LabelBorder_OnPointerPressed" KeyDown="LabelBorder_OnKeyDown">
+                <TextBlock Name="AssetLabel" Text="{Binding AssetName}" VerticalAlignment="Center"
+                           FontSize="{DynamicResource Rei.BodySize}" TextTrimming="CharacterEllipsis" />
             </Border>
 
             <Button x:Name="SelectButton"

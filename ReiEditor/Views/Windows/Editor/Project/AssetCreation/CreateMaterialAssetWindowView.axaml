@@ -21,7 +21,7 @@
                 </ui:ReiFieldRow>
                 <ui:ReiFieldRow Header="Shader" Classes.with-message="{Binding ShaderError, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}">
                     <StackPanel Spacing="4">
-                        <assets:AssetPickerView Name="ShaderPicker" Classes="rei-monitor-picker" DataContext="{Binding ShaderPicker}" />
+                        <assets:AssetPickerView Name="ShaderPicker" DataContext="{Binding ShaderPicker}" />
                         <TextBlock Name="ShaderError" Classes="rei-error" Text="{Binding ShaderError}" IsVisible="{Binding ShaderError, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
                                    TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>

@@ -286,6 +286,10 @@ public sealed class BehaviourComponentDrawerViewModelTests
             var toggle = view.GetVisualDescendants().OfType<ToggleButton>()
                 .Single(button => AutomationProperties.GetName(button) == "Edit collider shape");
             Assert.True(Assert.IsType<Image>(toggle.Content).IsVisible);
+            Assert.IsType<ReiToolTip>(ToolTip.GetTip(toggle));
+            Assert.Contains("rei-toolbar-toggle", toggle.Classes);
+            Assert.Equal(new Size(28, 28), toggle.Bounds.Size);
+            Assert.Equal(Colors.Transparent, Assert.IsAssignableFrom<ISolidColorBrush>(toggle.Background).Color);
             var rows = view.GetVisualDescendants().OfType<Vector3PropertyView>().ToArray();
             Assert.Equal(2, rows.Length);
             var left = toggle.TranslatePoint(default, window)!.Value;
@@ -343,8 +347,10 @@ public sealed class BehaviourComponentDrawerViewModelTests
             new TestBehaviourComponentsService(), new TestEntityManagementService(), controls);
         var theme = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(theme);
         Application.Current.Styles.Add(styles);
+        Application.Current.Styles.Add(graphite);
         var view = new BehaviourComponentDrawer { DataContext = drawer };
         var window = new Window { Width = 450, Height = 180, Content = new StackPanel { Children = { view } } };
         try
@@ -370,6 +376,7 @@ public sealed class BehaviourComponentDrawerViewModelTests
         finally
         {
             window.Close();
+            Application.Current.Styles.Remove(graphite);
             Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }
