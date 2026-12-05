@@ -382,9 +382,12 @@ namespace rei::render
         if (data.contains("ShaderAssetId") && data.at("ShaderAssetId").is_string())
         {
             const auto shaderAssetId = data.at("ShaderAssetId").get<std::string>();
-            _shader = shaderAssetId.empty()
-                ? assets::AssetRef<Shader>()
-                : GetAssetManager().GetById<Shader>(shaderAssetId);
+            if (_shader.Id != shaderAssetId || (!shaderAssetId.empty() && !_shader.IsLoaded()))
+            {
+                _shader = shaderAssetId.empty()
+                    ? assets::AssetRef<Shader>()
+                    : GetAssetManager().GetById<Shader>(shaderAssetId);
+            }
         }
 
         if (data.contains("UseDepth") && data.at("UseDepth").is_boolean())
@@ -399,12 +402,21 @@ namespace rei::render
 
         if (!data.contains("Properties") || !data.at("Properties").is_object()) return;
 
-        _properties.clear();
-        _propertyBindings.clear();
-        for (const auto& [uniformName, value] : data.at("Properties").items())
+        const auto& properties = data.at("Properties");
+        std::erase_if(_properties, [&](const auto& current)
+        {
+            if (properties.contains(current.first)) return false;
+            _propertyBindings.erase(current.first);
+            return true;
+        });
+
+        for (const auto& [uniformName, value] : properties.items())
         {
             if (uniformName.empty()) continue;
-            _properties[uniformName] = value;
+            const auto current = _properties.find(uniformName);
+            if (current != _properties.end() && current->second.type() == value.type() && current->second == value) continue;
+
+            _properties.insert_or_assign(uniformName, value);
             UpdatePropertyBinding(uniformName, value);
         }
     }

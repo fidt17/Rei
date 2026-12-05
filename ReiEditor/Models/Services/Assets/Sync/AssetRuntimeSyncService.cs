@@ -42,6 +42,10 @@ public class AssetRuntimeSyncService : IAssetRuntimeSyncService
         return success;
     }
 
+    public bool TryQueueAssetDataPreview(string assetId, string jsonData) => !string.IsNullOrWhiteSpace(assetId)
+        && RuntimeAssetTypeResolver.TryResolveAssetType(_assetRegistry, assetId, out _)
+        && _assetApi.TryQueueAssetDataPreview(assetId, jsonData);
+
     public bool TrySetAssetData(string assetId, string jsonData)
     {
         if (string.IsNullOrWhiteSpace(assetId)) return false;

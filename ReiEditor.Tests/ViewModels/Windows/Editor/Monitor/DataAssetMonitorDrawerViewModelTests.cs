@@ -47,6 +47,8 @@ public sealed class DataAssetMonitorDrawerViewModelTests
         private readonly SerializedPropertiesService _properties = new(null!, new TestLogger<SerializedPropertiesService>());
 
         public int SyncCount { get; private set; }
+        public int PreviewCount { get; private set; }
+        public bool TryQueueRuntimePreview(DataAsset asset) { PreviewCount++; return true; }
         public Task<DataAsset?> Load(string assetId) => load;
         public bool TrySyncRuntime(DataAsset asset) { SyncCount++; return true; }
         public Task<DataAsset?> Create(int dataAssetTypeId, string projectPath) => throw new NotSupportedException();
@@ -317,9 +319,8 @@ public sealed class DataAssetMonitorDrawerViewModelTests
         Assert.Same(color, Assert.Single(drawer.Properties));
         var afterAlpha = original with { A = 0.25f };
         AssertColor(afterAlpha);
-        var wait = System.Diagnostics.Stopwatch.StartNew();
-        while (assets.SyncCount == 0 && wait.Elapsed < TimeSpan.FromSeconds(2)) await Task.Delay(10);
-        Assert.Equal(1, assets.SyncCount);
+        Assert.Equal(2, assets.PreviewCount);
+        Assert.Equal(0, assets.SyncCount);
         Assert.False(history.CanUndo);
         color.EndColorDrag();
         Assert.Equal(0.1, Assert.IsType<double>(channels["r"].Value));
@@ -508,19 +509,15 @@ public sealed class DataAssetMonitorDrawerViewModelTests
         slider.SetSliderValue(0.5);
         Assert.Equal(0.5f, Convert.ToSingle(property.Value));
         Assert.False(history.CanUndo);
-        var wait = System.Diagnostics.Stopwatch.StartNew();
-        while (assets.SyncCount == 0 && wait.Elapsed < TimeSpan.FromSeconds(2))
-        {
-            Thread.Sleep(10);
-            Dispatcher.UIThread.RunJobs();
-        }
-        Assert.Equal(1, assets.SyncCount);
+        Assert.Equal(1, assets.PreviewCount);
+        Assert.Equal(0, assets.SyncCount);
 
         slider.SetSliderValue(0.75);
         Assert.Equal(0.75f, Convert.ToSingle(property.Value));
         Assert.False(history.CanUndo);
         slider.EndSliderDrag();
-        Assert.Equal(2, assets.SyncCount);
+        Assert.Equal(2, assets.PreviewCount);
+        Assert.Equal(1, assets.SyncCount);
 
         Assert.True(history.CanUndo);
         await history.UndoAsync();

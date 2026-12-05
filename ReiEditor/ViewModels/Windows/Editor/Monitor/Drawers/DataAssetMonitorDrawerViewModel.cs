@@ -71,6 +71,7 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
     private readonly List<(SerializedProperty Property, Action<object?> Handler)> _subscriptions = new();
     private readonly Dictionary<string, BaseViewModel> _propertyRows = new(StringComparer.Ordinal);
     private SerializedProperty? _previewProperty;
+    private bool _hasRuntimePreview;
     private CancellationTokenSource? _runtimeSyncDebounceCts;
 
 #pragma warning disable CS8618
@@ -184,8 +185,10 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
             recordRangeDrag: previewRange || previewNestedRange ? (field, before) => RecordDrag(asset, field, before) : null);
         Action<object?> handler = _ =>
         {
-            if (_setProperty?.IsApplying(property) != true)
-                ScheduleRuntimeSync(keepPending: previewRange || previewColor || previewNestedRange || ReferenceEquals(property, _previewProperty));
+            if (_setProperty?.IsApplying(property) == true) return;
+            var preview = previewRange || previewColor || previewNestedRange || ReferenceEquals(property, _previewProperty);
+            if (preview && _dataAssetService.TryQueueRuntimePreview(asset)) _hasRuntimePreview = true;
+            else ScheduleRuntimeSync(keepPending: preview);
         };
         property.ValueChangedEvent += handler;
         _subscriptions.Add((property, handler));
@@ -256,7 +259,8 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
 
     private void FlushPendingRuntimeSync()
     {
-        if (_runtimeSyncDebounceCts == null) return;
+        if (_runtimeSyncDebounceCts == null && !_hasRuntimePreview) return;
+        _hasRuntimePreview = false;
         CancelRuntimeSync();
         SyncRuntimeImmediate();
     }

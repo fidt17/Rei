@@ -42,6 +42,7 @@ public sealed class PropertyHeaderDrawerTests
     {
         public int SyncCount { get; private set; }
         public Task<DataAsset?> Load(string id) => Task.FromResult<DataAsset?>(asset);
+        public bool TryQueueRuntimePreview(DataAsset asset) => false;
         public bool TrySyncRuntime(DataAsset value) { SyncCount++; return true; }
         public Task<DataAsset?> Create(int id, string path) => throw new NotSupportedException();
         public bool TryGetDataAssetTypeId(string id, out int typeId) => throw new NotSupportedException();

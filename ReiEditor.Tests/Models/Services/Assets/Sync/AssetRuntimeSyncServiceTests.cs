@@ -1,4 +1,5 @@
 using ReiEditor.Models.Services.Assets;
+using ReiEditor.Models.Services.Assets.DataAssets;
 using ReiEditor.Models.Services.Assets.Meta;
 using ReiEditor.Models.Services.Assets.Sync;
 using ReiEditor.Models.Services.Engine.Api;
@@ -50,6 +51,12 @@ public sealed class AssetRuntimeSyncServiceTests
             ThrowIfConfigured();
             Calls.Add(("get", assetId, assetType, ""));
             jsonData = GetResponse;
+            return Result;
+        }
+
+        public bool TryQueueAssetDataPreview(string assetId, string jsonData)
+        {
+            Calls.Add(("preview", assetId, "", jsonData));
             return Result;
         }
 
@@ -160,6 +167,20 @@ public sealed class AssetRuntimeSyncServiceTests
         var actual = Assert.Throws<InvalidOperationException>(() => service.TrySetAssetData("material", "{}"));
 
         Assert.Same(expected, actual);
+    }
+
+    [Fact]
+    public void MaterialAndDataAssetPreviewsUseTheSameTransport()
+    {
+        using var fixture = new TemporaryProjectFixture();
+        var api = new TestAssetApi();
+        var service = CreateService(fixture, api, out var registry);
+        registry.RegisterNewAssets([new DataAssetInfo(new AssetMeta("config"), fixture.Directory.GetPath("Project", "config.asset"), 1)]);
+
+        Assert.True(service.TryQueueAssetDataPreview("material", "{\"r\":0.5}"));
+        Assert.True(service.TryQueueAssetDataPreview("config", "{\"exposure\":-2}"));
+        Assert.False(service.TryQueueAssetDataPreview("missing", "{}"));
+        Assert.Equal(new[] { ("preview", "material", "", "{\"r\":0.5}"), ("preview", "config", "", "{\"exposure\":-2}") }, api.Calls);
     }
 
     private static AssetRuntimeSyncService CreateService(TemporaryProjectFixture fixture, TestAssetApi api, out AssetRegistry registry)

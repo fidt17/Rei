@@ -82,6 +82,12 @@ public sealed class MaterialMonitorDrawerViewModelTests
     private sealed class TestAssetRuntimeSyncService : IAssetRuntimeSyncService
     {
         public List<(string Id, string Json)> Writes { get; } = [];
+        public List<(string Id, string Json)> Previews { get; } = [];
+        public bool TryQueueAssetDataPreview(string assetId, string jsonData)
+        {
+            Previews.Add((assetId, jsonData));
+            return IsLoadedInRuntime;
+        }
         public string RuntimeJson { get; set; } = "";
         public bool IsLoadedInRuntime { get; set; } = true;
         public int ReadCount { get; private set; }
@@ -372,27 +378,35 @@ public sealed class MaterialMonitorDrawerViewModelTests
         Dispatcher.UIThread.RunJobs();
         AssertState(2.5f, 1, "");
 
+        const float finalAlpha = 0.5865458f;
         color.BeginColorDrag();
         color.A = 0.75f;
-        color.A = 0.5f;
-        AssertState(2.5f, 0.5f, "");
+        color.A = finalAlpha;
+        AssertState(2.5f, finalAlpha, "");
 
-        await WaitFor(() => runtime.Writes.Count == 2);
-        var echoed = JObject.Parse(runtime.Writes[^1].Json);
-        Assert.True(echoed.Remove(nameof(Asset.SerializerVersion)));
-        runtime.RuntimeJson = echoed.ToString();
+        Assert.Equal(new[] { 0.75f, finalAlpha }, runtime.Previews.Select(item => JObject.Parse(item.Json)["Properties"]!["tint"]!["a"]!.Value<float>()));
+        runtime.RuntimeJson = Assert.Single(runtime.Writes).Json;
         var readsBeforeEcho = runtime.ReadCount;
+        await Task.Delay(250);
+        Assert.Equal(readsBeforeEcho, runtime.ReadCount);
+        AssertState(2.5f, finalAlpha, "");
+        color.EndColorDrag();
+        Assert.Equal(2, runtime.Writes.Count);
+        var echoed = JObject.Parse(runtime.Writes[^1].Json);
+        echoed.Remove(nameof(Asset.SerializerVersion));
+        runtime.RuntimeJson = echoed.ToString();
+        var committedTint = material.Properties["tint"];
         await WaitFor(() => runtime.ReadCount > readsBeforeEcho);
+        Assert.Same(committedTint, material.Properties["tint"]);
         Assert.Same(color, Assert.Single(drawer.ShaderProperties.OfType<ColorPropertyViewModel>()));
         runtime.RuntimeJson = "";
-        color.EndColorDrag();
         Assert.True(texture.TryAssignAssetFromPath("C:/Assets/paint.png"));
-        AssertState(2.5f, 0.5f, "paint");
+        AssertState(2.5f, finalAlpha, "paint");
         texture.ClearAsset();
-        AssertState(2.5f, 0.5f, "");
+        AssertState(2.5f, finalAlpha, "");
 
         runtime.IsLoadedInRuntime = false;
-        foreach (var (strength, alpha, id) in new[] { (2.5f, 0.5f, "paint"), (2.5f, 0.5f, ""), (2.5f, 1f, ""), (1f, 1f, "") })
+        foreach (var (strength, alpha, id) in new[] { (2.5f, finalAlpha, "paint"), (2.5f, finalAlpha, ""), (2.5f, 1f, ""), (1f, 1f, "") })
         {
             await history.UndoAsync();
             AssertState(strength, alpha, id);
@@ -400,7 +414,7 @@ public sealed class MaterialMonitorDrawerViewModelTests
         Assert.False(material.Properties.ContainsKey("texture"));
         Assert.False(material.Properties.ContainsKey("tint"));
         Assert.False(history.CanUndo);
-        foreach (var (strength, alpha, id) in new[] { (2.5f, 1f, ""), (2.5f, 0.5f, ""), (2.5f, 0.5f, "paint"), (2.5f, 0.5f, "") })
+        foreach (var (strength, alpha, id) in new[] { (2.5f, 1f, ""), (2.5f, finalAlpha, ""), (2.5f, finalAlpha, "paint"), (2.5f, finalAlpha, "") })
         {
             await history.RedoAsync();
             AssertState(strength, alpha, id);

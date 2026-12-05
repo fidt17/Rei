@@ -8,5 +8,6 @@ public interface IDataAssetService
     Task<DataAsset?> Load(string assetId);
     bool TryGetDataAssetTypeId(string assetId, out int dataAssetTypeId);
     bool TrySetProperty(DataAsset asset, string propertyName, object? value, out bool runtimeSynced);
+    bool TryQueueRuntimePreview(DataAsset asset);
     bool TrySyncRuntime(DataAsset asset);
 }

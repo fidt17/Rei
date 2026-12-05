@@ -37,6 +37,12 @@ public sealed class RangePropertyDrawerTests
     {
         public int SyncCount { get; private set; }
         public JObject? LastSynced { get; private set; }
+        public JObject? LastPreview { get; private set; }
+        public bool TryQueueRuntimePreview(DataAsset value)
+        {
+            LastPreview = SerializedPropertyJsonConverter.SerializeRuntimeProperties(value.Properties.Values);
+            return true;
+        }
         public Task<DataAsset?> Load(string id) => Task.FromResult<DataAsset?>(asset);
         public bool TrySyncRuntime(DataAsset value)
         {
@@ -161,13 +167,14 @@ public sealed class RangePropertyDrawerTests
         range.BeginSliderDrag();
         range.SetSliderValue(5.8);
         Assert.Equal(6, asset.GetProperty("Count").Value);
-        var wait = System.Diagnostics.Stopwatch.StartNew();
-        while (assets.SyncCount == 0 && wait.Elapsed < TimeSpan.FromSeconds(2)) await Task.Delay(10);
-        Assert.Equal(6, assets.LastSynced?["Count"]?["Value"]?.Value<int>());
+        Assert.Equal(6, assets.LastPreview?["Count"]?["Value"]?.Value<int>());
+        Assert.Equal(0, assets.SyncCount);
         Assert.False(history.CanUndo);
         range.SetSliderValue(8);
+        Assert.Equal(8, assets.LastPreview?["Count"]?["Value"]?.Value<int>());
         range.EndSliderDrag();
         Assert.Equal(8, range.SliderValue);
+        Assert.Equal(1, assets.SyncCount);
         Assert.Equal(8, assets.LastSynced?["Count"]?["Value"]?.Value<int>());
         Assert.True(history.CanUndo);
 

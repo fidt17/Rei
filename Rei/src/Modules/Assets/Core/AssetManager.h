@@ -4,6 +4,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -62,6 +63,10 @@ namespace rei::assets
         REI_API bool TryGetLoadedAssetData(const std::string& id, nlohmann::json& data) const;
         REI_API bool TrySetLoadedAssetData(const std::string& id, const nlohmann::json& data);
 
+        REI_API void QueueDataPreview(std::string id, std::string json);
+        REI_API void DiscardDataPreview(const std::string& id);
+        void ApplyDataPreviews();
+
         REI_API void DeleteTmpFiles();
 
     private:
@@ -74,6 +79,9 @@ namespace rei::assets
 
         u32 _runtimeAssetCounter = 0;
         std::atomic<bool> _isUnloadingAllAssets = false;
+
+        std::mutex _dataPreviewMutex;
+        std::unordered_map<std::string, std::string> _dataPreviews;
 
         template <typename T>
         REI_API void QueueDeferredPostLoad(const AssetRef<T>& ref);

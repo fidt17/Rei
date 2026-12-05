@@ -94,8 +94,10 @@ namespace rei::internal::engine
             updateStopwatch->Stop();
         });
 
-        const auto renderFrame = [renderer]
+        const bool previewAssets = GetEngine().IsEditor();
+        const auto renderFrame = [renderer, previewAssets]
         {
+            if (previewAssets) GetAssetManager().ApplyDataPreviews();
             const auto& profile = GetEngine().GetProjectRendererSettings();
             renderer->Render(profile.IsLoaded() ? *profile.Get() : render::RendererSettings::Fallback());
         };

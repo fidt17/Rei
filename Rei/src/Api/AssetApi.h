@@ -100,6 +100,16 @@ REI_EXTERN_API inline bool GetAssetData(const char* assetId, const char* assetTy
     return success;
 }
 
+REI_EXTERN_API inline bool QueueAssetDataPreview(const char* assetId, const char* json)
+{
+    if (!assetId || *assetId == '\0' || !json || *json == '\0') return false;
+
+    auto& engine = rei::GetEngine();
+    if (!engine.IsRunning() || !engine.IsEditor()) return false;
+    rei::GetAssetManager().QueueDataPreview(assetId, json);
+    return true;
+}
+
 REI_EXTERN_API inline bool SetAssetData(const char* assetId, const char* assetType, const char* json)
 {
     if (assetId == nullptr || assetType == nullptr || json == nullptr) return false;
@@ -113,6 +123,7 @@ REI_EXTERN_API inline bool SetAssetData(const char* assetId, const char* assetTy
     {
         try
         {
+            rei::GetAssetManager().DiscardDataPreview(assetIdStr);
             success = DispatchTrySetAssetData(assetIdStr, assetTypeStr, jsonStr);
         }
         catch (const std::exception& e)

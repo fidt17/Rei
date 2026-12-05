@@ -37,6 +37,22 @@ public class AssetApi : IAssetApi
         }
     }
 
+    private delegate bool QueueAssetDataPreviewDelegate([MarshalAs(UnmanagedType.LPUTF8Str)] string assetId, [MarshalAs(UnmanagedType.LPUTF8Str)] string jsonData);
+
+    public bool TryQueueAssetDataPreview(string assetId, string jsonData)
+    {
+        if (!_engineApi.IsEngineRunning || string.IsNullOrWhiteSpace(assetId) || string.IsNullOrEmpty(jsonData)) return false;
+        if (!_engineApi.HasExport("QueueAssetDataPreview")) return false;
+        try
+        {
+            return _engineApi.Invoke<bool>(typeof(QueueAssetDataPreviewDelegate), "QueueAssetDataPreview", assetId, jsonData);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     private delegate bool SetAssetDataDelegate(string assetId, string assetType, [MarshalAs(UnmanagedType.LPUTF8Str)] string jsonData);
     public bool TrySetAssetData(string assetId, string assetType, string jsonData)
     {

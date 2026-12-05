@@ -86,6 +86,8 @@ public sealed class DataAssetService : IDataAssetService
         return true;
     }
 
+    public bool TryQueueRuntimePreview(DataAsset asset) => _assetRuntimeSyncService.TryQueueAssetDataPreview(asset.AssetId, SerializeRuntimeData(asset));
+
     public bool TrySyncRuntime(DataAsset asset) => _assetRuntimeSyncService.TrySetAssetData(asset.AssetId, SerializeRuntimeData(asset));
 
     private static string SerializeRuntimeData(DataAsset asset) => SerializedPropertyJsonConverter.SerializeRuntimeProperties(asset.Properties.Values).ToString(Formatting.None);

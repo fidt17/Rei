@@ -8,6 +8,20 @@ internal static class AssetAssertions
     public const string ALTERNATE_ID = "b7662265-f06c-43c2-a5f0-bb861c0ab201";
     public const string MATERIAL_ID = "rei_simple_lit.mat";
 
+    public const string PROJECT_MATERIAL_ID = "95bd8f29-aa9b-4fa8-9f69-dd7880261577";
+
+    public static string ProjectMaterialPath(EngineIntegrationHarness engine) =>
+        Path.Combine(engine.ProjectDirectory, "Project", "Materials", "Preview.mat");
+
+    public static async Task PrepareProjectMaterialAsync(EngineIntegrationHarness engine)
+    {
+        await engine.PrepareProjectAsync(Environment.GetEnvironmentVariable("REI_TEST_ENGINE_FILE")!, Environment.GetEnvironmentVariable("REI_TEST_MSBUILD")!);
+        var target = ProjectMaterialPath(engine);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(Path.Combine(engine.ProjectDirectory, "Project", "Engine Resources", "materials", "simple_lit.mat"), target);
+        await File.WriteAllTextAsync(target + ".meta", JsonSerializer.Serialize(new { AssetId = PROJECT_MATERIAL_ID }));
+    }
+
     public static Task<JsonElement> SetAsync(EngineIntegrationHarness engine, string property, object? value, string assetId = CONFIG_ID) =>
         engine.CallAsync("rei_editor_set_data_asset_property", new() { ["assetId"] = assetId, ["propertyName"] = property, ["value"] = JsonSerializer.SerializeToElement(value) });
 

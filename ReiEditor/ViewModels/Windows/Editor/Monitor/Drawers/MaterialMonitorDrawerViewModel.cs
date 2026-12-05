@@ -200,6 +200,7 @@ public class MaterialMonitorDrawerViewModel : BaseMonitorDrawer
     public override void Dispose()
     {
         if (_disposed) return;
+        if (_colorPreview is { } preview) RecordColorDrag(preview.Name);
         _disposed = true;
         base.Dispose();
         if (_setProperty != null) _setProperty.PropertyChanged -= RefreshProperty;
@@ -382,7 +383,6 @@ public class MaterialMonitorDrawerViewModel : BaseMonitorDrawer
         if (_colorPreview is not { } preview || preview.Name != name) return;
         _colorPreview = null;
         _setProperty.RecordApplied(_material, name, preview.Before);
-        if (_runtimeSyncDebounceCTS == null) return;
         CancelRuntimeSyncDebounce();
         SyncRuntimeMaterialImmediate();
     }
@@ -491,6 +491,7 @@ public class MaterialMonitorDrawerViewModel : BaseMonitorDrawer
         if (_disposed || _suppressRuntimeSync || _material == null) return;
         if (previewColor) _colorPreview ??= (uniform.Name, SetMaterialPropertyCommand.ReadUniform(_material, uniform.Name));
         _material.Properties[uniform.Name] = MaterialShaderPropertyUtils.ConvertSerializedPropertyToMaterialValue(uniform.Type, property);
+        if (previewColor && _assetRuntimeSyncService.TryQueueAssetDataPreview(AssetId, JsonConvert.SerializeObject(_material))) return;
         SyncRuntimeMaterial(keepPending: previewColor);
     }
 
@@ -567,7 +568,7 @@ public class MaterialMonitorDrawerViewModel : BaseMonitorDrawer
         {
             if (_disposed || !IsMaterialLoaded || _material is not { } material) return;
             if (string.IsNullOrWhiteSpace(AssetId)) return;
-            if (_runtimeSyncDebounceCTS != null) return;
+            if (_runtimeSyncDebounceCTS != null || _colorPreview != null) return;
 
             try
             {
@@ -575,13 +576,14 @@ public class MaterialMonitorDrawerViewModel : BaseMonitorDrawer
                 if (string.IsNullOrWhiteSpace(jsonData)) return;
                 if (string.Equals(_lastRuntimeJson, jsonData, StringComparison.Ordinal)) return;
 
-                var runtimeMaterial = JsonConvert.DeserializeObject<Material>(jsonData);
+                var runtimeData = JObject.Parse(jsonData);
+                var runtimeMaterial = runtimeData.ToObject<Material>();
                 if (runtimeMaterial == null) return;
 
                 _lastRuntimeJson = jsonData;
                 var shaderChanged = material.ShaderAssetId != runtimeMaterial.ShaderAssetId;
                 var uniformsChanged = shaderChanged
-                    || !JToken.DeepEquals(JObject.FromObject(material.Properties), JObject.FromObject(runtimeMaterial.Properties));
+                    || !JToken.DeepEquals(JObject.Parse(JsonConvert.SerializeObject(material.Properties)), runtimeData[nameof(Material.Properties)]);
                 if (uniformsChanged) material.SetShader(runtimeMaterial.ShaderAssetId, runtimeMaterial.Properties);
                 material.SetUseDepth(runtimeMaterial.UseDepth);
                 material.SetSortingOrder(runtimeMaterial.SortingOrder);

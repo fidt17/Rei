@@ -38,12 +38,53 @@ namespace rei::assets
         };
 
         UnloadGuard unloadGuard(_isUnloadingAllAssets);
+        {
+            const std::scoped_lock lock(_dataPreviewMutex);
+            _dataPreviews.clear();
+        }
 
         const auto assetsToUnload = _registry->ReleaseAllLoadedAssets();
         for (const auto& asset : assetsToUnload)
         {
             const auto typeName = common::logging::utility::SimplifyTypeName(asset.Type.name());
             LOG_DEBUG("Asset unloaded id={} type={} size={}", asset.Id, typeName, common::logging::utility::FormatSize(asset.Size))
+        }
+    }
+
+    void AssetManager::QueueDataPreview(std::string id, std::string json)
+    {
+        const std::scoped_lock lock(_dataPreviewMutex);
+        if (_isUnloadingAllAssets.load()) return;
+        _dataPreviews.insert_or_assign(std::move(id), std::move(json));
+    }
+
+    void AssetManager::DiscardDataPreview(const std::string& id)
+    {
+        const std::scoped_lock lock(_dataPreviewMutex);
+        _dataPreviews.erase(id);
+    }
+
+    void AssetManager::ApplyDataPreviews()
+    {
+        decltype(_dataPreviews) previews;
+        {
+            const std::scoped_lock lock(_dataPreviewMutex);
+            if (_dataPreviews.empty()) return;
+            previews.swap(_dataPreviews);
+        }
+
+        for (const auto& [id, json] : previews)
+        {
+            const auto data = nlohmann::json::parse(json, nullptr, false);
+            if (!data.is_object()) continue;
+            try
+            {
+                TrySetLoadedAssetData(id, data);
+            }
+            catch (const std::exception& error)
+            {
+                LOG_ERROR("Asset preview failed for '{}': {}", id, error.what())
+            }
         }
     }
 

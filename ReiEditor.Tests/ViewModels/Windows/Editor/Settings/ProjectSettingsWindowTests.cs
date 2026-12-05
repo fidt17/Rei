@@ -61,6 +61,7 @@ public sealed class ProjectSettingsWindowTests
         public Task<DataAsset?> Create(int dataAssetTypeId, string projectPath) => throw new NotSupportedException();
         public bool TryGetDataAssetTypeId(string assetId, out int dataAssetTypeId) => throw new NotSupportedException();
         public bool TrySetProperty(DataAsset asset, string propertyName, object? value, out bool runtimeSynced) => throw new NotSupportedException();
+        public bool TryQueueRuntimePreview(DataAsset asset) => false;
         public bool TrySyncRuntime(DataAsset asset) => throw new NotSupportedException();
     }
 

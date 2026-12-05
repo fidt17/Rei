@@ -41,13 +41,14 @@ public sealed class MaterialHistoryTests(ITestOutputHelper output)
     {
         await using var engine = new EngineIntegrationHarness();
         output.WriteLine($"Artifacts: {engine.RunDirectory}");
+        await PrepareProjectMaterialAsync(engine);
         await engine.StartAsync();
         await WaitForConfigAsync(engine);
-        await SetAsync(engine, "_material", new { Id = MATERIAL_ID });
-        await AssertPropertyAsync(engine, "_material", new { Id = MATERIAL_ID });
-        var selected = await engine.CallAsync("rei_editor_select_asset", new() { ["assetId"] = MATERIAL_ID });
+        await SetAsync(engine, "_material", new { Id = PROJECT_MATERIAL_ID });
+        await AssertPropertyAsync(engine, "_material", new { Id = PROJECT_MATERIAL_ID });
+        var selected = await engine.CallAsync("rei_editor_select_asset", new() { ["assetId"] = PROJECT_MATERIAL_ID });
         Assert.True(selected.GetProperty("monitorSupported").GetBoolean());
-        var original = (await engine.ReadAssetAsync(MATERIAL_ID, "editor")).GetProperty("values").GetProperty("Properties");
+        var original = (await engine.ReadAssetAsync(PROJECT_MATERIAL_ID, "editor")).GetProperty("values").GetProperty("Properties");
         var baseShininess = original.GetProperty("_Shininess").GetDouble();
         var baseColor = original.GetProperty("_Color");
         object? baseTexture = original.TryGetProperty("_MainTex", out var texture) ? texture : null;
@@ -83,10 +84,18 @@ public sealed class MaterialHistoryTests(ITestOutputHelper output)
         await AssertState(16.5, newColor, emptyTexture);
         Assert.False((await engine.CallAsync("rei_editor_get_command_state")).GetProperty("canRedo").GetBoolean());
 
+        await engine.CallAsync("rei_editor_save_project");
+        var savedPath = ProjectMaterialPath(engine);
+        using (var saved = JsonDocument.Parse(await File.ReadAllTextAsync(savedPath)))
+            EqualJson(JsonSerializer.SerializeToElement(newColor), saved.RootElement.GetProperty("Properties").GetProperty("_Color"));
+        await engine.RestartAsync();
+        await WaitForConfigAsync(engine);
+        await AssertState(16.5, newColor, emptyTexture);
+
         async Task SetUniform(string property, object value)
         {
             var result = await engine.CallAsync("rei_editor_set_material_property",
-                new() { ["materialAssetId"] = MATERIAL_ID, ["propertyName"] = property, ["value"] = JsonSerializer.SerializeToElement(value) });
+                new() { ["materialAssetId"] = PROJECT_MATERIAL_ID, ["propertyName"] = property, ["value"] = JsonSerializer.SerializeToElement(value) });
             Assert.True(result.GetProperty("changed").GetBoolean());
         }
 
@@ -94,7 +103,7 @@ public sealed class MaterialHistoryTests(ITestOutputHelper output)
         {
             foreach (var source in new[] { "editor", "runtime" })
             {
-                var state = await engine.ReadAssetAsync(MATERIAL_ID, source);
+                var state = await engine.ReadAssetAsync(PROJECT_MATERIAL_ID, source);
                 Assert.Equal("loaded", state.GetProperty("status").GetString());
                 var properties = state.GetProperty("values").GetProperty("Properties");
                 EqualJson(JsonSerializer.SerializeToElement(shininess), properties.GetProperty("_Shininess"));
