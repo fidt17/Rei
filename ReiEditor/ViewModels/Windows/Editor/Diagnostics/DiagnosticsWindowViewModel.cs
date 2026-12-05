@@ -40,6 +40,8 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
         set
         {
             if (!SetField(ref _isFrozen, value)) return;
+            this.RaisePropertyChanged(nameof(FreezeLabel));
+            this.RaisePropertyChanged(nameof(ConnectionColor));
             if (!value) { Refresh(); return; }
             _resortRows = true;
             UpdateRows();
@@ -49,15 +51,23 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
     public bool ShowTrend { get => _showTrend; set => SetField(ref _showTrend, value); }
     private IReadOnlyList<FrameTimeSample> _trendSamples = Array.Empty<FrameTimeSample>();
     public IReadOnlyList<FrameTimeSample> TrendSamples { get => _trendSamples; private set => SetField(ref _trendSamples, value); }
-    public string TrendCaption => "Frame time · averaged trend · 20 s";
-    public string FrameBudget => $"{ProfilingPresentation.Number(1000.0 / TargetFps)} ms · {TargetFps} FPS";
+    public string FreezeLabel => IsFrozen ? "Resume" : "Freeze";
     private bool _showScopes = true;
-    public bool ShowScopes { get => _showScopes; private set { if (SetField(ref _showScopes, value)) this.RaisePropertyChanged(nameof(ShowCounters)); } }
+    public bool ShowScopes { get => _showScopes; private set { if (SetField(ref _showScopes, value)) { this.RaisePropertyChanged(nameof(ShowCounters)); this.RaisePropertyChanged(nameof(SearchPlaceholder)); } } }
     public bool ShowCounters => !ShowScopes;
+    public string SearchPlaceholder => ShowScopes ? "Search scopes…" : "Search counters…";
     public ObservableCollection<ProfilingRow> Scopes { get; } = new();
     public ObservableCollection<ProfilingRow> Counters { get; } = new();
     private string _connection = "Waiting for engine";
-    public string Connection { get => _connection; private set => SetField(ref _connection, value); }
+    public string Connection { get => _connection; private set { if (SetField(ref _connection, value)) this.RaisePropertyChanged(nameof(ConnectionColor)); } }
+    public IBrush ConnectionColor => Connection switch
+    {
+        "Native read failed" => ProfilingPresentation.SLOW,
+        "Profiling unavailable in this DLL" => ProfilingPresentation.WARNING,
+        _ when IsFrozen => ProfilingPresentation.WARNING,
+        _ when IsLive && Connection.EndsWith(" · Connected", StringComparison.Ordinal) => ProfilingPresentation.GOOD,
+        _ => ProfilingPresentation.NEUTRAL
+    };
     private string _message = "Recording is off. Press Start to enable Live diagnostics.";
     public string Message { get => _message; private set => SetField(ref _message, value); }
     public bool HasMessage => !string.IsNullOrEmpty(Message);
@@ -128,6 +138,7 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
                 _ownedLiveSession = null;
                 _isFrozen = false;
                 this.RaisePropertyChanged(nameof(IsFrozen));
+                this.RaisePropertyChanged(nameof(FreezeLabel));
             }
             SetField(ref _isLive, snapshot.ContinuousEnabled, nameof(IsLive));
             Connection = $"{snapshot.EngineMode} · Connected";
@@ -186,6 +197,7 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
         _sessionId = null;
         _isFrozen = false;
         this.RaisePropertyChanged(nameof(IsFrozen));
+        this.RaisePropertyChanged(nameof(FreezeLabel));
         // Keep ownership until close or a confirmed new session; expectedSessionId prevents touching a replacement engine.
         SetField(ref _isLive, false, nameof(IsLive));
         _display = null;
@@ -208,7 +220,7 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
 
     private void UpdateDisplay()
     {
-        foreach (var name in new[] { nameof(HasData), nameof(FrameAverage), nameof(FrameMaximum), nameof(Fps), nameof(Draws), nameof(Triangles), nameof(FrameColor), nameof(MaximumColor), nameof(HasMessage), nameof(SampleLabel), nameof(TrendCaption), nameof(FrameBudget) })
+        foreach (var name in new[] { nameof(HasData), nameof(FrameAverage), nameof(FrameMaximum), nameof(Fps), nameof(Draws), nameof(Triangles), nameof(FrameColor), nameof(MaximumColor), nameof(HasMessage), nameof(SampleLabel), nameof(ConnectionColor) })
             this.RaisePropertyChanged(name);
         UpdateRows();
     }

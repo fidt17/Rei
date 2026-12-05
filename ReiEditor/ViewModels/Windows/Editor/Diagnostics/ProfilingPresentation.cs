@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using ReactiveUI;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using ReiEditor.Models.Services.Engine.Profiling;
 using ReiEditor.ViewModels.Common;
@@ -9,10 +11,18 @@ namespace ReiEditor.ViewModels.Windows.Editor.Diagnostics;
 
 public static class ProfilingPresentation
 {
-    public static readonly IBrush NEUTRAL = new SolidColorBrush(Color.Parse("#8E969D"));
-    public static readonly IBrush GOOD = new SolidColorBrush(Color.Parse("#7FBF95"));
-    public static readonly IBrush WARNING = new SolidColorBrush(Color.Parse("#FCC943"));
-    public static readonly IBrush SLOW = new SolidColorBrush(Color.Parse("#F76F58"));
+    private static readonly IBrush NEUTRAL_FALLBACK = new SolidColorBrush(Color.Parse("#AEABA7"));
+    private static readonly IBrush GOOD_FALLBACK = new SolidColorBrush(Color.Parse("#A6C9A3"));
+    private static readonly IBrush WARNING_FALLBACK = new SolidColorBrush(Color.Parse("#E7C284"));
+    private static readonly IBrush SLOW_FALLBACK = new SolidColorBrush(Color.Parse("#E87879"));
+
+    public static IBrush NEUTRAL => ResolveBrush("Rei.Muted", NEUTRAL_FALLBACK);
+    public static IBrush GOOD => ResolveBrush("Rei.Success", GOOD_FALLBACK);
+    public static IBrush WARNING => ResolveBrush("Rei.Warning", WARNING_FALLBACK);
+    public static IBrush SLOW => ResolveBrush("Rei.Danger", SLOW_FALLBACK);
+
+    private static IBrush ResolveBrush(string key, IBrush fallback) =>
+        Application.Current?.TryFindResource(key, out var resource) == true && resource is IBrush brush ? brush : fallback;
 
     public static string Number(double value, string format = "0.00") => value.ToString(format, CultureInfo.InvariantCulture);
     public static string Time(double value) => value > 0 && value < 0.01 ? "<0.01" : Number(value);

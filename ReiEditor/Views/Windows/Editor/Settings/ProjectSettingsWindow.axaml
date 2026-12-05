@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:Avalonia.Controls"
         xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
         x:Class="ReiEditor.Views.Windows.Editor.Settings.ProjectSettingsWindow"
         Title="Project Settings" Classes="rei rei-motion" RequestedThemeVariant="Dark"
@@ -21,17 +20,6 @@
             </ui:ReiSidebarLayout.Navigation>
         </ui:ReiSidebarLayout>
 
-        <Grid x:Name="ResizeEdges" Grid.RowSpan="2"
-              ColumnDefinitions="6,6,*,6,6" RowDefinitions="6,6,*,6,6"
-              PointerPressed="OnResizeEdgePressed">
-            <Border Grid.Column="2" Background="Transparent" Cursor="SizeNorthSouth" Tag="{x:Static controls:WindowEdge.North}" />
-            <Border Grid.Row="4" Grid.Column="2" Background="Transparent" Cursor="SizeNorthSouth" Tag="{x:Static controls:WindowEdge.South}" />
-            <Border Grid.Row="2" Background="Transparent" Cursor="SizeWestEast" Tag="{x:Static controls:WindowEdge.West}" />
-            <Border Grid.Row="2" Grid.Column="4" Background="Transparent" Cursor="SizeWestEast" Tag="{x:Static controls:WindowEdge.East}" />
-            <Border Grid.RowSpan="2" Grid.ColumnSpan="2" Background="Transparent" Cursor="TopLeftCorner" Tag="{x:Static controls:WindowEdge.NorthWest}" />
-            <Border Grid.Column="3" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="Transparent" Cursor="TopRightCorner" Tag="{x:Static controls:WindowEdge.NorthEast}" />
-            <Border Grid.Row="3" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="Transparent" Cursor="BottomLeftCorner" Tag="{x:Static controls:WindowEdge.SouthWest}" />
-            <Border Grid.Row="3" Grid.Column="3" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="Transparent" Cursor="BottomRightCorner" Tag="{x:Static controls:WindowEdge.SouthEast}" />
-        </Grid>
+        <ui:WindowResizeEdges Name="ResizeEdges" Grid.RowSpan="2" />
     </Grid>
 </Window>

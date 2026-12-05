@@ -36,7 +36,7 @@ public sealed class DiagnosticsWindowViewTests
         {
             Status = "ok", SessionId = "123", EngineMode = "PlayMode", CompletedFrames = 120, SampleFrames = 120,
             CompleteData = true, ContinuousEnabled = ContinuousEnabled, AverageFrameMs = 20, MaxFrameMs = 30, Fps = 50,
-            Metrics = Enumerable.Range(0, 30).Select(index => new ProfilingMetric { Name = $"Rei.Render.{index:D2}", Kind = "scope", Calls = 120, AverageExclusiveMs = 6 + index }).ToArray()
+            Metrics = Enumerable.Range(0, 30).Select(index => new ProfilingMetric { Name = $"Rei.Render.{index:D2}", Kind = "scope", Calls = 120, AverageExclusiveMs = 0.5 + index / 4.0 }).ToArray()
         });
         public JsonElement StartCapture(int frameCount) => throw new NotSupportedException();
         public JsonElement SetContinuous(bool enabled, string? expectedSessionId)
@@ -49,16 +49,19 @@ public sealed class DiagnosticsWindowViewTests
     }
 
     [AvaloniaFact]
-    public void WindowLoadsAtMinimumSizeWithoutFooterAndControlsFit()
+    public void GraphiteWindowKeepsRecordingAndScopeActionsUsable()
     {
         var theme = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         Application.Current!.Styles.Add(theme);
         Application.Current.Styles.Add(styles);
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        Application.Current.Styles.Add(graphite);
+        Application.Current.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var profiling = new Profiling();
         using var vm = new DiagnosticsWindowViewModel(profiling);
         vm.Refresh();
-        var window = new DiagnosticsWindowView { Width = 1040, Height = 560, DataContext = vm };
+        var window = new DiagnosticsWindowView { Width = 840, Height = 560, DataContext = vm };
         try
         {
             window.Show();
@@ -70,7 +73,7 @@ public sealed class DiagnosticsWindowViewTests
             Assert.Equal(2, window.GetVisualDescendants().OfType<ComboBox>().Count());
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), button => button.Content is "Re-sort" or "Capture");
             var export = window.FindControl<Button>("ExportButton")!;
-            Assert.Equal(30, start.Bounds.Width);
+            Assert.Equal(28, start.Bounds.Height);
             Assert.True(start.IsVisible);
             Assert.False(stop.IsVisible);
             Assert.True(export.Bounds.Width > 0);
@@ -83,12 +86,16 @@ public sealed class DiagnosticsWindowViewTests
             Assert.True(startRight < exportLeft);
             var summary = window.FindControl<Border>("SummaryPanel")!;
             var toolbar = window.FindControl<Grid>("RecordingToolbar")!;
-            Assert.True(summary.TranslatePoint(new Point(0, summary.Bounds.Height), window)!.Value.Y < toolbar.TranslatePoint(default, window)!.Value.Y);
+            Assert.True(toolbar.TranslatePoint(new Point(0, toolbar.Bounds.Height), window)!.Value.Y < summary.TranslatePoint(default, window)!.Value.Y);
             var scopes = window.FindControl<ListBox>("ScopeList")!;
             var first = (ListBoxItem)scopes.ContainerFromIndex(0)!;
             var second = (ListBoxItem)scopes.ContainerFromIndex(1)!;
-            Assert.NotEqual(((ISolidColorBrush)first.Background!).Color, ((ISolidColorBrush)second.Background!).Color);
-            Assert.NotEqual(((ISolidColorBrush)window.FindControl<Border>("ScopeHeader")!.Background!).Color, ((ISolidColorBrush)first.Background!).Color);
+            var firstBar = Assert.Single(first.GetVisualDescendants().OfType<ProgressBar>());
+            var secondBar = Assert.Single(second.GetVisualDescendants().OfType<ProgressBar>());
+            Assert.Equal(vm.Scopes[0].CostBarWidth, firstBar.Value);
+            Assert.True(firstBar.Value > secondBar.Value);
+            Assert.Equal(120, firstBar.Maximum);
+            Assert.Equal(Color.Parse("#E87879"), Assert.IsAssignableFrom<ISolidColorBrush>(firstBar.Foreground).Color);
             // Numeric headings and values share the same right edge, including with scrolling rows.
             var headerTexts = window.FindControl<Border>("ScopeHeader")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
             var rowTexts = first.GetVisualDescendants().OfType<TextBlock>().ToArray();
@@ -130,7 +137,7 @@ public sealed class DiagnosticsWindowViewTests
             Assert.True(vm.IsLive);
             Assert.False(start.IsVisible);
             Assert.True(stop.IsVisible);
-            Assert.Equal(30, stop.Bounds.Width);
+            Assert.Equal(28, stop.Bounds.Height);
             Click(stop);
             Assert.False(vm.IsLive);
             Assert.True(start.IsVisible);
@@ -145,26 +152,72 @@ public sealed class DiagnosticsWindowViewTests
             vm.Refresh();
             Dispatcher.UIThread.RunJobs();
             Assert.Same(selected, scopes.SelectedItem);
-            foreach (var toggle in window.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Content is "CPU scopes" or "Counters" or "Freeze"))
+            foreach (var toggle in window.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Content is "CPU scopes" or "Counters" or "Freeze" or "Resume"))
             {
                 var presenter = toggle.GetVisualDescendants().OfType<ContentPresenter>().First(child => child.Name == "PART_ContentPresenter");
-                Assert.Equal(Color.Parse("#e6edf3"), ((ISolidColorBrush)presenter.Foreground!).Color);
+                Assert.Equal(Color.Parse("#F0EFEC"), ((ISolidColorBrush)presenter.Foreground!).Color);
             }
             vm.ShowCountersCommand.Execute(null);
             vm.IsFrozen = true;
             Dispatcher.UIThread.RunJobs();
             Assert.True(window.FindControl<ListBox>("CounterList")!.IsVisible);
-            foreach (var toggle in window.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Content is "CPU scopes" or "Counters" or "Freeze"))
+            foreach (var toggle in window.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Content is "CPU scopes" or "Counters" or "Freeze" or "Resume"))
             {
                 var presenter = toggle.GetVisualDescendants().OfType<ContentPresenter>().First(child => child.Name == "PART_ContentPresenter");
-                Assert.Equal(Color.Parse("#e6edf3"), ((ISolidColorBrush)presenter.Foreground!).Color);
+                Assert.Equal(Color.Parse("#F0EFEC"), ((ISolidColorBrush)presenter.Foreground!).Color);
             }
             window.Width = 1200;
             window.Height = 760;
             Dispatcher.UIThread.RunJobs();
             Assert.True(window.FindControl<ListBox>("CounterList")!.Bounds.Height > 300);
         }
-        finally { window.Close(); Application.Current.Styles.Remove(styles); Application.Current.Styles.Remove(theme); }
+        finally
+        {
+            window.Close();
+            Application.Current.Resources.Remove("Rei.Font.Body");
+            Application.Current.Styles.Remove(graphite);
+            Application.Current.Styles.Remove(styles);
+            Application.Current.Styles.Remove(theme);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task TrendMovesBetweenRealTimestampsAndFreezesAtItsCurrentPosition()
+    {
+        var theme = new FluentTheme();
+        Application.Current!.Styles.Add(theme);
+        var first = new FrameTimeSample(1, 10);
+        var second = new FrameTimeSample(1.5, 14);
+        var chart = new FrameTimeChart { Samples = new[] { first }, IsLive = true };
+        var window = new Window { Content = chart, Width = 600, Height = 160 };
+        window.Classes.Add("rei-motion");
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            chart.Samples = new[] { first, second };
+            Assert.InRange(chart.DisplayedEndSeconds, 1, 1.49);
+            await Task.Delay(80);
+            chart.IsFrozen = true;
+            var held = chart.DisplayedEndSeconds;
+            Assert.InRange(held, 1.02, 1.49);
+            await Task.Delay(80);
+            Assert.Equal(held, chart.DisplayedEndSeconds);
+
+            chart.IsFrozen = false;
+            var afterGap = new FrameTimeSample(4, 12);
+            chart.Samples = new[] { first, second, afterGap };
+            Assert.Equal(afterGap.Seconds, chart.DisplayedEndSeconds);
+            window.Classes.Remove("rei-motion");
+            var last = new FrameTimeSample(4.5, 14);
+            chart.Samples = new[] { afterGap, last };
+            Assert.Equal(last.Seconds, chart.DisplayedEndSeconds);
+        }
+        finally
+        {
+            window.Close();
+            Application.Current!.Styles.Remove(theme);
+        }
     }
     [AvaloniaTheory]
     [InlineData(1040, false)]

@@ -1,9 +1,7 @@
 using System;
 using System.Linq;
-using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ReiEditor.Views.DesignSystem.Controls;
@@ -15,7 +13,6 @@ public partial class ProjectSettingsWindow : Window
     public ProjectSettingsWindow()
     {
         InitializeComponent();
-        UpdateResizeEdges();
         AutomationProperties.SetName(Sections, "Settings sections");
         Closed += (_, _) =>
         {
@@ -25,25 +22,6 @@ public partial class ProjectSettingsWindow : Window
                     (page.Value.DataContext as IDisposable)?.Dispose();
             }
         };
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty || change.Property == CanResizeProperty)
-            UpdateResizeEdges();
-    }
-
-    private void UpdateResizeEdges()
-    {
-        if (ResizeEdges != null) ResizeEdges.IsVisible = CanResize && WindowState == WindowState.Normal;
-    }
-
-    private void OnResizeEdgePressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.Source is not Border { Tag: WindowEdge edge } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        BeginResizeDrag(edge, e);
-        e.Handled = true;
     }
 
     internal void AddSection(string title, string iconResource, Func<Control> createPage)

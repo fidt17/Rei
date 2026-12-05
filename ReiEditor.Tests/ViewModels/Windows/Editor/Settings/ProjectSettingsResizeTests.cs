@@ -10,6 +10,8 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Views.Windows.Editor.Settings;
+using ReiEditor.Views.Windows.Editor.Diagnostics;
+using ReiEditor.Views.DesignSystem.Controls;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Settings;
 
@@ -17,8 +19,10 @@ namespace ReiEditor.Tests.ViewModels.Windows.Editor.Settings;
 [Trait("Category", "Headless")]
 public sealed class ProjectSettingsResizeTests
 {
-    [AvaloniaFact]
-    public void AllEdgesStartResizeAndLeaveTheInteriorInteractive()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AllEdgesStartResizeAndLeaveTheInteriorInteractive(bool diagnostics)
     {
         var app = Application.Current!;
         var fluent = new FluentTheme();
@@ -28,13 +32,13 @@ public sealed class ProjectSettingsResizeTests
         };
         app.Styles.Add(fluent);
         app.Styles.Add(graphite);
-        var window = new ProjectSettingsWindow();
+        Window window = diagnostics ? new DiagnosticsWindowView() : new ProjectSettingsWindow();
         window.Resources.Add("Rei.Font.Body", FontFamily.Default);
         try
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            var grips = window.GetControl<Grid>("ResizeEdges");
+            var grips = window.GetControl<WindowResizeEdges>("ResizeEdges");
             var width = grips.Bounds.Width;
             var height = grips.Bounds.Height;
             (Point Point, WindowEdge Edge)[] hits =
