@@ -62,11 +62,9 @@ public sealed partial class RectTransformPropertyViewModelTests
         fixture.Runner.Active.Value = true;
         fixture.Runner.EditorActive.Value = true;
         var theme = new FluentTheme();
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         var app = Application.Current!;
         app.Styles.Add(theme);
-        app.Styles.Add(styles);
         app.Styles.Add(graphite);
         var view = new RectTransformPropertyView { DataContext = vm };
         var window = new Window { Content = view, Width = 260, Height = 600 };
@@ -116,7 +114,6 @@ public sealed partial class RectTransformPropertyViewModelTests
         {
             window.Close();
             app.Styles.Remove(graphite);
-            app.Styles.Remove(styles);
             app.Styles.Remove(theme);
         }
 

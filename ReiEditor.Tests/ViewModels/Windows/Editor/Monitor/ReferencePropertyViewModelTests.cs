@@ -175,10 +175,8 @@ public sealed class ReferencePropertyViewModelTests
         var picker = viewModel.AssetPicker!;
 
         var theme = new FluentTheme();
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(theme);
-        Application.Current.Styles.Add(styles);
         Application.Current.Styles.Add(graphite);
         var view = new AssetPickerView { DataContext = picker, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
         var window = new Window { Width = 450, Height = 300, Content = view };
@@ -220,7 +218,6 @@ public sealed class ReferencePropertyViewModelTests
         {
             window.Close();
             Application.Current.Styles.Remove(graphite);
-            Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }
 

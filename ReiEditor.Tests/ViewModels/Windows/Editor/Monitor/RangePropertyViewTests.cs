@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -25,7 +26,7 @@ public sealed class RangePropertyViewTests
     private sealed class Ui : IDisposable
     {
         private readonly FluentTheme _theme = new();
-        private readonly StyleInclude _styles = new(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        private readonly StyleInclude _graphite = new(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         public RangePropertyViewModel Model { get; }
         public Window Window { get; }
         public Slider Slider { get; }
@@ -34,7 +35,7 @@ public sealed class RangePropertyViewTests
         public Ui(SerializedProperty property, SerializedNumericRange range, Action<object>? commit = null, Action<object>? recordSliderDrag = null)
         {
             Application.Current!.Styles.Add(_theme);
-            Application.Current.Styles.Add(_styles);
+            Application.Current.Styles.Add(_graphite);
             Model = new(property, range, commit, recordSliderDrag);
             var view = new RangePropertyView { DataContext = Model };
             Slider = view.FindControl<Slider>("RangeSlider")!;
@@ -55,7 +56,7 @@ public sealed class RangePropertyViewTests
         {
             Window.Close();
             Model.Dispose();
-            Application.Current!.Styles.Remove(_styles);
+            Application.Current!.Styles.Remove(_graphite);
             Application.Current.Styles.Remove(_theme);
         }
     }
@@ -144,6 +145,9 @@ public sealed class RangePropertyViewTests
         ui.Key(ui.Input, Key.Enter);
         Assert.Equal(3, property.Value);
         Assert.True(ui.Model.HasStatus);
+        var warning = Assert.Single(ui.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == ui.Model.StatusText);
+        Assert.True(warning.IsEffectivelyVisible);
+        Assert.Equal(Color.Parse("#E7C284"), Assert.IsAssignableFrom<ISolidColorBrush>(warning.Foreground).Color);
         ui.Key(ui.Input, Key.Escape);
 
         var thumb = ui.Slider.GetVisualDescendants().OfType<Thumb>().Single();

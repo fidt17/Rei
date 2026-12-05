@@ -275,10 +275,8 @@ public sealed class ConsoleViewModelTests
     {
         var app = Application.Current!;
         var theme = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(theme);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
 
@@ -297,17 +295,20 @@ public sealed class ConsoleViewModelTests
             Layout();
             var entries = view.GetControl<ListBox>("ConsoleEntries");
             var details = view.GetControl<Border>("DetailsPane");
+            var copyLog = view.GetControl<Button>("CopyLogButton");
             var empty = view.GetControl<TextBlock>("EmptyConsole");
             Assert.True(empty.IsEffectivelyVisible);
             Assert.False(details.IsEffectivelyVisible);
+            Assert.False(copyLog.IsEffectivelyVisible);
             var clear = Assert.Single(header.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Clear"));
             Assert.False(clear.IsEffectivelyEnabled);
 
             const int errorIndex = 2;
+            const string errorDetails = "Assets/Floor.png\nStack Trace\n    at Renderer.Load()\n";
             for (var index = 0; index < 60; index++)
             {
                 console.Log(index == errorIndex
-                    ? new(LogScopeEnum.Engine, LogLevelEnum.Error, DateTime.UtcNow, "Missing texture", "Assets/Floor.png")
+                    ? new(LogScopeEnum.Engine, LogLevelEnum.Error, DateTime.UtcNow, "Missing texture", errorDetails)
                     : new(LogScopeEnum.Editor, LogLevelEnum.Info, DateTime.UtcNow, $"message-{index}", ""));
             }
             Layout();
@@ -372,12 +373,25 @@ public sealed class ConsoleViewModelTests
             Assert.InRange(details.Bounds.Height - originalHeight, 38, 46);
             DragSplitter(200);
             Assert.InRange(details.Bounds.Height, 52, 55);
+            Assert.True(copyLog.IsEffectivelyVisible);
+            var copyCorner = copyLog.TranslatePoint(new Point(copyLog.Bounds.Width, copyLog.Bounds.Height), details)!.Value;
+            Assert.InRange(details.Bounds.Width - copyCorner.X, 9, 11);
+            Assert.InRange(details.Bounds.Height - copyCorner.Y, 5, 7);
+            ClickCopy();
+            Assert.Equal(string.Join(Environment.NewLine, "Missing texture", "Engine", "Assets/Floor.png", "Stack Trace", "    at Renderer.Load()"),
+                await window.Clipboard.GetTextAsync());
+
+            entries.SelectedIndex = 0;
+            Layout();
+            ClickCopy();
+            Assert.Equal("message-0", await window.Clipboard.GetTextAsync());
             DragSplitter(-240);
             Assert.True(entries.Bounds.Height >= 56);
             entries.SelectedIndex = -1;
             Layout();
             Assert.Null(vm.SelectedLog);
             Assert.False(details.IsEffectivelyVisible);
+            Assert.False(copyLog.IsEffectivelyVisible);
             entries.SelectedIndex = errorIndex;
             Layout();
 
@@ -406,8 +420,17 @@ public sealed class ConsoleViewModelTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(theme);
+        }
+
+        void ClickCopy()
+        {
+            var button = view.GetControl<Button>("CopyLogButton");
+            var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Layout();
         }
 
         void DragSplitter(double distance)

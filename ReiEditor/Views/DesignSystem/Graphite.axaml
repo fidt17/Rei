@@ -90,6 +90,18 @@
         </ResourceDictionary>
     </Styles.Resources>
 
+    <Style Selector=":is(Window)">
+        <Setter Property="Icon" Value="/Assets/Branding/Icons/rei-mark-white.ico" />
+    </Style>
+
+    <Style Selector="TextBlock, SelectableTextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+    </Style>
+
+    <Style Selector="ToggleButton">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
     <Style Selector="Window.rei">
         <Setter Property="Background" Value="{DynamicResource Rei.Canvas}" />
         <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />

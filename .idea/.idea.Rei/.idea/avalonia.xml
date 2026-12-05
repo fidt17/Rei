@@ -7,12 +7,10 @@
         <entry key="Editor/App.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/App.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Controls/ContextMenu.axaml" value="Editor/Editor.csproj" />
-        <entry key="Editor/Views/Controls/ContextMenuView.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Controls/Effects/RingSpinner.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Controls/Effects/Spinner.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Controls/EmptyView.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/MainWindow.axaml" value="Editor/Editor.csproj" />
-        <entry key="Editor/Views/Resources/Styles.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Windows/Editor/EditorWindow.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Windows/Editor/ProjectEditorWindow.axaml" value="Editor/Editor.csproj" />
         <entry key="Editor/Views/Windows/Editor/ProjectEditorWindowView.axaml" value="Editor/Editor.csproj" />
@@ -31,19 +29,13 @@
         <entry key="Editor/Views/Windows/ShellWindow.axaml" value="Editor/Editor.csproj" />
         <entry key="ReiEditor/App.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Controls/Assets/AssetPickerView.axaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Controls/Buttons/HorizontalExpandToggle.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Controls/Buttons/Toggles/TreeToggle.axaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Controls/ContextMenu/ContextMenuButton.axaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Controls/ContextMenu/ContextMenuOptionView.axaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Controls/ContextMenu/ContextMenuView.axaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Controls/ContextMenuView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Controls/Effects/RingSpinner.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Controls/SearchField/SearchFieldView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Controls/TextBoxes/ReiTextBox.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/MainWindow.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Resources/Colors.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Resources/CustomTemplates/ComboBox.xaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Resources/Styles.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/Editor/BuildProject/BuildProjectWindowView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/Editor/Console/ConsoleEditorWindow.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/Editor/Console/ConsoleEditorWindowHeaderView.axaml" value="ReiEditor/ReiEditor.csproj" />
@@ -96,7 +88,6 @@
         <entry key="ReiEditor/Views/Windows/Editor/Settings/EditorSettingsWindowView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/Editor/StatusBar/StatusBarView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/Editor/WindowTabs/AAA.axaml" value="ReiEditor/ReiEditor.csproj" />
-        <entry key="ReiEditor/Views/Windows/Editor/WindowTabs/WindowContainer.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/EmptyView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/ProjectManagement/EditorSetupTabView.axaml" value="ReiEditor/ReiEditor.csproj" />
         <entry key="ReiEditor/Views/Windows/ProjectManagement/ProjectCreation/ProjectCreationTabView.axaml" value="ReiEditor/ReiEditor.csproj" />

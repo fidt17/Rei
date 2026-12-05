@@ -16,7 +16,7 @@
         x:Class="ReiEditor.Views.Windows.Editor.ProjectEditorWindow"
         x:DataType="editor:ProjectEditorWindowViewModel"
         Width="960" Height="540"
-        Background="{StaticResource Dark_0}"
+        Background="{DynamicResource Rei.Canvas}"
         Title="Rei Engine"
         Classes="rei-motion"
         SystemDecorations="BorderOnly"

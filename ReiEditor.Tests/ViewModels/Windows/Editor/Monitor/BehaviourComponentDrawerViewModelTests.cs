@@ -246,10 +246,8 @@ public sealed class BehaviourComponentDrawerViewModelTests
         using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
             new TestBehaviourComponentsService(), new TestEntityManagementService(), controls, assets);
         var theme = new FluentTheme();
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(theme);
-        Application.Current.Styles.Add(styles);
         Application.Current.Styles.Add(graphite);
         var view = new BehaviourComponentDrawer { DataContext = drawer };
         var window = new Window { Width = 450, Height = 180, Content = new StackPanel { Children = { view } } };
@@ -324,7 +322,6 @@ public sealed class BehaviourComponentDrawerViewModelTests
         {
             window.Close();
             Application.Current.Styles.Remove(graphite);
-            Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }
     }
@@ -346,10 +343,8 @@ public sealed class BehaviourComponentDrawerViewModelTests
         using var drawer = TestCreateDrawer(info, component, new TestRectTransformPropertiesProvider(showMarker: false),
             new TestBehaviourComponentsService(), new TestEntityManagementService(), controls);
         var theme = new FluentTheme();
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(theme);
-        Application.Current.Styles.Add(styles);
         Application.Current.Styles.Add(graphite);
         var view = new BehaviourComponentDrawer { DataContext = drawer };
         var window = new Window { Width = 450, Height = 180, Content = new StackPanel { Children = { view } } };
@@ -377,7 +372,6 @@ public sealed class BehaviourComponentDrawerViewModelTests
         {
             window.Close();
             Application.Current.Styles.Remove(graphite);
-            Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }
     }

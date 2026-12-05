@@ -27,10 +27,8 @@ public sealed class AssetPickerGraphiteTests
     {
         var app = Application.Current!;
         var theme = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(theme);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
 
@@ -122,7 +120,6 @@ public sealed class AssetPickerGraphiteTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(theme);
         }
     }

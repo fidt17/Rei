@@ -22,10 +22,8 @@ public sealed class GraphiteNumberFieldTests
     {
         var app = Application.Current!;
         var fluent = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(fluent);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
 
@@ -68,7 +66,6 @@ public sealed class GraphiteNumberFieldTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(fluent);
         }
     }

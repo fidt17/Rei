@@ -15,6 +15,7 @@ public class ConsoleLogMessageViewModel : BaseViewModel
     public string Message { get; }
     public LogLevelEnum LogLevel { get; }
     public string Details { get; }
+    private readonly bool _hasExtraDetails;
 	
     #region Expand
 
@@ -48,10 +49,15 @@ public class ConsoleLogMessageViewModel : BaseViewModel
         Message = message.Message;
         Details = $"{message.Scope}\n{message.Details}";
         LogLevel = message.Level;
+        _hasExtraDetails = !string.IsNullOrWhiteSpace(message.Details);
 
         ExpandContentsCommand = new RelayCommand(() =>
         {
             Expand = true;
         }, () => !Expand);
     }
+
+    public string GetClipboardText() => _hasExtraDetails
+        ? $"{Message}\n{Details}".TrimEnd('\r', '\n').ReplaceLineEndings()
+        : Message;
 }

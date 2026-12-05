@@ -149,10 +149,8 @@ public sealed class SceneSyncHierarchyTests
         using var fixture = new Fixture();
         var app = Application.Current!;
         var theme = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(theme);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var window = new Window { Width = 320, Height = 420 };
@@ -178,7 +176,6 @@ public sealed class SceneSyncHierarchyTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(theme);
         }
     }
@@ -241,10 +238,8 @@ public sealed class SceneSyncHierarchyTests
             new Factory<CreateSceneEntityCommand>(_ => new(scenes, null!)), new Actions(), null!);
         var app = Application.Current!;
         var theme = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(theme);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var window = new Window { Width = 250, Height = 280 };
@@ -357,7 +352,6 @@ public sealed class SceneSyncHierarchyTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(theme);
         }
 
@@ -382,11 +376,9 @@ public sealed class SceneSyncHierarchyTests
         using var fixture = new Fixture();
         fixture.Send([State(1), State(2, order: 1), State(3, 1), State(4, 3)], snapshot: true);
         foreach (var node in fixture.Nodes.GetAllNodes()) node.Expanded.Value = true;
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         var theme = new FluentTheme();
         Application.Current!.Styles.Add(theme);
-        Application.Current.Styles.Add(styles);
         Application.Current.Styles.Add(graphite);
         Application.Current.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var items = new ItemsControl { ItemsSource = fixture.Nodes.Nodes, ItemTemplate = new HierarchyNodeTemplate() };
@@ -413,7 +405,6 @@ public sealed class SceneSyncHierarchyTests
             window.Close();
             Application.Current.Resources.Remove("Rei.Font.Body");
             Application.Current.Styles.Remove(graphite);
-            Application.Current.Styles.Remove(styles);
             Application.Current.Styles.Remove(theme);
         }
     }

@@ -21,7 +21,7 @@
                      VerticalContentAlignment="Center" Text="{Binding InputText, Mode=TwoWay}"
                      KeyDown="InputKeyDown" LostFocus="InputLostFocus" />
             <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" FontSize="11"
-                       Foreground="{StaticResource Warning}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Rei.Warning}" TextWrapping="Wrap"
                        IsVisible="{Binding HasStatus}" Text="{Binding StatusText}" />
         </Grid>
     </Border>

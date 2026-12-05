@@ -165,10 +165,8 @@ public sealed class ProjectWindowViewModelLifecycleTests : IDisposable
             new TestEditorRefreshService(), new ProjectAssetFocusService(), search);
         var app = Application.Current!;
         var theme = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(theme);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
 
@@ -188,8 +186,18 @@ public sealed class ProjectWindowViewModelLifecycleTests : IDisposable
             Assert.InRange(pane.Bounds.Width, 90, 92);
             DragSplitter(splitter, 68);
             Assert.InRange(pane.Bounds.Width, 156, 160);
+            var rootDirectory = view.GetVisualDescendants().OfType<ProjectDirectoryNode>()
+                .Single(node => (node.DataContext as ProjectDirectoryNodeViewModel)?.FullPath == root);
+            var disclosure = rootDirectory.GetControl<ToggleButton>("FolderDisclosure");
+            Assert.True(disclosure.IsEffectivelyVisible);
+            Assert.True(disclosure.IsChecked);
+            Click(disclosure, MouseButton.Left);
+            Assert.False(Assert.IsType<ProjectDirectoryNodeViewModel>(rootDirectory.DataContext).Expanded.Value);
+            Click(disclosure, MouseButton.Left);
             var directory = view.GetVisualDescendants().OfType<ProjectDirectoryNode>()
                 .Single(node => (node.DataContext as ProjectDirectoryNodeViewModel)?.FullPath == materials);
+            Assert.True(directory.IsEffectivelyVisible);
+            Assert.False(directory.GetControl<ToggleButton>("FolderDisclosure").IsEffectivelyVisible);
             Click(directory.GetControl<Border>("RootBorder"), MouseButton.Left, 90);
             Assert.Equal(materials, vm.ActiveDirectoryPath.Value);
             var asset = Assert.Single(vm.ActiveItems);
@@ -247,7 +255,6 @@ public sealed class ProjectWindowViewModelLifecycleTests : IDisposable
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(theme);
         }
 

@@ -258,7 +258,7 @@ public sealed class EngineApiActionCallbackTests
                         registry, delete, components, objects, null!, null!, null!, null!, null!, scenes, null!, null!, custom, setProperty, null!)),
                     registry, add);
                 var theme = new FluentTheme();
-                var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+                var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
                 Application.Current!.Styles.Add(theme);
                 Application.Current.Styles.Add(styles);
                 var view = new EntityMonitorDrawer { DataContext = inspector };
@@ -1031,7 +1031,7 @@ public sealed class EngineApiActionCallbackTests
                     registry, null!, components, objects, dataAssetTypes!, new AssetSearchService(null!), assets, new AssetTypeMapper(), null!, scenes, null!, null!, custom, command, null!);
                 var value = Assert.Single(drawer.Properties);
                 var theme = new FluentTheme();
-                var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+                var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
                 Application.Current!.Styles.Add(theme);
                 Application.Current.Styles.Add(styles);
                 var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };

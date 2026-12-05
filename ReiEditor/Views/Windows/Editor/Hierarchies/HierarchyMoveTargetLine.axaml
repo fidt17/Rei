@@ -16,8 +16,8 @@
                 Width="6"
                 Height="6"
                 BorderThickness="0, 2, 2, 0"
-                BorderBrush="{StaticResource White}"
-                Background="{StaticResource Clear}">
+                BorderBrush="{DynamicResource Rei.Accent}"
+                Background="Transparent">
                 <Border.RenderTransform>
                     <RotateTransform Angle="45" />
                 </Border.RenderTransform>
@@ -25,7 +25,7 @@
 
             <Grid
                 Margin="6,0,0,0"
-                Background="{StaticResource White}" Height="1" />
+                Background="{DynamicResource Rei.Accent}" Height="1" />
         </Grid>
     </Grid>
 </UserControl>

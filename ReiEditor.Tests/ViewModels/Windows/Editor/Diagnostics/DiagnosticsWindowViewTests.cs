@@ -52,7 +52,7 @@ public sealed class DiagnosticsWindowViewTests
     public void GraphiteWindowKeepsRecordingAndScopeActionsUsable()
     {
         var theme = new FluentTheme();
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(theme);
         Application.Current.Styles.Add(styles);
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
@@ -225,11 +225,9 @@ public sealed class DiagnosticsWindowViewTests
     public void MainEditorToolbarKeepsFileAndWindowActionsAccessible(double width, bool compact)
     {
         var theme = new FluentTheme();
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         var app = Application.Current!;
         app.Styles.Add(theme);
-        app.Styles.Add(styles);
         app.Styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var window = new ProjectEditorWindow
@@ -244,6 +242,7 @@ public sealed class DiagnosticsWindowViewTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(SystemDecorations.BorderOnly, window.SystemDecorations);
+            Assert.Equal(Color.Parse("#181818"), Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color);
             var chrome = Assert.Single(window.GetVisualDescendants().OfType<WindowTitleBar>());
             var toolbar = Assert.Single(window.GetVisualDescendants().OfType<ProjectEditorToolbar>());
             var playmode = Assert.Single(toolbar.GetVisualDescendants().OfType<PlaymodePanelView>());
@@ -301,7 +300,6 @@ public sealed class DiagnosticsWindowViewTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             app.Styles.Remove(graphite);
-            app.Styles.Remove(styles);
             app.Styles.Remove(theme);
         }
     }

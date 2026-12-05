@@ -180,16 +180,11 @@ public sealed class MonitorDrawerUtilsTests
         var app = Application.Current!;
         var styles = app.Styles;
         var fluent = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/"))
-        {
-            Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml"),
-        };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
         {
             Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml"),
         };
         styles.Add(fluent);
-        styles.Add(legacy);
         styles.Add(graphite);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
         var monitor = new MonitorWindow { DataContext = viewModel };
@@ -216,7 +211,6 @@ public sealed class MonitorDrawerUtilsTests
             window.Close();
             app.Resources.Remove("Rei.Font.Body");
             styles.Remove(graphite);
-            styles.Remove(legacy);
             styles.Remove(fluent);
         }
     }

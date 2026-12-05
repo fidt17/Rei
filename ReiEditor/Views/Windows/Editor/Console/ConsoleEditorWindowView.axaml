@@ -3,6 +3,7 @@
              xmlns:console="using:ReiEditor.ViewModels.Windows.Editor.Console"
              xmlns:converters="using:ReiEditor.Views.Converters"
              xmlns:views="using:ReiEditor.Views.Windows.Editor.Console"
+             xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
              x:Class="ReiEditor.Views.Windows.Editor.Console.ConsoleEditorWindowView"
              x:DataType="console:ConsoleEditorWindowViewModel">
     <UserControl.Resources>
@@ -54,13 +55,19 @@
 
         <Border Grid.Row="2" Name="DetailsPane" IsVisible="{Binding HasDetails}"
                 Background="{DynamicResource Rei.Header}" Padding="10,6">
-            <Grid RowDefinitions="Auto,*">
+            <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
                 <SelectableTextBlock Background="Transparent" Cursor="IBeam" Name="DetailsHeading" Foreground="{DynamicResource Rei.Text}" Text="{Binding SelectedLog.Message}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 <ScrollViewer Grid.Row="1" Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
                     <SelectableTextBlock Background="Transparent" Cursor="IBeam" Name="DetailsText" Text="{Binding Details}" TextWrapping="Wrap"
                                          Margin="0,4,0,0" FontSize="12" FontFamily="{DynamicResource Rei.Font.Mono}"
                                          Foreground="{DynamicResource Rei.Muted}" />
                 </ScrollViewer>
+                <Button Grid.Column="1" Grid.RowSpan="2" Name="CopyLogButton" Margin="6,0,0,0"
+                        VerticalAlignment="Bottom" Classes="rei quiet rei-toolbar-action icon-only rei-tooltip-target"
+                        Click="CopyLog_OnClick">
+                    <ToolTip.Tip><ui:ReiToolTip Content="Copy log" /></ToolTip.Tip>
+                    <PathIcon Width="14" Height="14" Data="{StaticResource Rei.Icon.Duplicate}" />
+                </Button>
             </Grid>
         </Border>
     </Grid>

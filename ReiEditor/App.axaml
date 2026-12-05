@@ -10,7 +10,6 @@
     
     <Application.Styles>
         <FluentTheme/>
-        <StyleInclude Source="Views/Resources/Styles.axaml" />
         <StyleInclude Source="Views/DesignSystem/Graphite.axaml" />
     </Application.Styles>
 </Application>

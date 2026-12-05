@@ -206,12 +206,10 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
                 new TestLogger<EditorSetupTabViewModel>())));
 
         var app = Application.Current!;
-        var legacy = new StyleInclude((Uri?)null) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude((Uri?)null) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         var fluent = new FluentTheme();
         var views = new ViewLocator();
         app.Styles.Add(fluent);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         app.DataTemplates.Add(views);
         app.Resources.Add("Rei.Font.Body", FontFamily.Default);
@@ -325,7 +323,6 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
             app.Resources.Remove("Rei.Font.Body");
             app.DataTemplates.Remove(views);
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(fluent);
         }
     }

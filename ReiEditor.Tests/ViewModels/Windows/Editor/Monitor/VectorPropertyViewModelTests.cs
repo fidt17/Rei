@@ -1,7 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Media;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -36,12 +36,14 @@ public sealed class VectorPropertyViewModelTests
             children[axis] = new(axis, SerializedTypeEnum.Float, 1f, "float", null);
         var property = new SerializedProperty("Position", SerializedTypeEnum.Custom, children, $"Vector{dimensions}", null);
         using BaseCustomPropertyViewModel vm = dimensions == 3 ? new Vector3PropertyViewModel(property) : new Vector2PropertyViewModel(property);
-        var resources = Application.Current!.Resources;
-        var hadBrush = resources.ContainsKey("Gray_4");
-        var oldBrush = hadBrush ? resources["Gray_4"] : null;
-        resources["Gray_4"] = Brushes.Gray;
+        var styles = Application.Current!.Styles;
         var theme = new FluentTheme();
-        Application.Current.Styles.Add(theme);
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml"),
+        };
+        styles.Add(theme);
+        styles.Add(graphite);
         var window = new Window();
         try
         {
@@ -98,9 +100,8 @@ public sealed class VectorPropertyViewModelTests
         finally
         {
             window.Close();
-            Application.Current.Styles.Remove(theme);
-            if (hadBrush) resources["Gray_4"] = oldBrush;
-            else resources.Remove("Gray_4");
+            styles.Remove(graphite);
+            styles.Remove(theme);
         }
     }
 }

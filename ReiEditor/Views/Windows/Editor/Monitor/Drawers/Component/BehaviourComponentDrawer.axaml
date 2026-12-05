@@ -54,8 +54,11 @@
                             <Style Selector="ToggleButton:checked">
                                 <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
                             </Style>
+                            <Style Selector="ToggleButton:disabled Image">
+                                <Setter Property="Opacity" Value="0.35" />
+                            </Style>
                         </ToggleButton.Styles>
-                        <Image Classes="EditorIcon" Width="16" Height="16"
+                        <Image Width="{DynamicResource Rei.IconSize}" Height="{DynamicResource Rei.IconSize}" Stretch="Uniform" UseLayoutRounding="True"
                                RenderOptions.BitmapInterpolationMode="HighQuality"
                                Source="/Assets/Icons/Lucide/box.png" />
                     </ToggleButton>

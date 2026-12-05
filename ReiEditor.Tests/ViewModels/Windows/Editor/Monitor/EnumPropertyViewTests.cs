@@ -25,7 +25,7 @@ public sealed class EnumPropertyViewTests
         registry.Replace([], [new SerializableEnum { EnumName = "ToneMappingMode", Options = new() { ["Off"] = 0, ["Reinhard"] = 1 } }]);
         var property = new SerializedProperty("_toneMapping", SerializedTypeEnum.Enum, 1, "ToneMappingMode", null);
         using var model = new EnumPropertyViewModel(property, registry);
-        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var styles = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         Application.Current!.Styles.Add(styles);
         var view = new EnumPropertyView { DataContext = model };
         var window = new Window { Content = view };

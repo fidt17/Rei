@@ -51,10 +51,6 @@
       <DependentUpon>RingSpinner.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Compile Update="Views\Controls\ContextMenuView.axaml.cs">
-      <DependentUpon>ContextMenuView.axaml</DependentUpon>
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Update="Views\Windows\Editor\ProjectEditorWindow.axaml.cs">
       <DependentUpon>ProjectEditorWindow.axaml</DependentUpon>
       <SubType>Code</SubType>
@@ -119,10 +115,6 @@
       <DependentUpon>EditorSetupTabView.axaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Compile Update="Views\Controls\ContextMenu\ContextMenuView.axaml.cs">
-      <DependentUpon>ContextMenuView.axaml</DependentUpon>
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Update="Views\Windows\Editor\Monitor\Drawers\Property\FloatPropertyView.axaml.cs">
       <DependentUpon>FloatPropertyView.axaml</DependentUpon>
       <SubType>Code</SubType>
@@ -156,7 +148,6 @@
 
   <ItemGroup>
     <AdditionalFiles Include="Views\Controls\Effects\RingSpinner.axaml" />
-    <AdditionalFiles Include="Views\Resources\Styles.axaml" />
     <AdditionalFiles Include="Views\Windows\Editor\ProjectEditorWindow.axaml" />
     <AdditionalFiles Include="Views\Windows\EmptyView.axaml" />
     <AdditionalFiles Include="Views\Windows\ProjectManagement\ProjectManagementWindow.axaml" />

@@ -109,14 +109,14 @@
 
         <hierarchies1:HierarchyMoveTargetLine
             NodeData="{Binding}"
-            Background="{StaticResource Clear}"
+            Background="Transparent"
             x:Name="TopBorder" VerticalAlignment="Top"
             IsTopLine="True"
             DragDrop.AllowDrop="True" />
 
         <hierarchies1:HierarchyMoveTargetLine
             NodeData="{Binding}"
-            Background="{StaticResource Clear}"
+            Background="Transparent"
             x:Name="BottomBorder" VerticalAlignment="Bottom"
             IsTopLine="False"
             DragDrop.AllowDrop="True" />

@@ -20,10 +20,8 @@ public sealed class Vector3PropertyViewTests
     {
         var app = Application.Current!;
         var theme = new FluentTheme();
-        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
         var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
         app.Styles.Add(theme);
-        app.Styles.Add(legacy);
         app.Styles.Add(graphite);
         var view = new Vector3PropertyView();
         var window = new Window { Width = width, Height = 120, Content = view };
@@ -44,7 +42,6 @@ public sealed class Vector3PropertyViewTests
         {
             window.Close();
             app.Styles.Remove(graphite);
-            app.Styles.Remove(legacy);
             app.Styles.Remove(theme);
         }
     }
