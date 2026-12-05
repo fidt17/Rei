@@ -6,6 +6,7 @@
 #include "BaseRenderScenario.h"
 #include "FrameBuffer.h"
 #include "Modules/Render/CustomRenderModule.h"
+#include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Modules/BVHRenderModule.h"
 #include "Modules/Render/Modules/CameraModule.h"
@@ -61,6 +62,7 @@ namespace rei::render
         std::shared_ptr<CameraModule> _cameraModule;
         std::shared_ptr<Gizmos> _gizmos;
         std::shared_ptr<BVHRenderModule> _bvh;
+        FrameModelMatrices _modelMatrices;
         std::shared_ptr<LightingRenderModule> _lighting;
         GeometryRenderModule _geometry;
         std::shared_ptr<OutlineRenderModule> _outline;

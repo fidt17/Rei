@@ -4,6 +4,7 @@
 #include "Common/Profiling/ProfileMarkers.h"
 #include "../Depth/DepthPassMeshes.h"
 #include "../Maps/SpotLightDepthMap.h"
+#include "Modules/Render/RenderTransform.h"
 #include "Modules/Render/Shaders/ShaderGenerator.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 
@@ -91,8 +92,9 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
     glBindSampler(0, map.GetComparisonSampler());
 
-    DrawDepthPassMeshes([&](const glm::mat4& model)
+    DrawDepthPassMeshes([&](const Transform& transform)
     {
+        const auto model = GetRenderModelMatrix(transform);
         const auto modelToCameraClip = worldToCameraClip * model;
         const auto modelToLightClip = map.GetWorldToLightClip() * model;
         glUniformMatrix4fv(_cameraMatrixLocation, 1, GL_FALSE, &modelToCameraClip[0][0]);

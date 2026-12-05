@@ -38,6 +38,7 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
 
         var twoCascades = await Capture(engine);
         AssertPasses(twoCascades, 2);
+        Assert.Equal(FRAME_COUNT, Metric(twoCascades, "Rei.Render.ModelMatrix").GetProperty("calls").GetInt32());
         Assert.Equal(0, Metric(twoCascades, "Rei.Render.Shadows.Directional.Cascade3").GetProperty("calls").GetInt32());
         Assert.Equal(0, Metric(twoCascades, "Rei.Gpu.Shadows.Directional.Cascade3.Samples").GetProperty("value").GetInt32());
 
@@ -51,6 +52,7 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
 
         var fourCascades = await Capture(engine);
         AssertPasses(fourCascades, 4);
+        Assert.Equal(FRAME_COUNT, Metric(fourCascades, "Rei.Render.ModelMatrix").GetProperty("calls").GetInt32());
         Assert.Equal(
             Metric(twoCascades, "Rei.Draw.Calls").GetProperty("value").GetUInt64() + 2 * (ulong)FRAME_COUNT,
             Metric(fourCascades, "Rei.Draw.Calls").GetProperty("value").GetUInt64());

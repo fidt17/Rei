@@ -2,6 +2,7 @@
 #include "ShadowDepthPass.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "DepthPassMeshes.h"
+#include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 
 namespace
@@ -152,9 +153,9 @@ void rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4&
     glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
     constexpr f32 emptyDepth = 1.0f;
     glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
-    DrawDepthPassMeshes([&](const glm::mat4& model)
+    DrawDepthPassMeshes([&](const Transform& transform)
     {
-        const auto modelToLightClip = worldToLight * model;
+        const auto modelToLightClip = worldToLight * _modelMatrices.Get(transform);
         glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
     });
 }

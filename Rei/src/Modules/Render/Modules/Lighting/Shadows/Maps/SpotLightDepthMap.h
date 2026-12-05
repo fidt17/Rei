@@ -13,6 +13,8 @@ namespace rei::render
     class SpotLightDepthMap
     {
     public:
+        explicit SpotLightDepthMap(FrameModelMatrices& modelMatrices) : _depthPass(1024, MAX_LIGHTS, modelMatrices) {}
+
         bool Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings);
         bool RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution);
         void Dispose();
@@ -44,7 +46,7 @@ namespace rei::render
 
         static constexpr f32 NEAR_CLIP = 0.10f;
         profiling::GpuTimer _gpuShadows{profiling::markers::GPU_SPOT_SHADOWS_NS.Id, profiling::markers::GPU_SPOT_SHADOWS_SAMPLES.Id};
-        ShadowDepthPass _depthPass{1024, MAX_LIGHTS};
+        ShadowDepthPass _depthPass;
         std::array<Projection, MAX_LIGHTS> _projections{};
         i32 _layerCount = 0;
     };

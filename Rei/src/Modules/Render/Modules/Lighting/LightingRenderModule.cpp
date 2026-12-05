@@ -15,8 +15,8 @@ namespace rei::render
         }
     }
 
-    LightingRenderModule::LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule)
-        : _cameraModule(cameraModule)
+    LightingRenderModule::LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule, FrameModelMatrices& modelMatrices)
+        : _cameraModule(cameraModule), _directionalDepthMap(modelMatrices), _spotDepthMap(modelMatrices)
     {
     }
 

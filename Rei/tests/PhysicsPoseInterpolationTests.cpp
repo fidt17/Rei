@@ -3,6 +3,7 @@
 
 #include "Modules/Physics/PhysicsSimulation.h"
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
+#include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/RenderTransform.h"
 
 using namespace rei;
@@ -107,6 +108,20 @@ TEST_CASE("Play interpolates child render matrices and leaves other bodies at th
             CHECK(GET(child, Transform).GetWorldPosition().x == Catch::Approx(3.0f));
             REQUIRE(physics.GetBodyTransform(body));
             CHECK(physics.GetBodyTransform(body)->Position.x == Catch::Approx(1.0f));
+
+            auto& childTransform = GET(child, Transform);
+            render::FrameModelMatrices matrices;
+            {
+                const render::FrameModelMatrices::Scope frame(matrices);
+                CHECK(matrices.Get(childTransform)[3].x == Catch::Approx(3.5f));
+                interpolation.SetAlpha(0.75f);
+                CHECK(matrices.Get(childTransform)[3].x == Catch::Approx(3.5f));
+            }
+            CHECK(matrices.Get(childTransform)[3].x == Catch::Approx(3.75f));
+            {
+                const render::FrameModelMatrices::Scope frame(matrices);
+                CHECK(matrices.Get(childTransform)[3].x == Catch::Approx(3.75f));
+            }
         });
         fixture.Stop();
     }, 35000, 1536);

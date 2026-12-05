@@ -11,6 +11,8 @@ namespace rei::render
     public:
         static constexpr i32 MAX_CASCADES = RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES;
 
+        explicit DirectionalLightDepthMap(FrameModelMatrices& modelMatrices) : _depthPass(1024, MAX_CASCADES, modelMatrices) {}
+
         bool Render(const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings);
         void Dispose();
         void Bind(i32 unit) { _depthPass.Bind(unit); }
@@ -28,7 +30,7 @@ namespace rei::render
             {profiling::markers::CASCADE_3.Id, {profiling::markers::GPU_CASCADE_3_NS.Id, profiling::markers::GPU_CASCADE_3_SAMPLES.Id}},
             {profiling::markers::CASCADE_4.Id, {profiling::markers::GPU_CASCADE_4_NS.Id, profiling::markers::GPU_CASCADE_4_SAMPLES.Id}},
         }};
-        ShadowDepthPass _depthPass{1024, MAX_CASCADES};
+        ShadowDepthPass _depthPass;
         std::array<glm::mat4, MAX_CASCADES> _worldToLightClip{};
         std::array<f32, MAX_CASCADES> _cascadeFarDepths{};
         std::array<f32, MAX_CASCADES> _cascadeBlendStarts{};

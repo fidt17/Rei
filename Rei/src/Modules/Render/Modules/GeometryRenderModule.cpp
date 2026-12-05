@@ -8,7 +8,7 @@
 #include "Ecs/World.h"
 #include "Engine/Services.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Render/RenderTransform.h"
+#include "Modules/Render/FrameModelMatrices.h"
 #include "rei_behaviours/render/MeshRenderer.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
 
@@ -29,8 +29,8 @@ namespace rei::render
         }
     }
 
-    GeometryRenderModule::GeometryRenderModule(const CameraModule& camera, const LightingRenderModule& lighting)
-        : _camera(camera), _lighting(lighting)
+    GeometryRenderModule::GeometryRenderModule(const CameraModule& camera, const LightingRenderModule& lighting, FrameModelMatrices& modelMatrices)
+        : _camera(camera), _lighting(lighting), _modelMatrices(modelMatrices)
     {
     }
 
@@ -92,7 +92,7 @@ namespace rei::render
 
     void GeometryRenderModule::SetObjectShaderData(const Shader& shader, const Transform& transform, const assets::AssetRef<Model>& model, const ecs::Entity entity) const
     {
-        const auto modelMatrix = GetRenderModelMatrix(transform);
+        const auto modelMatrix = _modelMatrices.Get(transform);
         _lighting.SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, entity);
 
         REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);

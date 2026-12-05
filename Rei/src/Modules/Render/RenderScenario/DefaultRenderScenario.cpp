@@ -41,8 +41,8 @@ rei::render::DefaultRenderScenario::DefaultRenderScenario(
       _cameraModule(std::make_shared<CameraModule>()),
       _gizmos(std::make_shared<Gizmos>(_cameraModule)),
       _bvh(std::make_shared<BVHRenderModule>(_gizmos)),
-      _lighting(std::make_shared<LightingRenderModule>(_cameraModule)),
-      _geometry(*_cameraModule, *_lighting),
+      _lighting(std::make_shared<LightingRenderModule>(_cameraModule, _modelMatrices)),
+      _geometry(*_cameraModule, *_lighting, _modelMatrices),
       _outline(std::make_shared<OutlineRenderModule>(_cameraModule)),
       _postProcessingModule(std::make_shared<PostProcessingModule>(_cameraModule)),
       _gridRenderModule(std::make_shared<GridRenderModule>(_cameraModule, _gizmos)),
@@ -150,9 +150,12 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     _outline->RenderPass();
-    _lighting->RenderShadowMaps();
-
-    RenderHdrScene();
+    {
+        const FrameModelMatrices::Scope matrices(_modelMatrices);
+        _lighting->RenderShadowMaps();
+        RenderHdrScene();
+    }
+    RenderSceneHelpers();
     RenderToScreen();
 }
 
@@ -169,7 +172,6 @@ void rei::render::DefaultRenderScenario::RenderHdrScene()
     }
 
     RenderSceneGeometry();
-    RenderSceneHelpers();
 }
 
 void rei::render::DefaultRenderScenario::RenderSceneHelpers()

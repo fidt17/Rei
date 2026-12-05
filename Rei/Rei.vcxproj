@@ -564,6 +564,7 @@
     <ClInclude Include="resources\rei_data_assets\render\RendererSettings.h" />
     <ClInclude Include="resources\rei_data_assets\physics\PhysicsMaterial.h" />
     <ClInclude Include="resources\rei_data_assets\physics\CollisionLayers.h" />
+    <ClInclude Include="src\Modules\Render\FrameModelMatrices.h" />
     <ClInclude Include="src\Modules\Render\RenderTransform.h" />
     <ClInclude Include="src\Modules\Render\ToneMappingMode.h" />
     <ClInclude Include="resources\rei_behaviours\render\camera\Camera.h" />
@@ -892,6 +893,7 @@
     <ClCompile Include="src\Common\Math\Ray.cpp" />
     <ClCompile Include="src\Common\Math\Vector2.cpp" />
     <ClCompile Include="src\Common\Math\Vector3.cpp" />
+    <ClCompile Include="src\Modules\Render\FrameModelMatrices.cpp" />
     <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
     <ClCompile Include="src\Modules\Render\Batching\InstancedQuadBatch.cpp" />
     <ClCompile Include="src\Common\pch.cpp">

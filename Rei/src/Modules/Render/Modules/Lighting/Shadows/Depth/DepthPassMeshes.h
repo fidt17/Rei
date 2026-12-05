@@ -2,13 +2,12 @@
 
 #include "Engine/Engine.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Render/RenderTransform.h"
 #include "rei_behaviours/render/MeshRenderer.h"
 
 namespace rei::render
 {
-    template<typename SetModelMatrix>
-    void DrawDepthPassMeshes(SetModelMatrix setModelMatrix)
+    template<typename SetTransform>
+    void DrawDepthPassMeshes(SetTransform setTransform)
     {
         ECS_WORLD(GetInternalWorld());
         const auto renderers = FILTER(MeshRenderer, ActiveTag);
@@ -18,7 +17,7 @@ namespace rei::render
             auto& model = renderer.GetModel();
             if (!renderer.IsEnabled() || !model.IsLoaded() || !renderer.GetRenderMaterial().UseDepth()) continue;
 
-            setModelMatrix(GetRenderModelMatrix(renderer.GetTransform()));
+            setTransform(renderer.GetTransform());
             for (const auto& mesh : model->GetMeshes()) mesh.Render();
         }
     }

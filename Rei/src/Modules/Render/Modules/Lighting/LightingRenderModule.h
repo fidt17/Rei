@@ -13,12 +13,13 @@
 namespace rei::render
 {
     class CameraModule;
+    class FrameModelMatrices;
     class Shader;
 
     class LightingRenderModule
     {
     public:
-        explicit LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule);
+        LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule, FrameModelMatrices& modelMatrices);
 
         void OnBeforeRender(const RendererSettings& settings = RendererSettings::Fallback());
         void RenderShadowMaps();

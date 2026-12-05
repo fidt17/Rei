@@ -14,6 +14,7 @@ namespace rei::assets
 namespace rei::render
 {
     class CameraModule;
+    class FrameModelMatrices;
     class LightingRenderModule;
     class Material;
     class Model;
@@ -22,7 +23,7 @@ namespace rei::render
     class GeometryRenderModule
     {
     public:
-        GeometryRenderModule(const CameraModule& camera, const LightingRenderModule& lighting);
+        GeometryRenderModule(const CameraModule& camera, const LightingRenderModule& lighting, FrameModelMatrices& modelMatrices);
 
         void Render(i32 minSortingOrder, i32 maxSortingOrder) const;
         void RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const;
@@ -36,5 +37,6 @@ namespace rei::render
 
         const CameraModule& _camera;
         const LightingRenderModule& _lighting;
+        FrameModelMatrices& _modelMatrices;
     };
 }

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 #include "support/NativeRenderPipelineFixture.h"
+#include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/Modules/Lighting/Frame/LightCollector.h"
 #include "Modules/Render/Modules/Lighting/LightUtility.h"
 #include "Modules/Render/Modules/Lighting/Frame/LightSelector.h"
@@ -398,7 +399,8 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             registry->Get<render::SpotLight>(light).SetCastShadows(true);
             Refresh();
 
-            render::SpotLightDepthMap map;
+            render::FrameModelMatrices modelMatrices;
+            render::SpotLightDepthMap map(modelMatrices);
             render::RendererSettings::SpotShadows shadows;
             render::LightSnapshot snapshot;
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
