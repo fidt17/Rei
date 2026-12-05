@@ -29,6 +29,7 @@ public class ProjectManagementScope : BaseLifetimeScope
 
         b.RegisterType<ProjectCreationService>().As<IProjectCreationService>();
         b.RegisterSingleton<ProjectDeletionService>().As<IProjectDeletionService>();
+        b.RegisterSingleton<ProjectDeletionConfirmation>().As<IProjectDeletionConfirmation>();
         b.RegisterSingleton<BookmarkedProjectsService>().As<IBookmarkedProjectsService>();
 
         b.RegisterSingleton<ProjectManagementEntryPoint>();

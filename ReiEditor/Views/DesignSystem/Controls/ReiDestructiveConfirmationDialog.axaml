@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        x:Class="ReiEditor.Views.DesignSystem.Controls.ReiDestructiveConfirmationDialog"
+        Classes="rei rei-dialog" RequestedThemeVariant="Dark" Width="420">
+    <ui:ReiDialogSurface Name="Surface" IsDestructive="True">
+        <ui:ReiDialogSurface.Body>
+            <StackPanel Margin="0,4" Spacing="6">
+                <TextBlock Name="Message" Classes="rei-muted" TextWrapping="Wrap" />
+                <TextBlock Name="TargetName" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <SelectableTextBlock Name="TargetPath" Foreground="{DynamicResource Rei.Muted}" Cursor="IBeam" TextWrapping="Wrap" />
+            </StackPanel>
+        </ui:ReiDialogSurface.Body>
+    </ui:ReiDialogSurface>
+</Window>

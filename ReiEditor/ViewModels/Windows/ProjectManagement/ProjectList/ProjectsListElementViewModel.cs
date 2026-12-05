@@ -1,8 +1,5 @@
 using System;
 using System.Windows.Input;
-using Avalonia.Threading;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Enums;
 using ReiEditor.Models.ProjectManagement;
 using ReiEditor.Models.ProjectManagement.Active;
 using ReiEditor.Models.ProjectManagement.BookmarkedProjects;
@@ -32,7 +29,8 @@ public class ProjectsListElementViewModel : BaseViewModel
     }
 
 	private readonly IFileExplorerProvider _fileExplorerProvider;
-	private readonly IProjectDeletionService _projectDeletionService;
+    private readonly IProjectDeletionService _projectDeletionService;
+    private readonly IProjectDeletionConfirmation _projectDeletionConfirmation;
 	private readonly IBookmarkedProjectsService _bookmarkedProjectsService;
 
 #pragma warning disable CS8618
@@ -42,11 +40,13 @@ public class ProjectsListElementViewModel : BaseViewModel
 	public ProjectsListElementViewModel(Project project, 
 		IFileExplorerProvider fileExplorerProvider, 
 		IProjectDeletionService projectDeletionService,
+		IProjectDeletionConfirmation projectDeletionConfirmation,
 		IBookmarkedProjectsService bookmarkedProjectsService,
 		IActiveProjectService activeProjectService)
 	{
 		_fileExplorerProvider = fileExplorerProvider;
 		_projectDeletionService = projectDeletionService;
+		_projectDeletionConfirmation = projectDeletionConfirmation;
 		_bookmarkedProjectsService = bookmarkedProjectsService;
 		
 		Project = project;
@@ -61,21 +61,11 @@ public class ProjectsListElementViewModel : BaseViewModel
 
     private void RemoveFromList() => _bookmarkedProjectsService.RemoveProject(Project);
 
-	private void DeleteProject()
-	{
-		var title = "Project Deletion";
-		var text = $"Are you sure you want to delete {Project.ProjectName}?";
-		var confirmDialog = MessageBoxManager.GetMessageBoxStandard(title, text, ButtonEnum.YesNo);
+    private async void DeleteProject()
+    {
+        if (!await _projectDeletionConfirmation.Confirm(Project)) return;
 
-		Dispatcher.UIThread.InvokeAsync(async () =>
-		{
-			var result = await confirmDialog.ShowAsync();
-
-			if (result == ButtonResult.Yes)
-			{
-				_projectDeletionService.DeleteProject(Project);
-				RemoveFromList();
-			}
-		});
-	}
+        _projectDeletionService.DeleteProject(Project);
+        RemoveFromList();
+    }
 }

@@ -8,9 +8,11 @@ using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ReiEditor.Models.EditorApp.MainWindow;
 using ReiEditor.Models.ProjectManagement.Active;
 using ReiEditor.Models.ProjectManagement.BookmarkedProjects;
 using ReiEditor.Models.ProjectManagement.Creation;
+using ReiEditor.Models.ProjectManagement.Deletion;
 using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
@@ -91,6 +93,15 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
     {
         public int DisposeCount { get; private set; }
         public override void Dispose() => DisposeCount++;
+    }
+
+    private sealed class TestMainWindowService(Window owner) : IMainWindowService
+    {
+        public event Action ActivatedEvent { add { } remove { } }
+        public event Action DeactivatedEvent { add { } remove { } }
+        public Window GetMainWindow() => owner;
+        public void ShowMainWindow(Window window) => throw new NotSupportedException();
+        public void ShowDialog(Window window) => throw new NotSupportedException();
     }
 
     private readonly TemporaryDirectory _directory = new();
@@ -184,7 +195,7 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
         var creation = new TestProjectCreationService();
         creation.Configuration.ParentDirectoryPath = _directory.RootPath;
         var rowFactory = new TestFactory<ProjectsListElementViewModel>(args =>
-            new ProjectsListElementViewModel((ProjectModel)args[0], null!, null!, bookmarks, active));
+            new ProjectsListElementViewModel((ProjectModel)args[0], null!, null!, null!, bookmarks, active));
         var openFactory = new TestFactory<OpenProjectCommand>(_ => new OpenProjectCommand(null!, null!, null!, bookmarks));
         using var launcher = new ProjectManagementWindowViewModel(new TestLogger<ProjectManagementWindowViewModel>(),
             new TestFactory<ProjectsListTabViewModel>(_ => new ProjectsListTabViewModel(bookmarks, rowFactory, openFactory)),
@@ -315,6 +326,80 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
             app.DataTemplates.Remove(views);
             app.Styles.Remove(graphite);
             app.Styles.Remove(legacy);
+            app.Styles.Remove(fluent);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task GraphiteProjectDeletionRequiresExplicitConfirmation()
+    {
+        var projectDirectory = Path.Combine(_directory.RootPath, "Test project");
+        Directory.CreateDirectory(projectDirectory);
+        var project = new ProjectModel();
+        project.SetProjectName("Test project");
+        project.SetProjectFilePath(Path.Combine(projectDirectory, "Test project.reiproj"));
+        File.WriteAllText(project.ProjectFilePath, "temporary project");
+        var bookmarks = new TestBookmarkedProjectsService([project]);
+        var active = new ActiveProjectService(new TestLogger<ActiveProjectService>());
+        var deletion = new ProjectDeletionService(new TestLogger<ProjectDeletionService>());
+        var owner = new Window();
+        var confirmation = new ProjectDeletionConfirmation(new TestMainWindowService(owner));
+        using var vm = new ProjectsListElementViewModel(project, null!, deletion, confirmation, bookmarks, active);
+
+        var app = Application.Current!;
+        var fluent = new FluentTheme();
+        var graphite = new StyleInclude((Uri?)null) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(fluent);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        app.Resources.Add("Rei.Font.Heading", FontFamily.Default);
+        try
+        {
+            owner.Show();
+            vm.DeleteProjectCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            var dialog = Assert.IsType<ReiDestructiveConfirmationDialog>(Assert.Single(owner.OwnedWindows));
+            var surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
+            Assert.Equal("Delete project?", surface.Heading);
+            var body = Assert.IsType<StackPanel>(surface.Body);
+            Assert.Contains("permanently deleted from disk", Assert.IsType<TextBlock>(body.Children[0]).Text);
+            Assert.Equal(project.ProjectName, Assert.IsType<TextBlock>(body.Children[1]).Text);
+            Assert.Equal(projectDirectory, Assert.IsType<SelectableTextBlock>(body.Children[2]).Text);
+
+            var cancel = surface.GetControl<Button>("CancelAction");
+            var confirm = surface.GetControl<Button>("ConfirmAction");
+            Assert.True(cancel.IsFocused);
+            Assert.True(cancel.IsCancel);
+            Assert.False(confirm.IsDefault);
+            AssertButtonLabelColor(confirm, "Delete project", "#2A1716");
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None);
+            owner.KeyRelease(Key.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(owner.OwnedWindows);
+            Assert.True(File.Exists(project.ProjectFilePath));
+            Assert.Same(project, Assert.Single(bookmarks.GetBookmarkedProjects()));
+
+            vm.DeleteProjectCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            dialog = Assert.IsType<ReiDestructiveConfirmationDialog>(Assert.Single(owner.OwnedWindows));
+            surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
+            Click(dialog, surface.GetControl<Button>("ConfirmAction"));
+            for (var attempt = 0; attempt < 10 && bookmarks.GetBookmarkedProjects().Any(); attempt++)
+            {
+                await Task.Delay(10);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Assert.Empty(owner.OwnedWindows);
+            Assert.False(Directory.Exists(projectDirectory));
+            Assert.Empty(bookmarks.GetBookmarkedProjects());
+        }
+        finally
+        {
+            owner.Close();
+            app.Resources.Remove("Rei.Font.Heading");
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
             app.Styles.Remove(fluent);
         }
     }
