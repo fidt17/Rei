@@ -1,55 +1,32 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Project.AssetCreation"
-        xmlns:assets="clr-namespace:ReiEditor.Views.Controls.Assets"
-        mc:Ignorable="d"
-        Width="520"
-        Height="500"
-        MinWidth="500"
-        MinHeight="420"
+        xmlns:data="using:Avalonia.Data.Converters"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        xmlns:assets="using:ReiEditor.Views.Controls.Assets"
+        xmlns:vm="using:ReiEditor.ViewModels.Windows.Editor.Project.AssetCreation"
         x:Class="ReiEditor.Views.Windows.Editor.Project.AssetCreation.CreateMaterialAssetWindowView"
         x:DataType="vm:CreateMaterialAssetWindowViewModel"
-        Title="Create Material"
-        Background="{StaticResource Dark_0}"
-        CanResize="False"
-        WindowStartupLocation="CenterOwner">
-
-    <Design.DataContext>
-        <vm:CreateMaterialAssetWindowViewModel />
-    </Design.DataContext>
-
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-        <TextBlock Text="Create Material" Classes="h2" />
-
-        <StackPanel Grid.Row="1" Margin="0,16,0,16" Spacing="12">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Name" />
-                <TextBox Text="{Binding MaterialName}" />
+        Title="Create Material" Classes="rei rei-dialog" RequestedThemeVariant="Dark">
+    <ui:ReiDialogSurface Heading="Create Material" InitialInput="{ReflectionBinding #AssetName}"
+                         ConfirmCommand="{Binding CreateCommand}" CancelCommand="{Binding CancelCommand}">
+        <ui:ReiDialogSurface.Body>
+            <StackPanel Spacing="10">
+                <ui:ReiFieldRow Header="Name" Classes.with-message="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Spacing="4">
+                        <TextBox Name="AssetName" Classes="rei-text-field" Classes.invalid="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                 Text="{Binding MaterialName, Mode=TwoWay}" />
+                        <TextBlock Name="NameError" Classes="rei-error" Text="{Binding ErrorText}" IsVisible="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </ui:ReiFieldRow>
+                <ui:ReiFieldRow Header="Shader" Classes.with-message="{Binding ShaderError, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Spacing="4">
+                        <assets:AssetPickerView Name="ShaderPicker" Classes="rei-monitor-picker" DataContext="{Binding ShaderPicker}" />
+                        <TextBlock Name="ShaderError" Classes="rei-error" Text="{Binding ShaderError}" IsVisible="{Binding ShaderError, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </ui:ReiFieldRow>
             </StackPanel>
-
-            <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
-                <TextBlock Grid.Column="0"
-                           Width="120"
-                           VerticalAlignment="Center"
-                           FontSize="14"
-                           Foreground="{StaticResource Gray_4}"
-                           Text="Shader" />
-                <assets:AssetPickerView Grid.Column="1"
-                                        DataContext="{Binding ShaderPicker}" />
-            </Grid>
-
-            <TextBlock Foreground="{StaticResource Error}"
-                       TextWrapping="Wrap"
-                       Text="{Binding ErrorText}" />
-        </StackPanel>
-
-        <StackPanel Grid.Row="2"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8">
-            <Button Command="{Binding CreateCommand}" Content="Create" IsDefault="True" />
-        </StackPanel>
-    </Grid>
+        </ui:ReiDialogSurface.Body>
+    </ui:ReiDialogSurface>
 </Window>

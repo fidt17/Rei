@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ReiEditor.Views.DesignSystem.Controls.ReiDialogSurface"
+             x:Name="Root" x:CompileBindings="False">
+    <Grid>
+        <Border Background="{DynamicResource Rei.Surface}" BorderBrush="Transparent"
+                BorderThickness="{StaticResource Rei.Stroke}" CornerRadius="{DynamicResource Rei.PanelRadius}" ClipToBounds="True">
+            <StackPanel>
+                <Border Background="{DynamicResource Rei.Header}" BorderBrush="{DynamicResource Rei.Border}"
+                        BorderThickness="0,0,0,1" Padding="16,12">
+                    <TextBlock Text="{Binding Heading, ElementName=Root}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                </Border>
+                <ContentPresenter Content="{Binding Body, ElementName=Root}" Margin="16,12" />
+                <Border Background="{DynamicResource Rei.Header}" BorderBrush="{DynamicResource Rei.Border}"
+                        BorderThickness="0,1,0,0" Padding="16,12">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Name="CancelAction" Classes="rei rei-soft quiet" Content="Cancel" IsCancel="True"
+                                Command="{Binding CancelCommand, ElementName=Root}" />
+                        <Button Name="ConfirmAction" Classes="rei rei-soft" Classes.primary="{Binding !IsDestructive, ElementName=Root}"
+                                Classes.danger="{Binding IsDestructive, ElementName=Root}" IsDefault="{Binding !IsDestructive, ElementName=Root}"
+                                Content="{Binding ConfirmLabel, ElementName=Root}" Command="{Binding ConfirmCommand, ElementName=Root}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+        <Border BorderBrush="{DynamicResource Rei.Border}" BorderThickness="{StaticResource Rei.Stroke}"
+                CornerRadius="{DynamicResource Rei.PanelRadius}" IsHitTestVisible="False" />
+    </Grid>
+</UserControl>

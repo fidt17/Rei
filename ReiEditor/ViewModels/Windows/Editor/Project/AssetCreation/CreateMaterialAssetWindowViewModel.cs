@@ -42,6 +42,13 @@ public class CreateMaterialAssetWindowViewModel : BaseViewModel
 
     #endregion
 
+    private string _shaderError = "";
+    public string ShaderError
+    {
+        get => _shaderError;
+        private set => SetField(ref _shaderError, value);
+    }
+
 #pragma warning disable CS8618
     public CreateMaterialAssetWindowViewModel() { }
 #pragma warning restore CS8618
@@ -79,10 +86,12 @@ public class CreateMaterialAssetWindowViewModel : BaseViewModel
     {
         if (string.IsNullOrWhiteSpace(ShaderPicker.SelectedAssetId))
         {
-            ErrorText = "Please select a shader asset.";
+            ErrorText = "";
+            ShaderError = "Select a shader.";
             return;
         }
 
+        ShaderError = "";
         var settings = new MaterialCreationSettings(
             _targetDirectory,
             MaterialName,
@@ -102,6 +111,7 @@ public class CreateMaterialAssetWindowViewModel : BaseViewModel
 
     private void SelectShaderAsset(string? _, string? __)
     {
+        ShaderError = "";
         ErrorText = "";
     }
 }

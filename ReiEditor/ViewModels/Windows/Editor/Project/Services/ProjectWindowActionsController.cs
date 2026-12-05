@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using IOPath = System.IO.Path;
 using Avalonia.Threading;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Enums;
@@ -16,6 +15,7 @@ namespace ReiEditor.ViewModels.Windows.Editor.Project.Services;
 public class ProjectWindowActionsController
 {
     private readonly ISceneManagementService? _scenes;
+    private readonly IProjectAssetDeleteConfirmation? _deleteConfirmation;
     private readonly ILogger<ProjectWindowActionsController>? _logger;
     private readonly ProjectDirectoryBrowser _directoryBrowser;
     private readonly ProjectAssetSelectionHandler _assetSelectionHandler;
@@ -36,9 +36,11 @@ public class ProjectWindowActionsController
         Action<ProjectAssetCommandResult> commandResultHandler,
         Action<ProjectAssetBatchCommandResult> batchCommandResultHandler,
         ISceneManagementService? scenes = null,
-        ILogger<ProjectWindowActionsController>? logger = null)
+        ILogger<ProjectWindowActionsController>? logger = null,
+        IProjectAssetDeleteConfirmation? deleteConfirmation = null)
     {
         _scenes = scenes;
+        _deleteConfirmation = deleteConfirmation;
         _logger = logger;
         _directoryBrowser = directoryBrowser;
         _assetSelectionHandler = assetSelectionHandler;
@@ -108,12 +110,7 @@ public class ProjectWindowActionsController
         try
         {
             var targets = _assetSelectionHandler.ResolveCommandTargets(item, _activeItemsProvider());
-            if (targets.Count == 0) return;
-
-            var description = targets.Count == 1 ? $"\"{IOPath.GetFileName(targets[0].FullPath)}\"" : $"{targets.Count} selected items";
-            var prompt = MessageBoxManager.GetMessageBoxStandard(
-                "Delete project items", $"Move {description} to the Windows Recycle Bin?", ButtonEnum.YesNo);
-            if (await prompt.ShowAsync() != ButtonResult.Yes) return;
+            if (targets.Count == 0 || _deleteConfirmation == null || !await _deleteConfirmation.ConfirmAsync(targets)) return;
 
             var result = await _assetOperationsHandler.DeleteAsync(targets);
             if (result != null) _batchCommandResultHandler(result);

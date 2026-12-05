@@ -24,9 +24,9 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="63,*" VerticalAlignment="Center">
-        <SelectableTextBlock Background="Transparent" Cursor="IBeam" SelectionBrush="{DynamicResource Rei.InputBorder}" Name="LogTime" Text="{Binding Time}" FontSize="11" VerticalAlignment="Center"
+        <SelectableTextBlock Background="Transparent" Cursor="IBeam" Name="LogTime" Text="{Binding Time}" FontSize="11" VerticalAlignment="Center"
                              Foreground="{DynamicResource Rei.Muted}" />
-        <SelectableTextBlock Background="Transparent" Cursor="IBeam" SelectionBrush="{DynamicResource Rei.InputBorder}" Grid.Column="1" Name="LogMessage" Classes="log-message"
+        <SelectableTextBlock Background="Transparent" Cursor="IBeam" Grid.Column="1" Name="LogMessage" Classes="log-message"
                              Classes.debug="{Binding LogLevel, Converter={StaticResource IsDebug}}"
                              Classes.warning="{Binding LogLevel, Converter={StaticResource IsWarning}}"
                              Classes.error="{Binding LogLevel, Converter={StaticResource IsError}}"

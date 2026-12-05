@@ -1,51 +1,33 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:ReiEditor.ViewModels.Windows.Editor.Project.AssetCreation"
-        mc:Ignorable="d"
-        Width="460"
-        Height="400"
-        MinWidth="460"
-        MinHeight="360"
+        xmlns:data="using:Avalonia.Data.Converters"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        xmlns:vm="using:ReiEditor.ViewModels.Windows.Editor.Project.AssetCreation"
         x:Class="ReiEditor.Views.Windows.Editor.Project.AssetCreation.CreateBehaviourAssetWindowView"
         x:DataType="vm:CreateBehaviourAssetWindowViewModel"
-        Title="Create Behaviour"
-        Background="{StaticResource Dark_0}"
-        CanResize="False"
-        WindowStartupLocation="CenterOwner">
-
-    <Design.DataContext>
-        <vm:CreateBehaviourAssetWindowViewModel />
-    </Design.DataContext>
-
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-        <TextBlock Text="Create Behaviour" Classes="h2" />
-
-        <StackPanel Grid.Row="1" Margin="0,16,0, 16" Spacing="12">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Name" />
-                <TextBox Text="{Binding BehaviourName}" />
+        Title="Create Behaviour" Classes="rei rei-dialog" RequestedThemeVariant="Dark">
+    <ui:ReiDialogSurface Heading="Create Behaviour" InitialInput="{ReflectionBinding #AssetName}"
+                         ConfirmCommand="{Binding CreateCommand}" CancelCommand="{Binding CancelCommand}">
+        <ui:ReiDialogSurface.Body>
+            <StackPanel Spacing="10">
+                <ui:ReiFieldRow Header="Name" Classes.with-message="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Spacing="4">
+                        <TextBox Name="AssetName" Classes="rei-text-field" Classes.invalid="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                 Text="{Binding BehaviourName, Mode=TwoWay}" />
+                        <TextBlock Name="NameError" Classes="rei-error" Text="{Binding ErrorText}" IsVisible="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </ui:ReiFieldRow>
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Override methods" Classes="rei-muted" />
+                    <UniformGrid Columns="2">
+                        <CheckBox Content="Init" IsChecked="{Binding OverrideInit}" />
+                        <CheckBox Content="Start" IsChecked="{Binding OverrideStart}" />
+                        <CheckBox Content="Update" IsChecked="{Binding OverrideUpdate}" />
+                        <CheckBox Content="Dispose" IsChecked="{Binding OverrideDispose}" />
+                    </UniformGrid>
+                </StackPanel>
             </StackPanel>
-
-            <StackPanel Spacing="6">
-                <TextBlock Text="Override Methods" />
-                <CheckBox IsChecked="{Binding OverrideInit}" Content="Init" />
-                <CheckBox IsChecked="{Binding OverrideStart}" Content="Start" />
-                <CheckBox IsChecked="{Binding OverrideUpdate}" Content="Update" />
-                <CheckBox IsChecked="{Binding OverrideDispose}" Content="Dispose" />
-            </StackPanel>
-
-            <TextBlock Foreground="{StaticResource Error}"
-                       TextWrapping="Wrap"
-                       Text="{Binding ErrorText}" />
-        </StackPanel>
-
-        <StackPanel Grid.Row="2"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8">
-            <Button Command="{Binding CreateCommand}" Content="Create" IsDefault="True" />
-        </StackPanel>
-    </Grid>
+        </ui:ReiDialogSurface.Body>
+    </ui:ReiDialogSurface>
 </Window>

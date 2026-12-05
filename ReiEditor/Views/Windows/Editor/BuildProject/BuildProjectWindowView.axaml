@@ -72,7 +72,7 @@
                     <TextBlock Text="Output folder" Classes="rei-muted" />
                     <SelectableTextBlock Name="CompletedOutputPath" Text="{Binding CompletedBuild.OutputPath}" Cursor="IBeam"
                                          Background="Transparent" Foreground="{DynamicResource Rei.Text}"
-                                         SelectionBrush="{DynamicResource Rei.InputBorder}" TextWrapping="Wrap"
+                                         TextWrapping="Wrap"
                                          FontFamily="{DynamicResource Rei.Font.Mono}" />
                 </StackPanel>
             </StackPanel>
@@ -80,7 +80,7 @@
             <SelectableTextBlock Grid.Row="1" Name="BuildError" Text="{Binding ErrorText}" TextWrapping="Wrap"
                                  IsVisible="{Binding ErrorText, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
                                  Foreground="{DynamicResource Rei.Danger}" Background="Transparent" Cursor="IBeam"
-                                 SelectionBrush="{DynamicResource Rei.InputBorder}" AutomationProperties.LiveSetting="Polite" />
+                                 AutomationProperties.LiveSetting="Polite" />
         </Grid>
 
         <Border Grid.Row="2" Name="BuildProgress" Classes="rei-action-footer" IsVisible="{Binding IsBuildInProgress}">

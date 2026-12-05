@@ -1,3 +1,17 @@
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using ReiEditor.Models.EditorApp.Project.Commands.Assets;
+using ReiEditor.Tests.Infrastructure.Headless;
+using ReiEditor.Views.DesignSystem.Controls;
+using ReiEditor.Views.Windows.Editor.Project.AssetCreation;
 using System.Diagnostics.CodeAnalysis;
 using ReiEditor.Models.EditorApp.AssetCreation.Behaviour;
 using ReiEditor.Models.EditorApp.AssetCreation.Material;
@@ -13,7 +27,7 @@ using ReiEditor.ViewModels.Windows.Editor.Project.AssetCreation;
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Project.AssetCreation;
 
 /// <summary>Verifies shader and behaviour form requests, outcomes, and cancellation.</summary>
-[Trait("Category", "Unit")]
+[Collection(HeadlessCollection.NAME)]
 [Trait("Area", "ViewModels")]
 public sealed class AssetCreationWindowViewModelTests
 {
@@ -105,6 +119,7 @@ public sealed class AssetCreationWindowViewModelTests
 
     /// <summary>Successful shader creation forwards input, invokes callback, and closes form.</summary>
     [Fact]
+    [Trait("Category", "Unit")]
     public void TestShaderSuccessClosesAndInvokesCreatedCallback()
     {
         var utility = new TestShaderCreationUtility(true);
@@ -126,6 +141,7 @@ public sealed class AssetCreationWindowViewModelTests
 
     /// <summary>Rejected shader creation preserves form input and reports failure without closing.</summary>
     [Fact]
+    [Trait("Category", "Unit")]
     public void TestShaderFailurePreservesInputAndKeepsFormOpen()
     {
         var utility = new TestShaderCreationUtility(false);
@@ -144,6 +160,7 @@ public sealed class AssetCreationWindowViewModelTests
 
     /// <summary>Behaviour creation forwards every override flag and closes after success.</summary>
     [Fact]
+    [Trait("Category", "Unit")]
     public void TestBehaviourSuccessForwardsOptionsAndCloses()
     {
         var utility = new TestBehaviourCreationUtility(true);
@@ -171,6 +188,7 @@ public sealed class AssetCreationWindowViewModelTests
 
     /// <summary>Cancel closes shader and behaviour forms without invoking creation utilities.</summary>
     [Fact]
+    [Trait("Category", "Unit")]
     public void TestCancelClosesFormsWithoutCreatingAssets()
     {
         var shaderUtility = new TestShaderCreationUtility(true);
@@ -191,6 +209,7 @@ public sealed class AssetCreationWindowViewModelTests
 
     /// <summary>Material form requires shader selection before calling creation utility.</summary>
     [Fact]
+    [Trait("Category", "Unit")]
     public void TestMaterialWithoutShaderReportsValidationError()
     {
         var utility = new TestMaterialCreationUtility(true);
@@ -200,12 +219,13 @@ public sealed class AssetCreationWindowViewModelTests
         vm.CreateCommand.Execute(null);
 
         Assert.Null(utility.Settings);
-        Assert.NotEmpty(vm.ErrorText);
+        Assert.NotEmpty(vm.ShaderError);
         Assert.Equal(0, window.CloseCount);
     }
 
     /// <summary>Selected shader and material name are forwarded, then successful form closes.</summary>
     [Fact]
+    [Trait("Category", "Unit")]
     public void TestMaterialSuccessForwardsSelectionAndCloses()
     {
         var utility = new TestMaterialCreationUtility(true);
@@ -225,6 +245,95 @@ public sealed class AssetCreationWindowViewModelTests
         Assert.Equal(1, created);
         Assert.Equal(1, window.CloseCount);
         Assert.Empty(vm.ErrorText);
+    }
+
+    [AvaloniaFact]
+    [Trait("Category", "Headless")]
+    public async Task GraphiteAssetDialogsKeepCreationCommandsAndUseSafeDeletionDefaults()
+    {
+        var app = Application.Current!;
+        var fluent = new FluentTheme();
+        var legacy = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml") };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(fluent);
+        app.Styles.Add(legacy);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+
+        using var shader = new CreateShaderAssetWindowViewModel("assets", () => { }, new TestShaderWindowService(), new TestShaderCreationUtility(true));
+        using var behaviour = new CreateBehaviourAssetWindowViewModel("assets", () => { }, new TestBehaviourWindowService(), new TestBehaviourCreationUtility(true));
+        using var material = new CreateMaterialAssetWindowViewModel("assets", () => { }, new TestMaterialWindowService(), new TestMaterialCreationUtility(true),
+            new TestAssetRegistry(), TestCreateShaderRegistry());
+        var owner = new Window();
+        try
+        {
+            owner.Show();
+            var forms = new (Window Window, ICommand Submit, ICommand Cancel, string Name)[]
+            {
+                (new CreateShaderAssetWindowView { DataContext = shader }, shader.CreateCommand, shader.CancelCommand, "NewShader"),
+                (new CreateBehaviourAssetWindowView { DataContext = behaviour }, behaviour.CreateCommand, behaviour.CancelCommand, "NewBehaviour"),
+                (new CreateMaterialAssetWindowView { DataContext = material }, material.CreateCommand, material.CancelCommand, "NewMaterial"),
+            };
+            foreach (var (window, submit, cancel, name) in forms)
+            {
+                var result = window.ShowDialog(owner);
+                try
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(SystemDecorations.None, window.SystemDecorations);
+                    Assert.Equal(SizeToContent.Height, window.SizeToContent);
+                    Assert.False(window.CanResize);
+                    var surface = Assert.IsType<ReiDialogSurface>(window.Content);
+                    Assert.Same(submit, surface.GetControl<Button>("ConfirmAction").Command);
+                    Assert.Same(cancel, surface.GetControl<Button>("CancelAction").Command);
+                    Assert.True(surface.GetControl<Button>("ConfirmAction").IsDefault);
+                    var input = window.GetControl<TextBox>("AssetName");
+                    Assert.True(input.IsFocused);
+                    Assert.Equal(name, input.SelectedText);
+                    if (window is CreateMaterialAssetWindowView)
+                    {
+                        submit.Execute(null);
+                        Assert.True(window.GetControl<TextBlock>("ShaderError").IsVisible);
+                        Assert.False(window.GetControl<TextBlock>("NameError").IsVisible);
+                        material.ShaderPicker.SearchResults.Single().SelectCommand.Execute(null);
+                        Assert.False(window.GetControl<TextBlock>("ShaderError").IsVisible);
+                    }
+                }
+                finally
+                {
+                    window.Close();
+                    await result;
+                }
+            }
+
+            var single = new DeleteProjectItemsDialog([new ProjectAssetCommandTarget(@"C:\Assets\Floor.mat", false)]);
+            var singleResult = single.ShowDialog<bool>(owner);
+            Dispatcher.UIThread.RunJobs();
+            var deleteSurface = Assert.IsType<ReiDialogSurface>(single.Content);
+            Assert.Equal("Floor.mat", single.GetControl<TextBlock>("ItemName").Text);
+            Assert.Contains("Recycle Bin", single.GetControl<TextBlock>("Message").Text);
+            Assert.True(deleteSurface.GetControl<Button>("CancelAction").IsFocused);
+            Assert.False(deleteSurface.GetControl<Button>("ConfirmAction").IsDefault);
+            single.KeyPress(Key.Escape, RawInputModifiers.None);
+            Assert.False(await singleResult.WaitAsync(TimeSpan.FromSeconds(2)));
+
+            var batch = new DeleteProjectItemsDialog(
+                [new ProjectAssetCommandTarget(@"C:\Assets\Floor.mat", false), new ProjectAssetCommandTarget(@"C:\Assets\Walls", true)]);
+            var batchResult = batch.ShowDialog<bool>(owner);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("2 selected items", batch.GetControl<TextBlock>("Message").Text);
+            Assert.False(batch.GetControl<TextBlock>("ItemPath").IsVisible);
+            Assert.IsType<ReiDialogSurface>(batch.Content).GetControl<Button>("ConfirmAction").Command!.Execute(null);
+            Assert.True(await batchResult.WaitAsync(TimeSpan.FromSeconds(2)));
+        }
+        finally
+        {
+            owner.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(legacy);
+            app.Styles.Remove(fluent);
+        }
     }
 
     /// <summary>Creates one valid shader picker entry for material form tests.</summary>

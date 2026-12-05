@@ -2,6 +2,7 @@ using Autofac;
 using ReiEditor.Models.EditorApp.AssetCreation.Behaviour;
 using ReiEditor.Models.EditorApp.AssetCreation.Material;
 using ReiEditor.Models.EditorApp.AssetCreation.Shader;
+using ReiEditor.Models.EditorApp.Project.Commands.Assets;
 using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.Resources.EngineResources;
 using ReiEditor.Models.Services.Assets;
@@ -33,6 +34,7 @@ public class AssetsModule : Module
         b.RegisterSingleton<MetaFilesService>().As<IMetaFilesService>();
         b.RegisterSingleton<AssetImporter>().As<IAssetImporter>();
         b.RegisterSingleton<AssetOperationsService>().As<IAssetOperationsService>();
+        b.RegisterSingleton<ProjectAssetDeleteConfirmation>().As<IProjectAssetDeleteConfirmation>();
         b.RegisterSingleton<WindowsFileTrash>().As<IFileTrash>();
         b.RegisterSingleton<AssetSearchService>().As<IAssetSearchService>();
         b.RegisterSingleton<AssetRuntimeSyncService>().As<IAssetRuntimeSyncService>();

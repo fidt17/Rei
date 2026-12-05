@@ -186,6 +186,7 @@
     <StyleInclude Source="TextField.axaml" />
     <StyleInclude Source="NumberField.axaml" />
     <StyleInclude Source="FieldRow.axaml" />
+    <StyleInclude Source="Dialog.axaml" />
     <StyleInclude Source="PageHeader.axaml" />
     <StyleInclude Source="PanelHeader.axaml" />
     <StyleInclude Source="TreeRow.axaml" />

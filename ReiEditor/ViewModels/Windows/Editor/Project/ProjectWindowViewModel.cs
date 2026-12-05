@@ -114,7 +114,8 @@ public class ProjectWindowViewModel : BaseViewModel
         IProjectAssetFocusService projectAssetFocusService,
         ISceneAssetDragSessionService sceneAssetDragSessionService,
         ISceneManagementService? scenes = null,
-        ILogger<ProjectWindowActionsController>? actionsLogger = null)
+        ILogger<ProjectWindowActionsController>? actionsLogger = null,
+        IProjectAssetDeleteConfirmation? deleteConfirmation = null)
     {
         _resourceService = resourceService;
         _assetRegistry = assetRegistry;
@@ -132,7 +133,7 @@ public class ProjectWindowViewModel : BaseViewModel
         _assetItemBuilder = new ProjectAssetItemBuilder(assetRegistry, assetSearchService, fileExplorerProvider);
         _assetSelectionHandler = new ProjectAssetSelectionHandler(selectionService, TrackSearchSelection);
         _assetOperationsHandler = new ProjectAssetOperationsHandler(storageProvider, assetOperationsService, projectAssetDeleteCommand, projectAssetDuplicateCommand, projectAssetMoveCommand, projectAssetRenameCommand);
-        _actionsController = new ProjectWindowActionsController(_directoryBrowser, _assetSelectionHandler, _assetOperationsHandler, textEditorFileOpener, settingsWindowService, () => ActiveItems, ApplyCommandResult, ApplyBatchCommandResult, scenes, actionsLogger);
+        _actionsController = new ProjectWindowActionsController(_directoryBrowser, _assetSelectionHandler, _assetOperationsHandler, textEditorFileOpener, settingsWindowService, () => ActiveItems, ApplyCommandResult, ApplyBatchCommandResult, scenes, actionsLogger, deleteConfirmation);
 
         SetupContextMenus();
         _directoryBrowser.BuildTree(resourceService);
