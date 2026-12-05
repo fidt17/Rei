@@ -1,9 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:drawers="using:ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers"
+             xmlns:settings="using:ReiEditor.ViewModels.Windows.Editor.Settings"
+             xmlns:views="using:ReiEditor.Views.Windows.Editor.Settings"
              xmlns:property="using:ReiEditor.Views.Windows.Editor.Monitor.Drawers.Property"
              x:Class="ReiEditor.Views.Windows.Editor.Settings.ProjectRenderingSettingsPage"
-             x:DataType="drawers:DataAssetMonitorDrawerViewModel">
+             x:DataType="settings:ProjectRenderingSettingsViewModel">
     <ScrollViewer Classes="rei-scroll" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="20,14,20,20" Spacing="12" MaxWidth="850">
             <StackPanel Spacing="4">
@@ -11,8 +12,43 @@
                 <TextBlock Text="Default camera rendering profile. Changes affect cameras that use this profile."
                            Classes="rei-muted" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock Text="{Binding StatusText}" Classes="rei-muted" IsVisible="{Binding !!StatusText}" TextWrapping="Wrap" />
-            <property:PropertiesDisplayControl Value="{Binding Properties}" IsVisible="{Binding IsLoaded}" />
+            <TextBlock Text="{Binding Profile.StatusText}" Classes="rei-muted"
+                       IsVisible="{Binding !!Profile.StatusText}" TextWrapping="Wrap" />
+            <StackPanel Spacing="16" IsVisible="{Binding Profile.IsLoaded}">
+                <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding ImageRows}" />
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Lighting" FontWeight="SemiBold" />
+                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding LightRows}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Directional Shadows" FontWeight="SemiBold" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Map Resolution (px)" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding Resolutions}"
+                                  SelectedItem="{Binding DirectionalResolution, Mode=TwoWay}"
+                                  x:Name="DirectionalResolutionPicker" />
+                    </Grid>
+                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding DirectionalRows}" />
+                    <StackPanel Spacing="2" IsVisible="{Binding HasSplits}">
+                        <TextBlock Text="Cascade Splits" />
+                        <views:CascadeSplitBar Height="34" Focusable="True" Splits="{Binding CascadeSplits}"
+                                               x:Name="CascadeBoundaries"
+                                               AutomationProperties.HelpText="Up or down selects a boundary. Left or right moves it." />
+                        <TextBlock Text="{Binding CascadeDistances}" Classes="rei-muted" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding TransitionRows}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Spot Shadows" FontWeight="SemiBold" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Map Resolution (px)" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding Resolutions}"
+                                  SelectedItem="{Binding SpotResolution, Mode=TwoWay}"
+                                  x:Name="SpotResolutionPicker" />
+                    </Grid>
+                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding SpotRows}" />
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

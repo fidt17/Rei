@@ -17,10 +17,10 @@
 #include "Modules/Render/Modules/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
-#include "Modules/Render/Modules/SpotLightDepthMap.h"
-#include "Modules/Render/Modules/DirectionalLightDepthMap.h"
-#include "Modules/Render/Modules/SpotLightDepthPreview.h"
-#include "Modules/Render/Modules/SpotLightShadowMask.h"
+#include "Modules/Render/Lighting/Shadows/SpotLightDepthMap.h"
+#include "Modules/Render/Lighting/Shadows/DirectionalLightDepthMap.h"
+#include "Modules/Render/Lighting/Shadows/SpotLightDepthPreview.h"
+#include "Modules/Render/Lighting/Shadows/SpotLightShadowMask.h"
 
 namespace rei::render
 {

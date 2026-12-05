@@ -1,0 +1,68 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ReiEditor.Views.DesignSystem.Controls"
+        xmlns:data="using:Avalonia.Data.Converters">
+
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ui:ReiNumberField}" TargetType="ui:ReiNumberField">
+            <Setter Property="Height" Value="{DynamicResource Rei.InputHeight}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Rei.CompactRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource Rei.InputPadding}" />
+            <Setter Property="FontSize" Value="{DynamicResource Rei.BodySize}" />
+            <Setter Property="Foreground" Value="{DynamicResource Rei.Text}" />
+            <Setter Property="Background" Value="{DynamicResource Rei.Header}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Rei.InputBorder}" />
+            <Setter Property="BorderThickness" Value="{StaticResource Rei.Stroke}" />
+            <Setter Property="AllowSpin" Value="False" />
+            <Setter Property="ShowButtonSpinner" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DataValidationErrors>
+                        <Border Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                                ClipToBounds="True">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Name="PART_TextBox" Classes="rei-number-editor" Padding="{TemplateBinding Padding}"
+                                         Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
+                                         Watermark="{TemplateBinding Watermark}" IsReadOnly="{TemplateBinding IsReadOnly}"
+                                         AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                                         AutomationProperties.HelpText="{TemplateBinding Unit}" />
+                                <Border Grid.Column="1" Name="UnitSuffix" Padding="4,0,9,0"
+                                        IsHitTestVisible="False"
+                                        IsVisible="{TemplateBinding Unit, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{TemplateBinding Unit}" Foreground="{DynamicResource Rei.Muted}"
+                                               FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataValidationErrors>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover:not(:disabled)">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Muted}" />
+            </Style>
+            <Style Selector="^:focus-within">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Focus}" />
+            </Style>
+            <Style Selector="^:error">
+                <Setter Property="BorderBrush" Value="{DynamicResource Rei.Danger}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.55" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="TextBox.rei-number-editor">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Rei.Text}" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="TextBox.rei-number-editor /template/ Border#PART_BorderElement">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+</Styles>

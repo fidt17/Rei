@@ -239,6 +239,25 @@ TEST_CASE("The cascade debug color follows the camera profile and shadow distanc
         CHECK(outsideColor[0] > 0);
         CHECK(outsideColor[0] == outsideColor[1]);
         CHECK(outsideColor[1] == outsideColor[2]);
+
+        engine.OnEngineThread([&]
+        {
+            settings->SetDirectionalShadowCascades(2);
+            settings->REI_SET(SerializedField("_cascadeSplits2", nlohmann::json::array({50.0f})));
+            settings->REI_SET(SerializedField("_directionalShadowResolution", 512));
+            settings->REI_SET(SerializedField("_directionalShadowDistance", 60.0f));
+            settings->REI_SET(SerializedField("_shadowDistanceFadePercent", 0.0f));
+        });
+        const auto customSplitColor = colorAtDepth(28);
+        CHECK(customSplitColor[1] > customSplitColor[2]);
+        CHECK(colorAtDepth(61) == outsideColor);
+        engine.OnEngineThread([&]
+        {
+            settings->REI_SET(SerializedField("_cascadeSplits2", nlohmann::json::array({100.0f})));
+            settings->REI_SET(SerializedField("_directionalShadowResolution", 2048));
+        });
+        const auto fallbackSplitColor = colorAtDepth(28);
+        CHECK(fallbackSplitColor[2] > fallbackSplitColor[1]);
         engine.Stop();
     }, 30000, 1024);
 }

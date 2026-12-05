@@ -3,6 +3,7 @@
 #include "Common/Primitives.h"
 #include "Ecs/Entity.h"
 #include "ShadowDepthPass.h"
+#include "rei_data_assets/render/RendererSettings.h"
 #include <array>
 
 namespace rei::render
@@ -10,10 +11,10 @@ namespace rei::render
     class SpotLightDepthMap
     {
     public:
-        bool Render(bool requireShadowCaster = false);
+        bool Render(const RendererSettings::SpotShadows& settings, bool requireShadowCaster);
         void Dispose() { _depthPass.Dispose(); }
 
-        static constexpr i32 MAX_LIGHTS = 2;
+        static constexpr i32 MAX_LIGHTS = RendererSettings::MAX_SPOT_SHADOW_CASTERS;
 
         ShadowDepthPass& GetDepthPass() { return _depthPass; }
         u32 GetTexture() const { return _depthPass.GetTexture(); }
@@ -34,7 +35,7 @@ namespace rei::render
             f32 ConeSlope = 0;
         };
 
-        void UpdateProjections(bool requireShadowCaster);
+        void UpdateProjections(i32 limit, bool requireShadowCaster);
 
         static constexpr f32 NEAR_CLIP = 0.10f;
         ShadowDepthPass _depthPass{1024, MAX_LIGHTS};

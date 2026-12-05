@@ -6,7 +6,7 @@
 #include "Modules/Render/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/LightingRenderModule.h"
-#include "Modules/Render/Modules/SpotLightDepthMap.h"
+#include "Modules/Render/Lighting/Shadows/SpotLightDepthMap.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
 #include <limits>
 
@@ -352,6 +352,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             Refresh();
 
             render::SpotLightDepthMap map;
+            render::RendererSettings::SpotShadows shadows;
             const auto readCenterDepths = [&](const i32 layer)
             {
                 i32 previousTexture;
@@ -371,9 +372,35 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
                 return std::array{depth[center - 5], depth[center + 4]};
             };
 
+            std::array<i32, 4> previousViewport;
+            glGetIntegerv(GL_VIEWPORT, previousViewport.data());
+            const auto previousDepthTest = glIsEnabled(GL_DEPTH_TEST);
+            GLboolean previousDepthWrite;
+            glGetBooleanv(GL_DEPTH_WRITEMASK, &previousDepthWrite);
+            i32 previousFramebuffer;
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousFramebuffer);
+            const std::array<i32, 4> testViewport{6, 8, 64, 48};
+            glViewport(testViewport[0], testViewport[1], testViewport[2], testViewport[3]);
+            glDisable(GL_DEPTH_TEST);
+            glDepthMask(GL_FALSE);
             glDisable(GL_POLYGON_OFFSET_FILL);
             glPolygonOffset(0.25f, 4.0f);
-            REQUIRE(map.Render(true));
+            REQUIRE(map.Render(shadows, true));
+
+            std::array<i32, 4> restoredViewport;
+            glGetIntegerv(GL_VIEWPORT, restoredViewport.data());
+            CHECK(restoredViewport == testViewport);
+            CHECK(glIsEnabled(GL_DEPTH_TEST) == GL_FALSE);
+            GLboolean depthWrite;
+            glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+            CHECK(depthWrite == GL_FALSE);
+            i32 framebuffer;
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &framebuffer);
+            CHECK(framebuffer == previousFramebuffer);
+
+            glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+            if (previousDepthTest) glEnable(GL_DEPTH_TEST);
+            glDepthMask(previousDepthWrite);
             REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_FALSE);
             i32 minFilter;
             i32 magFilter;
@@ -390,7 +417,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             Refresh();
             registry->Get<Transform>(mesh).SetRotation({0, 55, 0});
             glEnable(GL_POLYGON_OFFSET_FILL);
-            REQUIRE(map.Render(true));
+            REQUIRE(map.Render(shadows, true));
             REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_TRUE);
             REQUIRE(map.GetLayerCount() == 2);
             REQUIRE(map.FindLayer(light) != map.FindLayer(secondLight));
@@ -399,10 +426,23 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             REQUIRE(farther[0] > sloped[0]);
             REQUIRE(farther[0] < 1.0f);
             registry->Get<render::SpotLight>(light).SetCastShadows(false);
-            REQUIRE(map.Render(true));
+            REQUIRE(map.Render(shadows, true));
             REQUIRE(map.GetLayerCount() == 1);
             REQUIRE(map.FindLayer(light) == -1);
             REQUIRE(map.FindLayer(secondLight) == 0);
+            shadows.MaxCasters = 0;
+            CHECK_FALSE(map.Render(shadows, true));
+            CHECK(map.FindLayer(secondLight) == -1);
+            shadows.MaxCasters = 1;
+            shadows.Resolution = 512;
+            REQUIRE(map.Render(shadows, true));
+            i32 previousTexture;
+            glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
+            glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
+            i32 width;
+            glGetTexLevelParameteriv(GL_TEXTURE_2D_ARRAY, 0, GL_TEXTURE_WIDTH, &width);
+            glBindTexture(GL_TEXTURE_2D_ARRAY, previousTexture);
+            CHECK(width == 512);
             f32 factor;
             f32 units;
             glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &factor);

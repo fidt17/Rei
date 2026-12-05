@@ -184,6 +184,7 @@
     <StyleInclude Source="ListRow.axaml" />
     <StyleInclude Source="Navigation.axaml" />
     <StyleInclude Source="TextField.axaml" />
+    <StyleInclude Source="NumberField.axaml" />
     <StyleInclude Source="FieldRow.axaml" />
     <StyleInclude Source="PageHeader.axaml" />
     <StyleInclude Source="PanelHeader.axaml" />

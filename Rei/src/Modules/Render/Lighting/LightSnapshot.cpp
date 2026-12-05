@@ -71,19 +71,17 @@ void rei::render::LightSnapshot::FindPointLights()
 
 void rei::render::LightSnapshot::BuildSnapshot(const ecs::ComponentRef<Camera>& camera)
 {
-    _pointLightLimit = RendererSettings{}.GetMaxPointLights();
-    _spotLightLimit = RendererSettings{}.GetMaxSpotLights();
-    _directionalShadowCascades = RendererSettings{}.GetDirectionalShadowCascades();
+    static const RendererSettings defaults;
+    const auto* settings = &defaults;
     if (!camera.IsNull())
     {
-        const auto& settingsRef = camera.Get().GetRendererSettings();
-        if (settingsRef.IsLoaded())
-        {
-            _pointLightLimit = settingsRef->GetMaxPointLights();
-            _spotLightLimit = settingsRef->GetMaxSpotLights();
-            _directionalShadowCascades = settingsRef->GetDirectionalShadowCascades();
-        }
+        const auto& ref = camera.Get().GetRendererSettings();
+        if (ref.IsLoaded()) settings = ref.operator->();
     }
+    _pointLightLimit = settings->GetMaxPointLights();
+    _spotLightLimit = settings->GetMaxSpotLights();
+    _directionalShadows = settings->GetDirectionalShadows();
+    _spotShadows = settings->GetSpotShadows();
     _ambientStrength = 0;
     _ambientLinearColor = Color(0, 0, 0, 1);
     if (!_ambientLight.IsNull())

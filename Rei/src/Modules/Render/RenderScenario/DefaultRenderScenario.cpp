@@ -171,11 +171,7 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     _outline->RenderPass();
-    const auto& directional = _lighting->GetDirectionalLight();
-    if (directional.CastShadows && _directionalLightDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
-        _cameraModule->GetProjectionMatrix(), _lighting->GetDirectionalShadowCascades()))
-        _lighting->BindDirectionalShadow(_directionalLightDepthMap);
-    if (_lighting->HasSpotLights() && _spotLightDepthMap.Render(true)) _lighting->BindSpotShadows(_spotLightDepthMap);
+    _lighting->RenderShadows(_directionalLightDepthMap, _spotLightDepthMap);
 
     // main pass
     _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight());
@@ -247,7 +243,7 @@ void rei::render::DefaultRenderScenario::RenderSpotLightPreview(const RenderMode
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     constexpr f32 background[] = {0.025f, 0.025f, 0.025f, 1.0f};
     glClearBufferfv(GL_COLOR, 0, background);
-    if (!_spotLightDepthMap.Render()) return;
+    if (!_spotLightDepthMap.Render(_lighting->GetSpotShadows(), false)) return;
 
     if (mode == SpotLightDepth) _spotLightDepthPreview.Render(_spotLightDepthMap);
     else _spotLightShadowMask.Render(_spotLightDepthMap, _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix());

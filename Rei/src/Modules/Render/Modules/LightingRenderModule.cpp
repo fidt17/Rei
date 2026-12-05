@@ -1,7 +1,8 @@
 #include "pch.h"
 #include "LightingRenderModule.h"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "DirectionalLightDepthMap.h"
+#include "Modules/Render/Lighting/Shadows/DirectionalLightDepthMap.h"
+#include "Modules/Render/Lighting/Shadows/SpotLightDepthMap.h"
 
 
 rei::render::LightingRenderModule::LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule): _cameraModule(cameraModule)
@@ -17,16 +18,22 @@ void rei::render::LightingRenderModule::OnBeforeRender()
     _directionalProjectionPrograms.clear();
 }
 
-void rei::render::LightingRenderModule::BindSpotShadows(SpotLightDepthMap& map)
+void rei::render::LightingRenderModule::RenderShadows(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap)
 {
-    _spotShadowMap = &map;
-    map.GetDepthPass().Bind(Shader::GetSpotShadowTextureUnit());
-}
+    const auto& directional = _snapshot.GetDirectionalLight();
+    if (directional.CastShadows && directionalMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
+        _cameraModule->GetProjectionMatrix(), _snapshot.GetDirectionalShadows()))
+    {
+        _directionalShadowMap = &directionalMap;
+        directionalMap.GetDepthPass().Bind(Shader::GetDirectionalShadowTextureUnit());
+    }
 
-void rei::render::LightingRenderModule::BindDirectionalShadow(DirectionalLightDepthMap& map)
-{
-    _directionalShadowMap = &map;
-    map.GetDepthPass().Bind(Shader::GetDirectionalShadowTextureUnit());
+    const bool hasSpotLights = _snapshot.GetSpotLightLimit() > 0 && !_snapshot.GetSpotLights().empty();
+    if (hasSpotLights && spotMap.Render(_snapshot.GetSpotShadows(), true))
+    {
+        _spotShadowMap = &spotMap;
+        spotMap.GetDepthPass().Bind(Shader::GetSpotShadowTextureUnit());
+    }
 }
 
 void rei::render::LightingRenderModule::UnbindShadows()
@@ -77,6 +84,13 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
     if (std::none_of(locations.begin() + 2, locations.begin() + DIRECTIONAL_STRENGTH_SLOT, [](const i32 location) { return location >= 0; })) return;
     const auto& selected = _selector.Select(localBounds, modelMatrix, object, _snapshot);
     profiling::Count(profiling::markers::LIGHTING_OBJECTS.Id);
+    SetPointValues(shader, locations, selected);
+    if (std::none_of(locations.begin() + SPOT_START_SLOT, locations.begin() + DIRECTIONAL_STRENGTH_SLOT, [](const i32 location) { return location >= 0; })) return;
+    SetSpotValues(shader, locations, _selector.SelectSpots(localBounds, modelMatrix, object, _snapshot));
+}
+
+void rei::render::LightingRenderModule::SetPointValues(const Shader& shader, const LightLocations& locations, const LightSelector::Selection& selected) const
+{
     profiling::Count(profiling::markers::LIGHTING_SELECTED.Id, selected.Count);
     const LightSnapshot::PointLightData empty{};
     for (i32 i = 0; i < REI_MAX_POINT_LIGHTS_COUNT; ++i)
@@ -89,8 +103,10 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
         shader.SetLinearColor(locations[slot + 3], light.LinearColor);
     }
     shader.SetInt(locations[POINT_COUNT_SLOT], selected.Count);
-    if (std::none_of(locations.begin() + SPOT_START_SLOT, locations.begin() + DIRECTIONAL_STRENGTH_SLOT, [](const i32 location) { return location >= 0; })) return;
-    const auto& spots = _selector.SelectSpots(localBounds, modelMatrix, object, _snapshot);
+}
+
+void rei::render::LightingRenderModule::SetSpotValues(const Shader& shader, const LightLocations& locations, const LightSelector::Selection& spots) const
+{
     if (spots.Count == 0 && locations[SPOT_COUNT_SLOT] >= 0)
     {
         shader.SetInt(locations[SPOT_COUNT_SLOT], 0);

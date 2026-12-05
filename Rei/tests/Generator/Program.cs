@@ -16,7 +16,17 @@ Property Collection(string itemSource, SerializedTypeEnum itemType) => new(Seria
 SerializableObjectInfo Object(string ns, string name, Dictionary<string, Property> properties, string? header = null, bool template = false) => new(ns, name, template, new ObjectFile<string>("", header ?? probeHeader), properties, header ?? probeHeader);
 var objects = new List<SerializableObjectInfo>
 {
-    Object("rei::render", "RendererSettings", new() { ["_exposure"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_toneMapping"] = Scalar(SerializedTypeEnum.Enum, "rei::render::ToneMappingMode"), ["_maxPointLights"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["_maxSpotLights"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["_directionalShadowCascades"] = Scalar(SerializedTypeEnum.Integer, "i32") }, Path.Combine(reiRoot, "resources", "rei_data_assets", "render", "RendererSettings.h")),
+    Object("rei::render", "RendererSettings", new()
+    {
+        ["_exposure"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_toneMapping"] = Scalar(SerializedTypeEnum.Enum, "rei::render::ToneMappingMode"),
+        ["_maxPointLights"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["_maxSpotLights"] = Scalar(SerializedTypeEnum.Integer, "i32"),
+        ["_directionalShadowCascades"] = Scalar(SerializedTypeEnum.Integer, "i32"),
+        ["_directionalShadowDistance"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_directionalShadowResolution"] = Scalar(SerializedTypeEnum.Integer, "i32"),
+        ["_cascadeBlendPercent"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_shadowDistanceFadePercent"] = Scalar(SerializedTypeEnum.Float, "f32"),
+        ["_cascadeSplits2"] = Collection("f32", SerializedTypeEnum.Float), ["_cascadeSplits3"] = Collection("f32", SerializedTypeEnum.Float),
+        ["_cascadeSplits4"] = Collection("f32", SerializedTypeEnum.Float),
+        ["_maxSpotShadowCasters"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["_spotShadowResolution"] = Scalar(SerializedTypeEnum.Integer, "i32"),
+    }, Path.Combine(reiRoot, "resources", "rei_data_assets", "render", "RendererSettings.h")),
     Object("rei::physics", "PhysicsMaterial", new() { ["_friction"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_bounciness"] = Scalar(SerializedTypeEnum.Float, "f32") }, Path.Combine(reiRoot, "resources", "rei_data_assets", "physics", "PhysicsMaterial.h")),
     Object("rei::tests", "ProbeNested", new() { ["Value"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["Label"] = Scalar(SerializedTypeEnum.String, "std::string") }),
     Object("rei::tests", "ProbeAssetOwner", new() { ["Asset"] = Custom("rei::assets::AssetRef<rei::tests::ProbeDataAsset>"), ["Assets"] = Collection("rei::assets::AssetRef<rei::tests::ProbeDataAsset>", SerializedTypeEnum.Custom) }),

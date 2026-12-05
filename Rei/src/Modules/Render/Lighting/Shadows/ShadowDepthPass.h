@@ -10,6 +10,7 @@ namespace rei::render
     public:
         ShadowDepthPass(i32 resolution, i32 layerCapacity) : _resolution(resolution), _layerCapacity(layerCapacity) {}
 
+        void SetResolution(i32 resolution);
         bool Render(std::span<const glm::mat4> worldToLight);
         void Bind(i32 unit);
         void Unbind();
@@ -20,6 +21,7 @@ namespace rei::render
 
     private:
         bool Initialize();
+        void RenderLayer(i32 layer, const glm::mat4& worldToLight) const;
 
         i32 _resolution;
         i32 _layerCapacity;

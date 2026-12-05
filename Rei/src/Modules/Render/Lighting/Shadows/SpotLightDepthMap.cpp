@@ -13,10 +13,10 @@ i32 rei::render::SpotLightDepthMap::FindLayer(const ecs::Entity light) const
     return -1;
 }
 
-void rei::render::SpotLightDepthMap::UpdateProjections(const bool requireShadowCaster)
+void rei::render::SpotLightDepthMap::UpdateProjections(const i32 limit, const bool requireShadowCaster)
 {
     _layerCount = 0;
-    const auto limit = requireShadowCaster ? MAX_LIGHTS : 1;
+    if (limit == 0) return;
     ECS_WORLD(GetInternalWorld());
     const auto lights = FILTER(SpotLight, ActiveTag);
     FOR(e, lights)
@@ -36,9 +36,11 @@ void rei::render::SpotLightDepthMap::UpdateProjections(const bool requireShadowC
     }
 }
 
-bool rei::render::SpotLightDepthMap::Render(const bool requireShadowCaster)
+bool rei::render::SpotLightDepthMap::Render(const RendererSettings::SpotShadows& settings, const bool requireShadowCaster)
 {
-    UpdateProjections(requireShadowCaster);
+    UpdateProjections(requireShadowCaster ? settings.MaxCasters : 1, requireShadowCaster);
+    if (_layerCount == 0) return false;
+    _depthPass.SetResolution(settings.Resolution);
     std::array<glm::mat4, MAX_LIGHTS> matrices;
     for (i32 layer = 0; layer < _layerCount; ++layer)
         matrices[layer] = _projections[layer].WorldToLightClip;

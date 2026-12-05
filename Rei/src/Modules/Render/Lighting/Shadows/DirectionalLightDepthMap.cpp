@@ -6,10 +6,7 @@
 
 namespace
 {
-    constexpr f32 SHADOW_DISTANCE = 100.0f;
     constexpr f32 CASTER_PADDING = 40.0f;
-    constexpr f32 CASCADE_BLEND_FRACTION = 0.1f;
-    constexpr f32 SHADOW_DISTANCE_FADE_FRACTION = 0.1f;
     constexpr f32 NEAR_PLANE = 0.1f;
     using PlaneCorners = std::array<glm::vec3, 4>;
 
@@ -61,7 +58,7 @@ namespace
 }
 
 bool rei::render::DirectionalLightDepthMap::Render(
-    const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const i32 requestedCascades)
+    const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings)
 {
     _cascadeCount = 0;
     const auto inverseProjection = glm::inverse(cameraProjection);
@@ -69,10 +66,11 @@ bool rei::render::DirectionalLightDepthMap::Render(
     const auto farCorners = UnprojectPlane(inverseProjection, 1.0f);
     const auto nearDepth = -nearCorners.front().z;
     const auto farDepth = -farCorners.front().z;
-    const auto range = std::min(farDepth, SHADOW_DISTANCE) - nearDepth;
+    const auto range = std::min(farDepth, settings.Distance) - nearDepth;
     if (!(range > 0) || !std::isfinite(range) || !std::isfinite(farDepth)) return false;
 
-    const auto count = std::clamp(requestedCascades, 1, MAX_CASCADES);
+    const auto count = settings.Count;
+    _depthPass.SetResolution(settings.Resolution);
     const auto up = std::abs(direction.y) > 0.99f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
     const auto worldToLight = glm::lookAt(glm::vec3(0), direction, up);
     const auto viewToLight = worldToLight * glm::inverse(cameraView);
@@ -81,15 +79,14 @@ bool rei::render::DirectionalLightDepthMap::Render(
     f32 previousBlendStart = 0;
     for (i32 cascade = 0; cascade < count; ++cascade)
     {
-        const auto step = static_cast<f32>(cascade + 1) / count;
-        const auto end = range * step * step;
+        const auto end = range * settings.Splits[cascade];
         const auto blendWidth = cascade + 1 < count
-            ? (end - previousEnd) * CASCADE_BLEND_FRACTION
-            : range * SHADOW_DISTANCE_FADE_FRACTION;
+            ? (end - previousEnd) * settings.BlendFraction
+            : range * settings.FadeFraction;
         const auto blendStart = end - blendWidth;
         // The next map must already cover receivers in this slice's blend strip.
         const auto corners = GetSliceCorners(nearCorners, farCorners, previousBlendStart / depthSpan, end / depthSpan);
-        _worldToLightClip[cascade] = FitCascade(corners, viewToLight, RESOLUTION) * worldToLight;
+        _worldToLightClip[cascade] = FitCascade(corners, viewToLight, settings.Resolution) * worldToLight;
         _cascadeFarDepths[cascade] = nearDepth + end;
         _cascadeBlendStarts[cascade] = nearDepth + blendStart;
         previousEnd = end;

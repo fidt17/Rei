@@ -8,6 +8,53 @@ namespace
 {
     constexpr f32 DEPTH_SLOPE_FACTOR = 1.5f;
 
+    class ShadowRasterScope
+    {
+    public:
+        ShadowRasterScope(const u32 framebuffer, const i32 resolution, const u32 program)
+            : _depthTest(glIsEnabled(GL_DEPTH_TEST)), _polygonOffset(glIsEnabled(GL_POLYGON_OFFSET_FILL))
+        {
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &_framebuffer);
+            glGetIntegerv(GL_VIEWPORT, _viewport);
+            glGetBooleanv(GL_DEPTH_WRITEMASK, &_depthWrite);
+            glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &_offsetFactor);
+            glGetFloatv(GL_POLYGON_OFFSET_UNITS, &_offsetUnits);
+
+            glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_TRUE);
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+            glEnable(GL_POLYGON_OFFSET_FILL);
+            glPolygonOffset(DEPTH_SLOPE_FACTOR, 0.0f);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+            glViewport(0, 0, resolution, resolution);
+            glUseProgram(program);
+        }
+
+        ~ShadowRasterScope()
+        {
+            glPolygonOffset(_offsetFactor, _offsetUnits);
+            if (!_polygonOffset) glDisable(GL_POLYGON_OFFSET_FILL);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _framebuffer);
+            glViewport(_viewport[0], _viewport[1], _viewport[2], _viewport[3]);
+            if (!_depthTest) glDisable(GL_DEPTH_TEST);
+            glDepthMask(_depthWrite);
+            glUseProgram(0);
+            rei::render::Shader::InvalidateProgramBinding();
+        }
+
+        ShadowRasterScope(const ShadowRasterScope&) = delete;
+        ShadowRasterScope& operator=(const ShadowRasterScope&) = delete;
+
+    private:
+        i32 _framebuffer;
+        i32 _viewport[4];
+        GLboolean _depthTest;
+        GLboolean _polygonOffset;
+        GLboolean _depthWrite;
+        f32 _offsetFactor;
+        f32 _offsetUnits;
+    };
+
     constexpr auto DEPTH_VERTEX = R"(#version 330 core
         layout(location = 0) in vec3 position;
         uniform mat4 modelToLightClip;
@@ -22,6 +69,13 @@ namespace
         void main() {}
     )";
 
+}
+
+void rei::render::ShadowDepthPass::SetResolution(const i32 resolution)
+{
+    if (_resolution == resolution) return;
+    Dispose();
+    _resolution = resolution;
 }
 
 bool rei::render::ShadowDepthPass::Initialize()
@@ -77,49 +131,22 @@ bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> world
     if (worldToLight.empty() || worldToLight.size() > static_cast<size_t>(_layerCapacity) || !Initialize()) return false;
 
     REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
-    i32 viewport[4];
-    glGetIntegerv(GL_VIEWPORT, viewport);
-    const auto depthTest = glIsEnabled(GL_DEPTH_TEST);
-    GLboolean depthWrite;
-    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
-    const auto polygonOffsetEnabled = glIsEnabled(GL_POLYGON_OFFSET_FILL);
-    f32 previousOffsetFactor;
-    f32 previousOffsetUnits;
-    glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &previousOffsetFactor);
-    glGetFloatv(GL_POLYGON_OFFSET_UNITS, &previousOffsetUnits);
-
-    glEnable(GL_DEPTH_TEST);
-    glDepthMask(GL_TRUE);
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glEnable(GL_POLYGON_OFFSET_FILL);
-    glPolygonOffset(DEPTH_SLOPE_FACTOR, 0.0f);
-    i32 previousFramebuffer;
-    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousFramebuffer);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _framebuffer);
-    glViewport(0, 0, _resolution, _resolution);
-    constexpr f32 emptyDepth = 1.0f;
-    glUseProgram(_program);
-
+    const ShadowRasterScope rasterScope(_framebuffer, _resolution, _program);
     for (i32 layer = 0; layer < static_cast<i32>(worldToLight.size()); ++layer)
-    {
-        glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
-        glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
-        DrawDepthPassMeshes([&](const glm::mat4& model)
-        {
-            const auto modelToLightClip = worldToLight[layer] * model;
-            glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
-        });
-    }
-
-    glPolygonOffset(previousOffsetFactor, previousOffsetUnits);
-    if (!polygonOffsetEnabled) glDisable(GL_POLYGON_OFFSET_FILL);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousFramebuffer);
-    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-    if (!depthTest) glDisable(GL_DEPTH_TEST);
-    glDepthMask(depthWrite);
-    glUseProgram(0);
-    Shader::InvalidateProgramBinding();
+        RenderLayer(layer, worldToLight[layer]);
     return true;
+}
+
+void rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4& worldToLight) const
+{
+    glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
+    constexpr f32 emptyDepth = 1.0f;
+    glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
+    DrawDepthPassMeshes([&](const glm::mat4& model)
+    {
+        const auto modelToLightClip = worldToLight * model;
+        glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
+    });
 }
 
 void rei::render::ShadowDepthPass::Bind(const i32 unit)

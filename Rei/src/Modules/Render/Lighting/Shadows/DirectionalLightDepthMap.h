@@ -11,7 +11,7 @@ namespace rei::render
     public:
         static constexpr i32 MAX_CASCADES = RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES;
 
-        bool Render(const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, i32 requestedCascades);
+        bool Render(const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings);
         void Dispose() { _depthPass.Dispose(); }
         ShadowDepthPass& GetDepthPass() { return _depthPass; }
         i32 GetCascadeCount() const { return _cascadeCount; }
@@ -20,8 +20,7 @@ namespace rei::render
         f32 GetCascadeBlendStart(i32 cascade) const { return _cascadeBlendStarts[cascade]; }
 
     private:
-        static constexpr i32 RESOLUTION = 1024;
-        ShadowDepthPass _depthPass{RESOLUTION, MAX_CASCADES};
+        ShadowDepthPass _depthPass{1024, MAX_CASCADES};
         std::array<glm::mat4, MAX_CASCADES> _worldToLightClip{};
         std::array<f32, MAX_CASCADES> _cascadeFarDepths{};
         std::array<f32, MAX_CASCADES> _cascadeBlendStarts{};

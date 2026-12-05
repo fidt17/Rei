@@ -29,6 +29,8 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
     public string AssetIdLabel { get; }
     public ObservableCollection<BaseViewModel> Properties { get; } = new();
     internal Task LoadingTask { get; } = Task.CompletedTask;
+    internal DataAsset? LoadedAsset => IsLoaded ? _asset : null;
+    internal BaseViewModel? FindPropertyRow(string name) => _propertyRows.GetValueOrDefault(name);
 
     private string _typeLabel = "";
     public string TypeLabel
@@ -67,6 +69,8 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
     private readonly ISelectionService _selectionService;
     private readonly SetDataAssetPropertyCommand? _setProperty;
     private readonly List<(SerializedProperty Property, Action<object?> Handler)> _subscriptions = new();
+    private readonly Dictionary<string, BaseViewModel> _propertyRows = new(StringComparer.Ordinal);
+    private SerializedProperty? _previewProperty;
     private CancellationTokenSource? _runtimeSyncDebounceCts;
 
 #pragma warning disable CS8618
@@ -116,6 +120,7 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
             property.ValueChangedEvent -= handler;
         }
         _subscriptions.Clear();
+        _propertyRows.Clear();
         Properties.ClearAndDispose();
     }
 
@@ -179,10 +184,12 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
             recordRangeDrag: previewRange || previewNestedRange ? (field, before) => RecordDrag(asset, field, before) : null);
         Action<object?> handler = _ =>
         {
-            if (_setProperty?.IsApplying(property) != true) ScheduleRuntimeSync(keepPending: previewRange || previewColor || previewNestedRange);
+            if (_setProperty?.IsApplying(property) != true)
+                ScheduleRuntimeSync(keepPending: previewRange || previewColor || previewNestedRange || ReferenceEquals(property, _previewProperty));
         };
         property.ValueChangedEvent += handler;
         _subscriptions.Add((property, handler));
+        _propertyRows[property.Name] = view;
         return view;
     }
 
@@ -199,6 +206,16 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
             if (!_isDisposed) StatusText = $"Failed to edit DataAsset. {exception.Message}";
         }
     }
+
+    internal void BeginPropertyPreview(SerializedProperty property) => _previewProperty = property;
+
+    internal void FinishPropertyPreview(SerializedProperty property, object before)
+    {
+        _previewProperty = null;
+        if (_asset != null && !_isDisposed) RecordDrag(_asset, property, before);
+    }
+
+    internal void CommitPropertyValue(SerializedProperty property, object value) => CommitProperty(property, value);
 
     private void RecordDrag(DataAsset asset, SerializedProperty property, object before)
     {

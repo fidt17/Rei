@@ -4,12 +4,12 @@
 #include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Lighting/LightSnapshot.h"
 #include "Modules/Render/Lighting/LightSelector.h"
-#include "SpotLightDepthMap.h"
 #include <unordered_set>
 
 namespace rei::render
 {
     class DirectionalLightDepthMap;
+    class SpotLightDepthMap;
 
     class LightingRenderModule
     {
@@ -20,7 +20,7 @@ namespace rei::render
         static constexpr u32 SPOT_COUNT_SLOT = SPOT_START_SLOT + REI_MAX_SPOT_LIGHTS_COUNT * SPOT_FIELDS_PER_LIGHT;
         static constexpr u32 SHADOW_COUNT_SLOT = SPOT_COUNT_SLOT + 1;
         static constexpr u32 SHADOW_PROJECTION_START_SLOT = SHADOW_COUNT_SLOT + 1;
-        static constexpr u32 DIRECTIONAL_STRENGTH_SLOT = SHADOW_PROJECTION_START_SLOT + SpotLightDepthMap::MAX_LIGHTS;
+        static constexpr u32 DIRECTIONAL_STRENGTH_SLOT = SHADOW_PROJECTION_START_SLOT + RendererSettings::MAX_SPOT_SHADOW_CASTERS;
         static constexpr u32 DIRECTIONAL_COLOR_SLOT = DIRECTIONAL_STRENGTH_SLOT + 1;
         static constexpr u32 DIRECTIONAL_DIRECTION_SLOT = DIRECTIONAL_COLOR_SLOT + 1;
         static constexpr u32 DIRECTIONAL_CASCADE_COUNT_SLOT = DIRECTIONAL_DIRECTION_SLOT + 1;
@@ -34,17 +34,16 @@ namespace rei::render
         explicit LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule);
 
         void OnBeforeRender();
-        bool HasSpotLights() const { return _snapshot.GetSpotLightLimit() > 0 && !_snapshot.GetSpotLights().empty(); }
-        const LightSnapshot::DirectionalLightData& GetDirectionalLight() const { return _snapshot.GetDirectionalLight(); }
-        i32 GetDirectionalShadowCascades() const { return _snapshot.GetDirectionalShadowCascades(); }
-        void BindSpotShadows(SpotLightDepthMap& map);
-        void BindDirectionalShadow(DirectionalLightDepthMap& map);
+        void RenderShadows(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap);
+        const RendererSettings::SpotShadows& GetSpotShadows() const { return _snapshot.GetSpotShadows(); }
         void UnbindShadows();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {}, const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
 
     private:
         void SetDirectionalValues(const Shader& shader, const LightLocations& locations) const;
+        void SetPointValues(const Shader& shader, const LightLocations& locations, const LightSelector::Selection& selected) const;
+        void SetSpotValues(const Shader& shader, const LightLocations& locations, const LightSelector::Selection& spots) const;
         const LightLocations& GetLightLocations(const Shader& shader) const;
 
     private:

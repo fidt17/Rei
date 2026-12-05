@@ -41,7 +41,8 @@ namespace rei::render
         i32 GetPointLightLimit() const { return _pointLightLimit; }
         u64 GetSelectionRevision() const { return _selectionRevision; }
         const std::vector<PointLightData>& GetPointLights() const { return _pointSnapshot; }
-        i32 GetDirectionalShadowCascades() const { return _directionalShadowCascades; }
+        const RendererSettings::DirectionalShadows& GetDirectionalShadows() const { return _directionalShadows; }
+        const RendererSettings::SpotShadows& GetSpotShadows() const { return _spotShadows; }
         i32 GetSpotLightLimit() const { return _spotLightLimit; }
         u64 GetSpotSelectionRevision() const { return _spotSelectionRevision; }
         const std::vector<SpotLightData>& GetSpotLights() const { return _spotSnapshot; }
@@ -63,7 +64,8 @@ namespace rei::render
         u64 _selectionRevision = 0;
         std::vector<SpotLightData> _spotSnapshot{};
         i32 _spotLightLimit = 0;
-        i32 _directionalShadowCascades = 0;
+        RendererSettings::DirectionalShadows _directionalShadows;
+        RendererSettings::SpotShadows _spotShadows;
         u64 _spotSelectionRevision = 0;
     };
 }

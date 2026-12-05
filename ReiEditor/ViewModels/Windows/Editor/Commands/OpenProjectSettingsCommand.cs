@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Input;
+using Avalonia.Controls;
 using ReiEditor.Models.EditorApp.MainWindow;
 using ReiEditor.Models.EditorApp.Project.Commands.Assets;
 using ReiEditor.Models.EditorApp.Selection;
@@ -25,14 +26,19 @@ public sealed class OpenProjectSettingsCommand(IMainWindowService mainWindow, ID
         public void Deselect() { }
     }
 
-    public event EventHandler? CanExecuteChanged;
+    public event EventHandler? CanExecuteChanged { add { } remove { } }
     private ProjectSettingsWindow? _window;
 
-    public bool CanExecute(object? parameter) => _window == null;
+    public bool CanExecute(object? parameter) => true;
 
     public void Execute(object? parameter)
     {
-        if (!CanExecute(parameter)) return;
+        if (_window is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
         var window = new ProjectSettingsWindow();
         window.AddSection("Physics", "Rei.Icon.Build", () =>
         {
@@ -43,16 +49,11 @@ public sealed class OpenProjectSettingsCommand(IMainWindowService mainWindow, ID
         });
         window.AddSection("Rendering", "Rei.Icon.RenderSettings", () => new ProjectRenderingSettingsPage
         {
-            DataContext = dataAssetDrawerFactory.CreateInstance(new DefaultRenderingProfile()),
+            DataContext = new ProjectRenderingSettingsViewModel(dataAssetDrawerFactory.CreateInstance(new DefaultRenderingProfile())),
         });
         _window = window;
-        window.Closed += (_, _) =>
-        {
-            _window = null;
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        };
-        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        window.Closed += (_, _) => _window = null;
         window.SelectFirstSection();
-        mainWindow.ShowDialog(window);
+        window.Show(mainWindow.GetMainWindow());
     }
 }

@@ -1,6 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <ClInclude Include="src\Modules\Render\Lighting\Shadows\SpotLightShadowMask.h">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Lighting\Shadows\SpotLightShadowMask.cpp">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthPreview.h">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthPreview.cpp">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthMap.h">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthMap.cpp">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Lighting\Shadows\ShadowDepthPass.h">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Lighting\Shadows\ShadowDepthPass.cpp">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Lighting\Shadows\DirectionalLightDepthMap.h">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Lighting\Shadows\DirectionalLightDepthMap.cpp">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Lighting\Shadows\DepthPassMeshes.h">
+      <Filter>src\Modules\Render\Lighting\Shadows</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\LightingRenderModule.h">
+      <Filter>src\Modules\Render\Modules</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\LightingRenderModule.cpp">
+      <Filter>src\Modules\Render\Modules</Filter>
+    </ClCompile>
     <ClCompile Include="src\Modules\Editor\Actions\EditorActionStore.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\BoxColliderChangeAction.cpp" />
     <ClCompile Include="src\Modules\Editor\Actions\SphereColliderRadiusAction.cpp" />
@@ -20,8 +59,12 @@
     <ClCompile Include="resources\rei_behaviours\render\light\SpotLight.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\light\DirectionalLight.cpp" />
     <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
-    <ClCompile Include="src\Modules\Render\Lighting\LightSnapshot.cpp" />
-    <ClCompile Include="src\Modules\Render\Lighting\LightSelector.cpp" />
+    <ClCompile Include="src\Modules\Render\Lighting\LightSnapshot.cpp">
+      <Filter>src\Modules\Render\Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Lighting\LightSelector.cpp">
+      <Filter>src\Modules\Render\Lighting</Filter>
+    </ClCompile>
     <ClCompile Include="src\Common\Logging\Log.cpp" />
     <ClCompile Include="src\Common\Logging\Logger.cpp" />
     <ClCompile Include="src\Engine\Engine.cpp" />
@@ -171,12 +214,20 @@
     <ClInclude Include="src\Modules\Editor\Actions\EntitySubtreeAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EntityRotateAction.h" />
     <ClInclude Include="src\Modules\Render\RenderTransform.h" />
-    <ClInclude Include="src\Modules\Render\Lighting\LightGizmoGeometry.h" />
-    <ClInclude Include="src\Modules\Render\Lighting\LightUtility.h" />
+    <ClInclude Include="src\Modules\Render\Lighting\LightGizmoGeometry.h">
+      <Filter>src\Modules\Render\Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Lighting\LightUtility.h">
+      <Filter>src\Modules\Render\Lighting</Filter>
+    </ClInclude>
     <ClInclude Include="resources\rei_behaviours\render\light\SpotLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\DirectionalLight.h" />
-    <ClInclude Include="src\Modules\Render\Lighting\LightSnapshot.h" />
-    <ClInclude Include="src\Modules\Render\Lighting\LightSelector.h" />
+    <ClInclude Include="src\Modules\Render\Lighting\LightSnapshot.h">
+      <Filter>src\Modules\Render\Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Lighting\LightSelector.h">
+      <Filter>src\Modules\Render\Lighting</Filter>
+    </ClInclude>
     <ClInclude Include="src\Core.h" />
     <ClInclude Include="src\Rei.h" />
     <ClInclude Include="src\Common\Logging\Log.h" />
@@ -859,6 +910,12 @@
     </Filter>
     <Filter Include="src\Common\Diagnostics\Systems">
       <UniqueIdentifier>{CFDB3D97-C5FD-446F-AB30-4C9B7DCC4F4F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Lighting">
+      <UniqueIdentifier>{61292CC6-EA96-43C0-825D-F17352414B6D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Lighting\Shadows">
+      <UniqueIdentifier>{20CE2E07-9C38-4831-B6B2-7C7B754F464C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Modules\Render\Modules">
       <UniqueIdentifier>{EAA6EA2C-FE4D-41CC-A1A6-35D68AFDBB17}</UniqueIdentifier>
