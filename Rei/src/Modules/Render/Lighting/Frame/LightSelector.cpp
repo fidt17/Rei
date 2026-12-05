@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "LightSelector.h"
-#include "LightUtility.h"
+#include "Modules/Render/Lighting/LightUtility.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include <cstring>
 
@@ -47,7 +47,7 @@ void rei::render::LightSelector::EndFrame()
 const rei::render::LightSelector::Selection& rei::render::LightSelector::Select(const math::Bounds& localBounds, const glm::mat4& modelMatrix, const ecs::Entity object, const LightSnapshot& snapshot) const
 {
     auto& selected = object == ecs::NULL_ENTITY ? _uncachedSelection : _selectionCache[object];
-    SelectLights(selected, localBounds, modelMatrix, object, _frame, snapshot.GetPointLightLimit(), snapshot.GetSelectionRevision(), snapshot.GetPointLights(),
+    SelectLights(selected, localBounds, modelMatrix, object, _frame, snapshot.Settings.PointLightLimit, snapshot.PointSelectionRevision, snapshot.PointLights,
         [](const auto& bounds, const auto& light) { return bounds.IntersectsSphere(static_cast<glm::vec3>(light.Position), light.Range); });
     return selected;
 }
@@ -55,7 +55,7 @@ const rei::render::LightSelector::Selection& rei::render::LightSelector::Select(
 const rei::render::LightSelector::Selection& rei::render::LightSelector::SelectSpots(const math::Bounds& localBounds, const glm::mat4& modelMatrix, const ecs::Entity object, const LightSnapshot& snapshot) const
 {
     auto& selected = object == ecs::NULL_ENTITY ? _uncachedSelection : _spotSelectionCache[object];
-    SelectLights(selected, localBounds, modelMatrix, object, _frame, snapshot.GetSpotLightLimit(), snapshot.GetSpotSelectionRevision(), snapshot.GetSpotLights(),
+    SelectLights(selected, localBounds, modelMatrix, object, _frame, snapshot.Settings.SpotLightLimit, snapshot.SpotSelectionRevision, snapshot.SpotLights,
         [](const auto& bounds, const auto& light) { return light_utility::IntersectsSpot(bounds, light.Position, light.Direction, light.Range, light.OuterCosine); });
     return selected;
 }

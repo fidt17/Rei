@@ -1,13 +1,15 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 #include "support/NativeRenderPipelineFixture.h"
+#include "Modules/Render/Lighting/Frame/LightCollector.h"
 #include "Modules/Render/Lighting/LightUtility.h"
-#include "Modules/Render/Lighting/LightSelector.h"
+#include "Modules/Render/Lighting/Frame/LightSelector.h"
 #include "Modules/Render/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/LightingRenderModule.h"
 #include "Modules/Render/Lighting/Shadows/SpotLightDepthMap.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
+#include "rei_behaviours/render/light/SpotLight.h"
 #include <limits>
 
 using namespace rei;
@@ -253,12 +255,14 @@ TEST_CASE("SPOT_GL02 snapshot selection responds to rotation range disable and i
         bounds.Include({0.1f, 0.1f, 3});
         const auto count = [&]
         {
+            render::LightCollector::Collect(camera, snapshot);
             selector.BeginFrame();
-            snapshot.Update(camera);
-            return selector.SelectSpots(bounds, glm::mat4(1), cameraEntity, snapshot).Count;
+            const auto selectedCount = selector.SelectSpots(bounds, glm::mat4(1), cameraEntity, snapshot).Count;
+            selector.EndFrame();
+            return selectedCount;
         };
         REQUIRE(count() == 1);
-        REQUIRE(snapshot.GetPointLightLimit() == 0);
+        REQUIRE(snapshot.Settings.PointLightLimit == 0);
         auto& transform = fixture.Scene.Registry->Get<Transform>(entity);
         transform.SetRotation(math::Vector3(0, 180, 0));
         REQUIRE(count() == 0);
@@ -272,8 +276,16 @@ TEST_CASE("SPOT_GL02 snapshot selection responds to rotation range disable and i
         REQUIRE(count() == 0);
         light.Enable();
         REQUIRE(count() == 1);
+        const auto selectionRevision = snapshot.SpotSelectionRevision;
+        const auto capturedStrength = snapshot.SpotLights.front().Strength;
+        light.SetStrength(capturedStrength + 1.0f);
         profile->SetMaxSpotLights(0);
+        CHECK(snapshot.SpotLights.front().Strength == capturedStrength);
+        CHECK(snapshot.Settings.SpotLightLimit == 1);
         REQUIRE(count() == 0);
+        CHECK(snapshot.SpotLights.front().Strength == capturedStrength + 1.0f);
+        CHECK(snapshot.Settings.SpotLightLimit == 0);
+        CHECK(snapshot.SpotSelectionRevision == selectionRevision);
         profile->SetMaxSpotLights(1);
         REQUIRE(count() == 1);
         fixture.Scene.Registry->Del<render::SpotLight>(entity);

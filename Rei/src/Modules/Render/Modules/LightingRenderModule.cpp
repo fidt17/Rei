@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "LightingRenderModule.h"
+#include "Modules/Render/Lighting/Frame/LightCollector.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Modules/Render/Lighting/Shadows/DirectionalLightDepthMap.h"
 #include "Modules/Render/Lighting/Shadows/SpotLightDepthMap.h"
@@ -11,22 +12,22 @@ rei::render::LightingRenderModule::LightingRenderModule(const std::shared_ptr<Ca
 
 void rei::render::LightingRenderModule::OnBeforeRender()
 {
+    LightCollector::Collect(_cameraModule->GetCamera(), _snapshot);
     _selector.BeginFrame();
-    _snapshot.Update(_cameraModule->GetCamera());
 }
 
 void rei::render::LightingRenderModule::RenderShadows(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap)
 {
-    const auto& directional = _snapshot.GetDirectionalLight();
+    const auto& directional = _snapshot.Directional;
     if (directional.CastShadows && directionalMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
-        _cameraModule->GetProjectionMatrix(), _snapshot.GetDirectionalShadows()))
+        _cameraModule->GetProjectionMatrix(), _snapshot.Settings.DirectionalShadows))
     {
         _directionalShadowMap = &directionalMap;
         directionalMap.GetDepthPass().Bind(Shader::GetDirectionalShadowTextureUnit());
     }
 
-    const bool hasSpotLights = _snapshot.GetSpotLightLimit() > 0 && !_snapshot.GetSpotLights().empty();
-    if (hasSpotLights && spotMap.Render(_snapshot.GetSpotShadows(), true))
+    const bool hasSpotLights = _snapshot.Settings.SpotLightLimit > 0 && !_snapshot.SpotLights.empty();
+    if (hasSpotLights && spotMap.Render(_snapshot.Settings.SpotShadows, true))
     {
         _spotShadowMap = &spotMap;
         spotMap.GetDepthPass().Bind(Shader::GetSpotShadowTextureUnit());
@@ -49,7 +50,7 @@ void rei::render::LightingRenderModule::SetDirectionalValues(const Shader& shade
 {
     if (locations[DIRECTIONAL_STRENGTH_SLOT] < 0) return;
 
-    const auto& light = _snapshot.GetDirectionalLight();
+    const auto& light = _snapshot.Directional;
     const auto direction = glm::vec3(_cameraModule->GetViewMatrix() * glm::vec4(static_cast<glm::vec3>(light.Direction), 0));
     shader.SetFloat(locations[DIRECTIONAL_STRENGTH_SLOT], light.Strength);
     shader.SetLinearColor(locations[DIRECTIONAL_COLOR_SLOT], light.LinearColor);
@@ -78,8 +79,8 @@ void rei::render::LightingRenderModule::SetLightValues(const Shader& shader, con
     profiling::UniformPhaseScope phase(profiling::UniformPhase::Lighting);
     const auto& locations = GetLightLocations(shader);
     Shader::UniformBatch uniforms(shader, false, Shader::UniformBatch::UploadPolicy::Changed);
-    shader.SetFloat(locations[0], _snapshot.GetAmbientStrength());
-    shader.SetLinearColor(locations[1], _snapshot.GetAmbientColor());
+    shader.SetFloat(locations[0], _snapshot.Ambient.Strength);
+    shader.SetLinearColor(locations[1], _snapshot.Ambient.LinearColor);
     SetDirectionalValues(shader, locations);
     // Fixed-count/custom shaders can use light slots without _PointLightsCount.
     if (std::none_of(locations.begin() + 2, locations.begin() + DIRECTIONAL_STRENGTH_SLOT, [](const i32 location) { return location >= 0; })) return;
@@ -96,7 +97,7 @@ void rei::render::LightingRenderModule::SetPointValues(const Shader& shader, con
     const LightSnapshot::PointLightData empty{};
     for (i32 i = 0; i < REI_MAX_POINT_LIGHTS_COUNT; ++i)
     {
-        const auto& light = i < selected.Count ? _snapshot.GetPointLights()[selected.Indices[i]] : empty;
+        const auto& light = i < selected.Count ? _snapshot.PointLights[selected.Indices[i]] : empty;
         const auto slot = 2 + i * 4;
         shader.SetVector3(locations[slot], light.Position);
         shader.SetFloat(locations[slot + 1], light.Strength);
@@ -118,7 +119,7 @@ void rei::render::LightingRenderModule::SetSpotValues(const Shader& shader, cons
     profiling::Count(profiling::markers::LIGHTING_SELECTED.Id, spots.Count);
     for (i32 i = 0; i < REI_MAX_SPOT_LIGHTS_COUNT; ++i)
     {
-        const auto& light = i < spots.Count ? _snapshot.GetSpotLights()[spots.Indices[i]] : emptySpot;
+        const auto& light = i < spots.Count ? _snapshot.SpotLights[spots.Indices[i]] : emptySpot;
         const auto slot = SPOT_START_SLOT + i * SPOT_FIELDS_PER_LIGHT;
         const auto layer = i < spots.Count && _spotShadowMap ? _spotShadowMap->FindLayer(light.Entity) : -1;
         shader.SetInt(locations[slot + 7], layer + 1);

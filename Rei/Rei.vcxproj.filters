@@ -77,11 +77,11 @@
     <ClCompile Include="resources\rei_behaviours\render\light\SpotLight.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\light\DirectionalLight.cpp" />
     <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
-    <ClCompile Include="src\Modules\Render\Lighting\LightSnapshot.cpp">
-      <Filter>src\Modules\Render\Lighting</Filter>
+    <ClCompile Include="src\Modules\Render\Lighting\Frame\LightCollector.cpp">
+      <Filter>src\Modules\Render\Lighting\Frame</Filter>
     </ClCompile>
-    <ClCompile Include="src\Modules\Render\Lighting\LightSelector.cpp">
-      <Filter>src\Modules\Render\Lighting</Filter>
+    <ClCompile Include="src\Modules\Render\Lighting\Frame\LightSelector.cpp">
+      <Filter>src\Modules\Render\Lighting\Frame</Filter>
     </ClCompile>
     <ClCompile Include="src\Common\Logging\Log.cpp" />
     <ClCompile Include="src\Common\Logging\Logger.cpp" />
@@ -240,11 +240,14 @@
     </ClInclude>
     <ClInclude Include="resources\rei_behaviours\render\light\SpotLight.h" />
     <ClInclude Include="resources\rei_behaviours\render\light\DirectionalLight.h" />
-    <ClInclude Include="src\Modules\Render\Lighting\LightSnapshot.h">
-      <Filter>src\Modules\Render\Lighting</Filter>
+    <ClInclude Include="src\Modules\Render\Lighting\Frame\LightCollector.h">
+      <Filter>src\Modules\Render\Lighting\Frame</Filter>
     </ClInclude>
-    <ClInclude Include="src\Modules\Render\Lighting\LightSelector.h">
-      <Filter>src\Modules\Render\Lighting</Filter>
+    <ClInclude Include="src\Modules\Render\Lighting\Frame\LightSnapshot.h">
+      <Filter>src\Modules\Render\Lighting\Frame</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Lighting\Frame\LightSelector.h">
+      <Filter>src\Modules\Render\Lighting\Frame</Filter>
     </ClInclude>
     <ClInclude Include="src\Core.h" />
     <ClInclude Include="src\Rei.h" />
@@ -931,6 +934,9 @@
     </Filter>
     <Filter Include="src\Modules\Render\Lighting">
       <UniqueIdentifier>{61292CC6-EA96-43C0-825D-F17352414B6D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Lighting\Frame">
+      <UniqueIdentifier>{2645D2A4-BD95-4884-BDCC-657318F28827}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Modules\Render\Lighting\Shadows">
       <UniqueIdentifier>{20CE2E07-9C38-4831-B6B2-7C7B754F464C}</UniqueIdentifier>

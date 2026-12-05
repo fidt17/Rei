@@ -2,8 +2,8 @@
 #include "Common/Math/Bounds.h"
 #include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Shaders/Shader.h"
-#include "Modules/Render/Lighting/LightSnapshot.h"
-#include "Modules/Render/Lighting/LightSelector.h"
+#include "Modules/Render/Lighting/Frame/LightSnapshot.h"
+#include "Modules/Render/Lighting/Frame/LightSelector.h"
 #include <unordered_set>
 
 namespace rei::render
@@ -35,7 +35,7 @@ namespace rei::render
 
         void OnBeforeRender();
         void RenderShadows(DirectionalLightDepthMap& directionalMap, SpotLightDepthMap& spotMap);
-        const RendererSettings::SpotShadows& GetSpotShadows() const { return _snapshot.GetSpotShadows(); }
+        const RendererSettings::SpotShadows& GetSpotShadows() const { return _snapshot.Settings.SpotShadows; }
         void OnAfterRender();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {}, const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
