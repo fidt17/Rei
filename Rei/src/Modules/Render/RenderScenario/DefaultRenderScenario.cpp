@@ -149,15 +149,11 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
 {
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
-    PrepareOutlineAndShadows();
+    _outline->RenderPass();
+    _lighting->RenderShadowMaps(_directionalLightDepthMap, _spotLightDepthMap);
+
     RenderHdrScene();
     RenderToScreen();
-}
-
-void rei::render::DefaultRenderScenario::PrepareOutlineAndShadows()
-{
-    _outline->RenderPass();
-    _lighting->RenderShadows(_directionalLightDepthMap, _spotLightDepthMap);
 }
 
 void rei::render::DefaultRenderScenario::RenderHdrScene()

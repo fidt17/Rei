@@ -52,6 +52,15 @@
     <ClCompile Include="src\Modules\Render\Modules\GeometryRenderModule.cpp">
       <Filter>src\Modules\Render\Modules</Filter>
     </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\LightShaderBindings.h">
+      <Filter>src\Modules\Render\Modules\Lighting</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\LightShaderBindings.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\ShadowMaps.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows</Filter>
+    </ClInclude>
     <ClInclude Include="src\Modules\Render\Modules\Lighting\LightingRenderModule.h">
       <Filter>src\Modules\Render\Modules\Lighting</Filter>
     </ClInclude>

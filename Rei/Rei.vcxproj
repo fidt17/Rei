@@ -776,6 +776,8 @@
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Frame\LightSelector.h" />
     <ClInclude Include="src\Modules\Render\Modules\GeometryRenderModule.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\LightingRenderModule.h" />
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\LightShaderBindings.h" />
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\ShadowMaps.h" />
     <ClInclude Include="src\Modules\Render\Modules\OutlineRenderModule.h" />
     <ClInclude Include="src\Modules\Render\Modules\PostProcessingModule.h" />
     <ClInclude Include="src\Modules\Render\Modules\UIRenderModule.h" />
@@ -1017,6 +1019,7 @@
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Frame\LightSelector.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\GeometryRenderModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\LightingRenderModule.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\LightShaderBindings.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\OutlineRenderModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\PostProcessingModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\UIRenderModule.cpp" />

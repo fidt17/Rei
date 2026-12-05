@@ -79,6 +79,24 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
         const auto shadowed = center(Capture(engine));
         REQUIRE(shadowed < lit / 2);
 
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<render::MeshRenderer>(receiver).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
+            registry->Get<render::DirectionalLight>(light).SetCastShadows(false);
+        });
+        const auto lateLit = center(Capture(engine));
+        REQUIRE(lateLit > 100);
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Get<render::DirectionalLight>(light).SetCastShadows(true);
+        });
+        REQUIRE(center(Capture(engine)) < lateLit / 2);
+        engine.OnEngineThread([&]
+        {
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(receiver).GetMaterial()->SetSortingOrder(SORTING_ORDER_DEFAULT);
+        });
+
         const auto shadowAtDepth = [&](const f32 depth)
         {
             engine.OnEngineThread([&]

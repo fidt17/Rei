@@ -1089,6 +1089,11 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
             fixture.Scene.Registry->Get<Transform>(entities[i]).SetLocalPosition(i < 4 ? math::Vector3(100 + static_cast<f32>(i), 0, 0) : math::Vector3(i == 4 ? 0 : 2, 0, 0));
             fixture.Scene.Registry->Get<ActiveTag>(entities[i]);
         }
+        const auto spot = fixture.Scene.Entity(1210);
+        fixture.Scene.Add(spot, 7311, false);
+        fixture.Scene.Registry->Get<render::SpotLight>(spot).SetStrength(9);
+        fixture.Scene.Registry->Get<ActiveTag>(spot);
+
         fixture.Scene.World->Refresh();
         fixture.Scene.World->RefreshAll();
         math::Bounds bounds;
@@ -1100,6 +1105,7 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
         REQUIRE(ReadPointLightCount(*shader.Get()) == 2);
         REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[0].Strength") == 5);
         REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[1].Strength") == 6);
+        REQUIRE(ReadFloatUniform(*shader.Get(), "_SpotLights[0].Strength") == 9);
         RequireEmptyLightSlots(*shader.Get(), 2);
         // Another object shares this program; its empty selection must replace the old slots.
         const auto farMatrix = glm::translate(glm::mat4(1), glm::vec3(-100, 0, 0));

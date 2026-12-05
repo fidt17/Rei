@@ -25,7 +25,8 @@ namespace rei::render
 
     private:
         u64 _frame = 0;
-        mutable Selection _uncachedSelection;
+        mutable Selection _uncachedPointSelection;
+        mutable Selection _uncachedSpotSelection;
         // Keep objects drawn in the last completed frame. Entity keys include generation.
         mutable std::unordered_map<ecs::Entity, Selection> _selectionCache;
         mutable std::unordered_map<ecs::Entity, Selection> _spotSelectionCache;

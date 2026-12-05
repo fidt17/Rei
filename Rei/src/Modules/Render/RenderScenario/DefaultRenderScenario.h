@@ -42,7 +42,6 @@ namespace rei::render
     private:
         void RenderScene(RenderMode mode);
         void RenderInNormalMode();
-        void PrepareOutlineAndShadows();
         void RenderHdrScene();
         void RenderSceneHelpers();
         void RenderToScreen() const;
