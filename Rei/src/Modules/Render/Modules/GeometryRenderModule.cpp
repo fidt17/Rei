@@ -2,7 +2,7 @@
 #include "GeometryRenderModule.h"
 
 #include "CameraModule.h"
-#include "LightingRenderModule.h"
+#include "Lighting/LightingRenderModule.h"
 #include "Ecs/Ecs.h"
 #include "Ecs/World.h"
 #include "Engine/Services.h"

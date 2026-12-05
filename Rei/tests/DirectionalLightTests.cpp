@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 #include "support/NativeRenderPipelineFixture.h"
-#include "Modules/Render/Lighting/LightGizmoGeometry.h"
+#include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
 #include "rei_behaviours/render/light/DirectionalLight.h"
 
 using namespace rei;

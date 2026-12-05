@@ -12,15 +12,15 @@
 #include "Modules/Render/Modules/GeometryRenderModule.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/GridRenderModule.h"
-#include "Modules/Render/Modules/LightingRenderModule.h"
+#include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/Modules/DebugOverlayModule.h"
 #include "Modules/Render/Modules/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
-#include "Modules/Render/Lighting/Shadows/SpotLightDepthMap.h"
-#include "Modules/Render/Lighting/Shadows/DirectionalLightDepthMap.h"
-#include "Modules/Render/Lighting/Shadows/SpotLightDepthPreview.h"
-#include "Modules/Render/Lighting/Shadows/SpotLightShadowMask.h"
+#include "Modules/Render/Modules/Lighting/Shadows/SpotLightDepthMap.h"
+#include "Modules/Render/Modules/Lighting/Shadows/DirectionalLightDepthMap.h"
+#include "Modules/Render/Modules/Lighting/Shadows/SpotLightDepthPreview.h"
+#include "Modules/Render/Modules/Lighting/Shadows/SpotLightShadowMask.h"
 
 namespace rei::render
 {

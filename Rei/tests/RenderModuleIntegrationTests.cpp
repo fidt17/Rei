@@ -4,7 +4,7 @@
 #include "Common/Profiling/GpuTimer.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
-#include "Modules/Render/Modules/LightingRenderModule.h"
+#include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/RenderScenario/DefaultRenderScenario.h"
 #include "Modules/Render/Renderer.h"

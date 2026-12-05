@@ -1,9 +1,9 @@
 #include "pch.h"
 #include "SpotLight.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Render/Lighting/LightGizmoGeometry.h"
+#include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
-#include "Modules/Render/Lighting/LightUtility.h"
+#include "Modules/Render/Modules/Lighting/LightUtility.h"
 
 void rei::render::SpotLight::OnGizmosSelected()
 {

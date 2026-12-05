@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "LightSelector.h"
-#include "Modules/Render/Lighting/LightUtility.h"
+#include "Modules/Render/Modules/Lighting/LightUtility.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include <cstring>
 

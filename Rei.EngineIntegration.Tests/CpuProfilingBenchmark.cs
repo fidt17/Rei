@@ -41,7 +41,7 @@ internal static class CpuProfilingBenchmark
         "Rei/src/Common/Profiling/GpuTimer.h", "Rei/src/Modules/Render/RenderScenario/DefaultRenderScenario.h",
         "Rei/src/Common/Profiling/ProfileMarkers.h", "Rei/src/Common/Profiling/ProfilingService.h", "Rei/src/Common/Profiling/ProfilingService.cpp",
         "Rei/src/Modules/Render/Shaders/Shader.h", "Rei/src/Modules/Render/Shaders/Shader.cpp",
-        "Rei/src/Modules/Render/Modules/LightingRenderModule.h", "Rei/src/Modules/Render/Modules/LightingRenderModule.cpp",
+        "Rei/src/Modules/Render/Modules/Lighting/LightingRenderModule.h", "Rei/src/Modules/Render/Modules/Lighting/LightingRenderModule.cpp",
         "Rei/src/Modules/Render/Material/Material.h", "Rei/src/Modules/Render/Material/Material.cpp",
         "Rei/src/Modules/Render/Renderer.cpp", "Rei/src/Modules/Render/RenderScenario/DefaultRenderScenario.cpp"
     }.Select(path => Path.Combine(root, path));

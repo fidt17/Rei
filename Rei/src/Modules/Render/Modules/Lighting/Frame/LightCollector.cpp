@@ -3,7 +3,7 @@
 
 #include "Ecs/Ecs.h"
 #include "LightSnapshot.h"
-#include "Modules/Render/Lighting/LightUtility.h"
+#include "Modules/Render/Modules/Lighting/LightUtility.h"
 #include "Modules/Components/ActiveTag.h"
 #include "rei_behaviours/render/camera/Camera.h"
 #include "rei_behaviours/render/light/AmbientLight.h"

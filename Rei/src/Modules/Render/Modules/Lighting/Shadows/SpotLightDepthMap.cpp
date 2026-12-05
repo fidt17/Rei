@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "SpotLightDepthMap.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Render/Lighting/LightUtility.h"
+#include "Modules/Render/Modules/Lighting/LightUtility.h"
 #include "rei_behaviours/render/light/SpotLight.h"
 
 i32 rei::render::SpotLightDepthMap::FindLayer(const ecs::Entity light) const
