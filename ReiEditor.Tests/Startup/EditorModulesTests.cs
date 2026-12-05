@@ -230,7 +230,9 @@ public sealed class EditorModulesTests
         var service = container.Resolve<ISettingsWindowService>(
             new TypedParameter(typeof(IFactory<EditorSettingsWindowViewModel>), CreateDependency<IFactory<EditorSettingsWindowViewModel>>()),
             new TypedParameter(typeof(ILogger<SettingsWindowService>), new TestLogger<SettingsWindowService>()),
-            new TypedParameter(typeof(IMainWindowService), CreateDependency<IMainWindowService>()));
+            new TypedParameter(typeof(IMainWindowService), CreateDependency<IMainWindowService>()),
+            new TypedParameter(typeof(ReiEditor.Models.ProjectManagement.EditorSetup.IEditorSettingsService),
+                CreateDependency<ReiEditor.Models.ProjectManagement.EditorSetup.IEditorSettingsService>()));
 
         Assert.IsType<SettingsWindowService>(service);
         Assert.False(service.IsOpened.Value);

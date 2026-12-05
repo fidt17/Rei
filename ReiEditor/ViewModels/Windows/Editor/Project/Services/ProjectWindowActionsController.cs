@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Threading;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Enums;
 using ReiEditor.Models.EditorApp.Project.Commands.Assets;
 using ReiEditor.Models.EditorApp.SettingsWindow;
 using ReiEditor.Models.Services.FileSystem;
@@ -79,19 +77,7 @@ public class ProjectWindowActionsController
         if (result != TextEditorOpenResult.InvalidCustomEditorPath) return;
         if (_settingsWindowService == null) return;
 
-        _ = Dispatcher.UIThread.InvokeAsync(async () =>
-        {
-            var prompt = MessageBoxManager.GetMessageBoxStandard(
-                "Text Editor",
-                "Configured text editor path is invalid. Open Editor Settings?",
-                ButtonEnum.YesNo);
-            var dialogResult = await prompt.ShowAsync();
-
-            if (dialogResult == ButtonResult.Yes)
-            {
-                _settingsWindowService.OpenSettingsWindow();
-            }
-        });
+        await Dispatcher.UIThread.InvokeAsync(_settingsWindowService.OfferTextEditorPathSettingsAsync);
     }
 
     private async void RenameAsset(ProjectAssetItemViewModel item, string newName)

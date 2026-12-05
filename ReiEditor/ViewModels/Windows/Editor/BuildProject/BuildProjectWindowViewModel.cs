@@ -6,8 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Enums;
 using ReiEditor.Models.EditorApp.ProjectBuildWindow;
 using ReiEditor.Models.Services.Build;
 using ReiEditor.Models.Services.Build.ProjectBuild;
@@ -347,12 +345,7 @@ public class BuildProjectWindowViewModel : BaseViewModel
         if (!Directory.Exists(fullOutputPath)) return true;
         if (!Directory.EnumerateFileSystemEntries(fullOutputPath).Any()) return true;
 
-        var prompt = MessageBoxManager.GetMessageBoxStandard(
-            "Output Folder",
-            "Output folder is not empty. Delete all contents and continue?",
-            ButtonEnum.YesNo);
-        var result = await prompt.ShowAsync();
-        if (result == ButtonResult.Yes) return true;
+        if (await _windowService.ConfirmOutputDirectoryDeletion(fullOutputPath)) return true;
 
         ErrorText = "Build canceled. Select an empty output folder or confirm deletion.";
         return false;

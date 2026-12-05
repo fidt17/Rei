@@ -1,10 +1,13 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using ReiEditor.Models.EditorApp.MainWindow;
 using ReiEditor.Models.EditorApp.SettingsWindow;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
@@ -13,6 +16,7 @@ using ReiEditor.Utils.Factory;
 using ReiEditor.ViewModels.Windows.Editor.Settings.Commands;
 using ReiEditor.ViewModels.Windows.ProjectManagement.Commands;
 using ReiEditor.Views.Windows.Editor.Settings;
+using ReiEditor.Views.DesignSystem.Controls;
 using ReiEditor.Models.ProjectManagement.EditorSetup;
 using ReiEditor.ViewModels.Windows.Editor.Settings;
 
@@ -58,10 +62,20 @@ public sealed class EditorSettingsValidationTests
         public void RaiseConfigurationChanged() => EditorConfigurationChangedEvent?.Invoke(false);
     }
 
-    private sealed class TestFactory<T>(T instance) : IFactory<T> where T : class
+    private sealed class TestFactory<T>(Func<T> create) : IFactory<T> where T : class
     {
-        public T CreateInstance() => instance;
-        public T CreateInstance(params object[] parameters) => instance;
+        public TestFactory(T instance) : this(() => instance) { }
+        public T CreateInstance() => create();
+        public T CreateInstance(params object[] parameters) => create();
+    }
+
+    private sealed class TestMainWindowService(Window owner) : IMainWindowService
+    {
+        public event Action ActivatedEvent { add { } remove { } }
+        public event Action DeactivatedEvent { add { } remove { } }
+        public Window GetMainWindow() => owner;
+        public void ShowMainWindow(Window window) => throw new NotSupportedException();
+        public void ShowDialog(Window window) => window.ShowDialog(owner);
     }
 
     private sealed class TestSettingsWindow : ISettingsWindowService
@@ -70,6 +84,65 @@ public sealed class EditorSettingsValidationTests
         public int CloseCount { get; private set; }
         public void OpenSettingsWindow() { }
         public void CloseSettingsWindow() => CloseCount++;
+        public Task OfferTextEditorPathSettingsAsync() => throw new NotSupportedException();
+    }
+
+    [AvaloniaFact]
+    public async Task InvalidTextEditorPathCanOpenEditorSettings()
+    {
+        var owner = new Window();
+        var settings = new TestEditorSettingsService { TextEditorPath = @"D:\Old\Code.exe" };
+        var browseMsBuild = new SetMsBuildLocationCommand(null!, settings, new TestLogger<SetEngineLocationCommand>());
+        var browseTextEditor = new SetTextEditorLocationCommand(null!, settings, new TestLogger<SetTextEditorLocationCommand>());
+        SettingsWindowService service = null!;
+        var factory = new TestFactory<EditorSettingsWindowViewModel>(() => new EditorSettingsWindowViewModel(settings, service,
+            new TestFactory<SetMsBuildLocationCommand>(browseMsBuild), new TestFactory<SetTextEditorLocationCommand>(browseTextEditor)));
+        service = new SettingsWindowService(factory, new TestLogger<SettingsWindowService>(), new TestMainWindowService(owner), settings);
+
+        var app = Application.Current!;
+        var fluent = new FluentTheme();
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/")) { Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml") };
+        app.Styles.Add(fluent);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        app.Resources.Add("Rei.Font.Heading", FontFamily.Default);
+        try
+        {
+            owner.Show();
+            var offer = service.OfferTextEditorPathSettingsAsync();
+            Dispatcher.UIThread.RunJobs();
+            var dialog = Assert.IsType<ReiConfirmationDialog>(Assert.Single(owner.OwnedWindows));
+            var surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
+            Assert.Equal("Text editor path is invalid", surface.Heading);
+            Assert.Equal(settings.TextEditorPath, Assert.IsType<SelectableTextBlock>(Assert.IsType<StackPanel>(surface.Body).Children[2]).Text);
+            var confirm = surface.GetControl<Button>("ConfirmAction");
+            Assert.Contains("primary", confirm.Classes);
+            Assert.Equal("Open Editor Settings", confirm.Content);
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None);
+            owner.KeyRelease(Key.Escape, RawInputModifiers.None);
+            await offer.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.Empty(owner.OwnedWindows);
+            Assert.False(service.IsOpened.Value);
+
+            offer = service.OfferTextEditorPathSettingsAsync();
+            Dispatcher.UIThread.RunJobs();
+            dialog = Assert.IsType<ReiConfirmationDialog>(Assert.Single(owner.OwnedWindows));
+            surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
+            surface.GetControl<Button>("ConfirmAction").Command!.Execute(null);
+            await offer.WaitAsync(TimeSpan.FromSeconds(3));
+            Dispatcher.UIThread.RunJobs();
+            var window = Assert.IsType<EditorSettingsWindowView>(Assert.Single(owner.OwnedWindows));
+            Assert.Equal(settings.TextEditorPath, window.GetControl<TextBox>("TextEditorPathField").Text);
+            Assert.True(service.IsOpened.Value);
+        }
+        finally
+        {
+            owner.Close();
+            app.Resources.Remove("Rei.Font.Heading");
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(fluent);
+        }
     }
 
     /// <summary>Construction and configuration events expose current independent path validity.</summary>

@@ -4,7 +4,10 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Headless.XUnit;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
+using ReiEditor.Models.EditorApp.MainWindow;
 using ReiEditor.Models.EditorApp.ProjectBuildWindow;
 using ReiEditor.Models.ProjectManagement;
 using ReiEditor.Models.ProjectManagement.Active;
@@ -13,7 +16,10 @@ using ReiEditor.Models.Services.Build.ProjectBuild;
 using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.Headless;
+using ReiEditor.Tests.Infrastructure.TestDoubles;
+using ReiEditor.Utils.Factory;
 using ReiEditor.ViewModels.Windows.Editor.BuildProject;
+using ReiEditor.Views.DesignSystem.Controls;
 using ReiEditor.Views.Windows.Editor.BuildProject;
 using ProjectModel = ReiEditor.Models.ProjectManagement.Project;
 
@@ -40,6 +46,22 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
         public int CloseCount { get; private set; }
         public void OpenWindow() { }
         public void CloseWindow() => CloseCount++;
+        public Task<bool> ConfirmOutputDirectoryDeletion(string fullOutputPath) => throw new InvalidOperationException("Unexpected cleanup prompt.");
+    }
+
+    private sealed class TestMainWindowService(Window owner) : IMainWindowService
+    {
+        public event Action ActivatedEvent { add { } remove { } }
+        public event Action DeactivatedEvent { add { } remove { } }
+        public Window GetMainWindow() => owner;
+        public void ShowMainWindow(Window window) => throw new NotSupportedException();
+        public void ShowDialog(Window window) => window.ShowDialog(owner);
+    }
+
+    private sealed class TestBuildWindowFactory(Func<BuildProjectWindowViewModel> create) : IFactory<BuildProjectWindowViewModel>
+    {
+        public BuildProjectWindowViewModel CreateInstance() => create();
+        public BuildProjectWindowViewModel CreateInstance(params object[] parameters) => throw new NotSupportedException();
     }
 
     /// <summary>Holds a build until test selects success, failure, or cancellation.</summary>
@@ -200,6 +222,79 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task NonEmptyOutputFolderRequiresExplicitConfirmationBeforeBuild()
+    {
+        var build = new TestProjectBuildService();
+        var owner = new Window();
+        BuildProjectWindowViewModel vm = null!;
+        var window = new ProjectBuildWindowService(new TestBuildWindowFactory(() => vm), new TestMainWindowService(owner),
+            new TestLogger<ProjectBuildWindowService>());
+        vm = TestCreateViewModel(build, window);
+        var outputPath = Path.GetFullPath(vm.OutputPath);
+        var markerFile = Path.Combine(outputPath, "previous-build.txt");
+        Directory.CreateDirectory(outputPath);
+        File.WriteAllText(markerFile, "previous build");
+
+        var app = Application.Current!;
+        var fluent = new FluentTheme();
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml"),
+        };
+        app.Styles.Add(fluent);
+        app.Styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        app.Resources.Add("Rei.Font.Mono", FontFamily.Default);
+        app.Resources.Add("Rei.Font.Heading", FontFamily.Default);
+        try
+        {
+            owner.Show();
+            window.OpenWindow();
+            var buildView = Assert.IsType<BuildProjectWindowView>(Assert.Single(owner.OwnedWindows));
+            vm.BuildCommand.Execute(null);
+            vm.BuildCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var dialog = Assert.IsType<ReiConfirmationDialog>(Assert.Single(buildView.OwnedWindows));
+            var surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
+            Assert.Equal("Clear output folder?", surface.Heading);
+            Assert.Equal(outputPath, Assert.IsType<SelectableTextBlock>(Assert.IsType<StackPanel>(surface.Body).Children[2]).Text);
+            Assert.True(surface.GetControl<Button>("CancelAction").IsFocused);
+            Assert.False(surface.GetControl<Button>("ConfirmAction").IsDefault);
+            Assert.False(build.Started.IsCompleted);
+
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None);
+            buildView.KeyRelease(Key.Escape, RawInputModifiers.None);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Assert.Empty(buildView.OwnedWindows);
+            Assert.True(vm.BuildCommand.CanExecute(null));
+            Assert.False(build.Started.IsCompleted);
+            Assert.Equal("previous build", File.ReadAllText(markerFile));
+
+            vm.BuildCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            dialog = Assert.IsType<ReiConfirmationDialog>(Assert.Single(buildView.OwnedWindows));
+            surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
+            var confirm = surface.GetControl<Button>("ConfirmAction");
+            Assert.Equal("Clear and build", confirm.Content);
+            confirm.Command!.Execute(null);
+            await build.Started.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.Equal(outputPath, build.Request.OutputPath);
+            Assert.Empty(buildView.OwnedWindows);
+        }
+        finally
+        {
+            await TestFinishBuildAsync(build, vm);
+            owner.Close();
+            app.Resources.Remove("Rei.Font.Heading");
+            app.Resources.Remove("Rei.Font.Mono");
+            app.Resources.Remove("Rei.Font.Body");
+            app.Styles.Remove(graphite);
+            app.Styles.Remove(fluent);
+        }
+    }
+
     /// <summary>Failed result restores idle state, keeps window open, and exposes service error.</summary>
     [AvaloniaFact]
     public async Task TestFailedBuildRestoresIdleStateAndDisplaysError()
@@ -298,7 +393,7 @@ public sealed class BuildProjectWindowViewModelTests : IDisposable
     }
 
     /// <summary>Creates build form with isolated project paths and no platform picker use.</summary>
-    private BuildProjectWindowViewModel TestCreateViewModel(TestProjectBuildService build, TestProjectBuildWindowService window)
+    private BuildProjectWindowViewModel TestCreateViewModel(TestProjectBuildService build, IProjectBuildWindowService window)
     {
         var outputPaths = new ProjectBuildOutputPathUtility(new TestActiveProjectService(_project.Project), _project.Resources);
         return new BuildProjectWindowViewModel(build, window, outputPaths, null!, _explorer);

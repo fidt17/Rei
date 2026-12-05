@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using ReiEditor.Utils.Common;
 
 namespace ReiEditor.Models.EditorApp.ProjectBuildWindow;
@@ -8,4 +9,5 @@ public interface IProjectBuildWindowService
 
     void OpenWindow();
     void CloseWindow();
+    Task<bool> ConfirmOutputDirectoryDeletion(string fullOutputPath);
 }

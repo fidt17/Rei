@@ -1,13 +1,24 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ReiEditor.Tests.Infrastructure.Headless;
 using ReiEditor.Models.EditorApp.Selection;
 using ReiEditor.Models.EditorApp.Refresh;
 using ReiEditor.Models.Services.Entities;
 using ReiEditor.Models.Services.Assets;
+using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
 using ReiEditor.ViewModels.Windows.Editor.Monitor;
 using ReiEditor.ViewModels.Windows.Editor.Monitor.Drawers;
+using ReiEditor.Views.Windows.Editor.Monitor;
+using ReiEditor.Views.Windows.Editor.Monitor.Drawers;
+using SkiaSharp;
+using ISelectable = ReiEditor.Models.EditorApp.Selection.ISelectable;
 
 namespace ReiEditor.Tests.ViewModels.Windows.Editor.Monitor;
 
@@ -149,6 +160,65 @@ public sealed class MonitorDrawerUtilsTests
         Assert.NotSame(previous, viewModel.Drawer);
         Assert.NotEmpty(changesOnUiThread);
         Assert.All(changesOnUiThread, onUiThread => Assert.True(onUiThread));
+    }
+
+    [AvaloniaFact]
+    public async Task SelectingTextureDisplaysCheckerboardInMonitor()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = directory.GetPath("Texture.png");
+        using (var pixels = new SKBitmap(20, 10))
+        using (var image = SKImage.FromBitmap(pixels))
+        using (var png = image.Encode(SKEncodedImageFormat.Png, 100))
+        using (var stream = File.Create(path))
+        {
+            png.SaveTo(stream);
+        }
+
+        var selection = new TestSelectionService();
+        using var viewModel = TestCreateMonitor(selection, new TestEditorRefreshService());
+        var app = Application.Current!;
+        var styles = app.Styles;
+        var fluent = new FluentTheme();
+        var legacy = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/Resources/Styles.axaml"),
+        };
+        var graphite = new StyleInclude(new Uri("avares://ReiEditor/"))
+        {
+            Source = new Uri("avares://ReiEditor/Views/DesignSystem/Graphite.axaml"),
+        };
+        styles.Add(fluent);
+        styles.Add(legacy);
+        styles.Add(graphite);
+        app.Resources.Add("Rei.Font.Body", FontFamily.Default);
+        var monitor = new MonitorWindow { DataContext = viewModel };
+        var window = new Window { Content = monitor, Width = 360, Height = 450 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            selection.Select(new TestAssetSelectable(path, supported: true));
+            var model = Assert.IsType<TextureMonitorDrawerViewModel>(viewModel.Drawer);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (model.IsLoading) await Task.Delay(15, timeout.Token);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var drawer = Assert.Single(monitor.GetVisualDescendants().OfType<TextureMonitorDrawer>());
+            Assert.True(drawer.GetControl<Border>("PreviewFrame").IsEffectivelyVisible);
+            Assert.IsType<DrawingBrush>(drawer.GetControl<Border>("TransparencySurface").Background);
+            Assert.Same(model.PreviewImage, drawer.GetControl<Image>("TextureImage").Source);
+        }
+        finally
+        {
+            selection.ResetSelection();
+            window.Close();
+            app.Resources.Remove("Rei.Font.Body");
+            styles.Remove(graphite);
+            styles.Remove(legacy);
+            styles.Remove(fluent);
+        }
     }
 
     private static BaseMonitorDrawer? TestCreateDrawer(ISelectable? selection, out ReiEditor.Models.Services.Entities.GameEntity? entity)

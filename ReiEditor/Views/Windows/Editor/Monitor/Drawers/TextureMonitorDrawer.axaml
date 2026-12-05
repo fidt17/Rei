@@ -29,16 +29,17 @@
                        Classes="rei-muted"
                        TextWrapping="Wrap" />
 
-            <Border IsVisible="{Binding HasPreviewImage}"
-                    Background="{StaticResource Dark_3}"
-                    BorderBrush="{StaticResource Gray_0}"
-                    BorderThickness="1"
+            <Border Name="PreviewFrame" IsVisible="{Binding HasPreviewImage}"
+                    Background="{DynamicResource Rei.InsetSurface}"
+                    BorderBrush="{DynamicResource Rei.Border}"
+                    BorderThickness="{DynamicResource Rei.Stroke}"
+                    CornerRadius="{DynamicResource Rei.PanelRadius}"
                     Padding="8">
-                <Image Source="{Binding PreviewImage}"
-                       Stretch="Uniform"
-                       MaxHeight="320"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center" />
+                <Border Name="TransparencySurface" Background="{DynamicResource Rei.TextureCheckerboard}"
+                        HorizontalAlignment="Center">
+                    <Image Name="TextureImage" Source="{Binding PreviewImage}"
+                           Stretch="Uniform" MaxHeight="320" />
+                </Border>
             </Border>
         </StackPanel>
     </Border>

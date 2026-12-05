@@ -358,7 +358,7 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
             owner.Show();
             vm.DeleteProjectCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
-            var dialog = Assert.IsType<ReiDestructiveConfirmationDialog>(Assert.Single(owner.OwnedWindows));
+            var dialog = Assert.IsType<ReiConfirmationDialog>(Assert.Single(owner.OwnedWindows));
             var surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
             Assert.Equal("Delete project?", surface.Heading);
             var body = Assert.IsType<StackPanel>(surface.Body);
@@ -381,7 +381,7 @@ public sealed class ProjectCreationAndListViewModelTests : IDisposable
 
             vm.DeleteProjectCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
-            dialog = Assert.IsType<ReiDestructiveConfirmationDialog>(Assert.Single(owner.OwnedWindows));
+            dialog = Assert.IsType<ReiConfirmationDialog>(Assert.Single(owner.OwnedWindows));
             surface = Assert.IsType<ReiDialogSurface>(dialog.Content);
             Click(dialog, surface.GetControl<Button>("ConfirmAction"));
             for (var attempt = 0; attempt < 10 && bookmarks.GetBookmarkedProjects().Any(); attempt++)

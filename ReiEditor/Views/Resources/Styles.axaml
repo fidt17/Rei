@@ -241,16 +241,6 @@
     </Style>
     <!-- END Toggle Button Styles -->
 
-    <!-- Message Box Styles -->
-    <Style Selector="Grid.MsBoxStandardContainer">
-        <Setter Property="Margin" Value="-15" />
-        <Setter Property="Background" Value="{StaticResource Dark_0}" />
-    </Style>
-    <Style Selector="TextBox.contentMessage">
-        <Setter Property="Foreground" Value="{StaticResource White}" />
-    </Style>
-    <!-- END Message Box Styles -->
-
     <!-- ComboBox Styles -->
 
     <Style Selector="ComboBox:not(.rei-dropdown)">

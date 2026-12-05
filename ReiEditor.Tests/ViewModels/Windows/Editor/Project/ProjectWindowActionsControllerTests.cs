@@ -1,4 +1,6 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using ReiEditor.Models.EditorApp.SettingsWindow;
 using ReiEditor.Models.Resources.Client;
 using ReiEditor.Models.Services.FileSystem;
 using ReiEditor.Tests.Infrastructure.Fixtures;
@@ -41,14 +43,27 @@ public sealed class ProjectWindowActionsControllerTests : IDisposable
         public void OpenAndSelect(string path) { }
     }
 
-    private sealed class TestTextEditorFileOpener : ITextEditorFileOpener
+    private sealed class TestTextEditorFileOpener(TextEditorOpenResult result) : ITextEditorFileOpener
     {
         public List<string> OpenedPaths { get; } = new();
         public bool CanOpenWithTextEditor(string filePath) => true;
         public TextEditorOpenResult Open(string filePath)
         {
             OpenedPaths.Add(filePath);
-            return TextEditorOpenResult.Opened;
+            return result;
+        }
+    }
+
+    private sealed class TestSettingsWindow : ISettingsWindowService
+    {
+        public ReiEditor.Utils.Common.IObservable<bool> IsOpened => throw new NotSupportedException();
+        public int OfferCount { get; private set; }
+        public void OpenSettingsWindow() => throw new NotSupportedException();
+        public void CloseSettingsWindow() => throw new NotSupportedException();
+        public Task OfferTextEditorPathSettingsAsync()
+        {
+            OfferCount++;
+            return Task.CompletedTask;
         }
     }
 
@@ -71,8 +86,11 @@ public sealed class ProjectWindowActionsControllerTests : IDisposable
     /// <summary>
     /// Open action navigates known directories and sends regular files to text editor opener.
     /// </summary>
-    [AvaloniaFact]
-    public void TestOpenActionRoutesDirectoryAndFileTargets()
+    [AvaloniaTheory]
+    [InlineData(TextEditorOpenResult.Opened, 0)]
+    [InlineData(TextEditorOpenResult.Failed, 0)]
+    [InlineData(TextEditorOpenResult.InvalidCustomEditorPath, 1)]
+    public void TestOpenActionRoutesDirectoryAndFileTargets(TextEditorOpenResult result, int expectedSettingsOffers)
     {
         var root = _temporaryDirectory.GetPath("Project");
         var folder = Path.Combine(root, "Folder");
@@ -83,12 +101,13 @@ public sealed class ProjectWindowActionsControllerTests : IDisposable
         browser.BuildTree(new TestResourceService(root));
         var selection = new ProjectAssetSelectionHandler(null, _ => { });
         var operations = new ProjectAssetOperationsHandler(null, null, null, null, null, null);
-        var opener = new TestTextEditorFileOpener();
+        var opener = new TestTextEditorFileOpener(result);
+        var settings = new TestSettingsWindow();
         var scenes = new TestSceneManagementService();
         var openedScenes = new List<string>();
         scenes.OnOpen = id => { openedScenes.Add(id); return Task.CompletedTask; };
         var controller = new ProjectWindowActionsController(
-            browser, selection, operations, opener, null, () => _items, _ => { }, _ => { }, scenes);
+            browser, selection, operations, opener, settings, () => _items, _ => { }, _ => { }, scenes);
         var actions = controller.CreateAssetItemActions((_, _) => { }, _ => { });
         var explorer = new TestFileExplorerProvider();
         var directoryItem = new ProjectAssetItemViewModel(
@@ -105,10 +124,12 @@ public sealed class ProjectWindowActionsControllerTests : IDisposable
         actions.OpenAction(directoryItem);
         actions.OpenAction(fileItem);
         actions.OpenAction(sceneItem);
+        Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(folder, browser.ActiveDirectoryPath.Value);
         Assert.Equal(new[] { file }, opener.OpenedPaths);
         Assert.Equal(new[] { "scene-id" }, openedScenes);
+        Assert.Equal(expectedSettingsOffers, settings.OfferCount);
         browser.Reset();
     }
 }

@@ -8,12 +8,13 @@ public sealed class ProjectDeletionConfirmation(IMainWindowService mainWindow) :
 {
     public Task<bool> Confirm(Project project)
     {
-        var dialog = new ReiDestructiveConfirmationDialog(
+        var dialog = new ReiConfirmationDialog(
             "Delete project?",
             "The project folder and all its contents will be permanently deleted from disk.",
             project.ProjectName,
             project.GetDirectoryPath(),
-            "Delete project");
+            "Delete project",
+            isDestructive: true);
         return dialog.ShowDialog<bool>(mainWindow.GetMainWindow());
     }
 }

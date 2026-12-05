@@ -5,6 +5,14 @@
     <SolidColorBrush x:Key="Rei.Surface" Color="#1B1B1B" />
     <SolidColorBrush x:Key="Rei.Elevated" Color="#232323" />
     <SolidColorBrush x:Key="Rei.Hover" Color="#303030" />
+    <DrawingBrush x:Key="Rei.TextureCheckerboard" TileMode="Tile" Stretch="None" DestinationRect="0,0,12,12">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="{StaticResource Rei.Elevated}" Geometry="M 0,0 H 12 V 12 H 0 Z" />
+                <GeometryDrawing Brush="{StaticResource Rei.Hover}" Geometry="M 0,0 H 6 V 6 H 0 Z M 6,6 H 12 V 12 H 6 Z" />
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
     <SolidColorBrush x:Key="Rei.Pressed" Color="#393939" />
     <SolidColorBrush x:Key="Rei.Selected" Color="#292929" />
     <SolidColorBrush x:Key="Rei.TextSelection" Color="#474747" />
