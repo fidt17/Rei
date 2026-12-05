@@ -1,5 +1,6 @@
 #pragma once
 #include <Core.h>
+#include <Engine/Engine.h>
 #include <rei_behaviours/render/camera/Camera.h>
 #include "HdrProbeData.h"
 
@@ -17,7 +18,7 @@ namespace rei::testing
         {
             const auto camera = _camera.IsNull() ? render::Camera::GetMainCamera() : _camera;
             if (!_output.IsLoaded() || camera.IsNull()) return;
-            const auto& ref = camera.Get().GetRendererSettings();
+            const auto& ref = GetEngine().GetProjectRendererSettings();
             const auto* settings = ref.Get();
             _output->ProfileId = ref.Id;
             _output->ExposureEV = settings ? settings->GetExposure() : 0;

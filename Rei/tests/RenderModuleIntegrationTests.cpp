@@ -22,15 +22,12 @@ using namespace rei::tests;
 
 namespace
 {
-    std::shared_ptr<render::CameraModule> MakeCamera(NativeRenderFixture& fixture, const i32 lightBudget = 4)
+    std::shared_ptr<render::CameraModule> MakeCamera(NativeRenderFixture& fixture)
     {
         const auto entity = fixture.Scene.Entity(100);
         fixture.Scene.Add(entity, 7301, false);
         auto& camera = fixture.Scene.Registry->Get<render::Camera>(entity);
         camera.SetOutputSize(32, 32);
-        auto settings = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
-        settings->SetMaxPointLights(lightBudget);
-        camera.SetRendererSettings(settings);
         auto module = std::make_shared<render::CameraModule>();
         module->SetCamera(ecs::ComponentRef<render::Camera>(fixture.Scene.Registry, entity));
         module->OnBeforeRender();
@@ -295,7 +292,9 @@ TEST_CASE("RENDER08 all eight point-light shader slots receive distinct native s
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
-        auto camera = MakeCamera(fixture, 8);
+        render::RendererSettings projectSettings;
+        projectSettings.SetMaxPointLights(8);
+        auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         render::LightingRenderModule lighting(camera);
         for (i32 i = 0; i < REI_MAX_POINT_LIGHTS_COUNT; ++i)
@@ -306,7 +305,7 @@ TEST_CASE("RENDER08 all eight point-light shader slots receive distinct native s
             fixture.Scene.Registry->Get<render::PointLight>(entity).SetStrength(0.1f * static_cast<f32>(i + 1));
         }
         fixture.Scene.World->Refresh();
-        lighting.OnBeforeRender();
+        lighting.OnBeforeRender(projectSettings);
         lighting.SetLightValues(*shader.Get());
         for (i32 i = 0; i < REI_MAX_POINT_LIGHTS_COUNT; ++i) REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[" + std::to_string(i) + "].Strength") == 0.1f * static_cast<f32>(i + 1));
         REQUIRE(shader->GetLocation("_PointLights[8].Strength") == -1);
@@ -363,13 +362,15 @@ TEST_CASE("RENDER14 point light count caps at eight and clears every unused nati
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
-        render::LightingRenderModule lighting(MakeCamera(fixture, 8));
+        render::RendererSettings projectSettings;
+        projectSettings.SetMaxPointLights(8);
+        render::LightingRenderModule lighting(MakeCamera(fixture));
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         std::vector<ecs::Entity> lights(9, ecs::NULL_ENTITY);
         const auto verify = [&](const i32 expected)
         {
             fixture.Scene.World->Refresh();
-            lighting.OnBeforeRender();
+            lighting.OnBeforeRender(projectSettings);
             lighting.SetLightValues(*shader.Get());
             REQUIRE(ReadPointLightCount(*shader.Get()) == expected);
             RequireEmptyLightSlots(*shader.Get(), expected);
@@ -900,7 +901,7 @@ TEST_CASE("CAPTURE06 camera capture can queue a second capture for the next fram
             });
         }));
 
-        frame.OnBeforeRender();
+        frame.OnBeforeRender(render::RendererSettings::Fallback());
         frame.Render();
         CHECK(called == 0);
         frame.OnAfterRender();
@@ -910,7 +911,7 @@ TEST_CASE("CAPTURE06 camera capture can queue a second capture for the next fram
         REQUIRE(nextCaptureAccepted);
         CHECK(nextCaptureCalls == 0);
 
-        frame.OnBeforeRender();
+        frame.OnBeforeRender(render::RendererSettings::Fallback());
         frame.Render();
         frame.OnAfterRender();
         CHECK(called == 1);
@@ -1075,7 +1076,9 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
-        auto camera = MakeCamera(fixture, 8);
+        render::RendererSettings projectSettings;
+        projectSettings.SetMaxPointLights(8);
+        auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         std::vector<ecs::Entity> entities;
         entities.reserve(6);
@@ -1100,7 +1103,7 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
         bounds.Include({-1, -1, -1});
         bounds.Include({1, 1, 1});
         render::LightingRenderModule module(camera);
-        module.OnBeforeRender();
+        module.OnBeforeRender(projectSettings);
         module.SetLightValues(*shader.Get(), bounds);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 2);
         REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[0].Strength") == 5);
@@ -1120,12 +1123,12 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
         fixture.Scene.Registry->Get<Transform>(entities[0]).SetLocalPosition({0, 0, 0});
         module.SetLightValues(*shader.Get(), bounds);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 2);
-        module.OnBeforeRender();
+        module.OnBeforeRender(projectSettings);
         module.SetLightValues(*shader.Get(), bounds);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 3);
         REQUIRE(ReadFloatUniform(*shader.Get(), "_PointLights[0].Strength") == 1);
         fixture.Scene.Registry->Get<render::PointLight>(entities[0]).SetRange(0);
-        module.OnBeforeRender();
+        module.OnBeforeRender(projectSettings);
         module.SetLightValues(*shader.Get(), bounds);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 2);
         REQUIRE(glGetError() == GL_NO_ERROR);
@@ -1229,7 +1232,7 @@ void main() { FragColor = vec4(_SpotLights[0].Strength, 0, 0, 1); }
     });
 }
 
-TEST_CASE("LIGHT_BUDGET01 camera profile changes budget without relinking shader and clears unused slots", "[native][gl][lighting][lighting-culling][isolated]")
+TEST_CASE("LIGHT_BUDGET01 project settings change budget without relinking shader and clears unused slots", "[native][gl][lighting][lighting-culling][isolated]")
 {
     IsolatedGl([]
     {
@@ -1246,9 +1249,9 @@ TEST_CASE("LIGHT_BUDGET01 camera profile changes budget without relinking shader
         }
         fixture.Scene.World->Refresh();
         render::LightingRenderModule module(camera);
-        const auto verify = [&](const i32 expected)
+        const auto verify = [&](const i32 expected, const render::RendererSettings& settings = render::RendererSettings::Fallback())
         {
-            module.OnBeforeRender();
+            module.OnBeforeRender(settings);
             module.SetLightValues(*shader.Get());
             REQUIRE(ReadPointLightCount(*shader.Get()) == expected);
             RequireEmptyLightSlots(*shader.Get(), expected);
@@ -1256,19 +1259,14 @@ TEST_CASE("LIGHT_BUDGET01 camera profile changes budget without relinking shader
         };
         verify(4);
         auto settings = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
-        camera->GetCamera().Get().SetRendererSettings(settings);
         for (const i32 limit : {3, 0, 8, 1})
         {
             settings->SetMaxPointLights(limit);
-            verify(limit);
+            verify(limit, *settings.Get());
         }
         auto replacement = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
         replacement->SetMaxPointLights(5);
-        camera->GetCamera().Get().SetRendererSettings(replacement);
-        verify(5);
-        camera->GetCamera().Get().SetRendererSettings(assets::AssetRef<render::RendererSettings>("missing-profile"));
-        verify(4);
-        camera->GetCamera().Get().SetRendererSettings({});
+        verify(5, *replacement.Get());
         verify(4);
         camera->SetCamera({});
         verify(4);
@@ -1281,7 +1279,9 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
-        auto camera = MakeCamera(fixture, 8);
+        render::RendererSettings projectSettings;
+        projectSettings.SetMaxPointLights(8);
+        auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         const auto object = fixture.Scene.Entity(1600);
         const auto objectParent = fixture.Scene.Entity(1601);
@@ -1305,7 +1305,7 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         {
             REQUIRE(std::string(profiler.RequestCapture(1).Status) == "queued");
             profiler.BeginFrame();
-            module.OnBeforeRender();
+            module.OnBeforeRender(projectSettings);
             module.SetLightValues(*shader.Get(), bounds, fixture.Scene.Registry->Get<Transform>(object).CalculateWorldModelMatrix(), object);
             module.OnAfterRender();
             profiler.EndFrame();
@@ -1377,17 +1377,16 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         bounds.Include({1, 1, 1});
         verify(1, true);
         const auto other = fixture.Scene.Entity(1605);
-        module.OnBeforeRender();
+        module.OnBeforeRender(projectSettings);
         module.SetLightValues(*shader.Get(), bounds, fixture.Scene.Registry->Get<Transform>(object).CalculateWorldModelMatrix(), object);
         module.SetLightValues(*shader.Get(), bounds, glm::translate(glm::mat4(1), glm::vec3(1000, 0, 0)), other);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 0);
         RequireEmptyLightSlots(*shader.Get(), 0);
         module.OnAfterRender();
         verify(1, false);
-        auto settings = camera->GetCamera().Get().GetRendererSettings();
-        settings->SetMaxPointLights(0);
+        projectSettings.SetMaxPointLights(0);
         verify(0, false);
-        settings->SetMaxPointLights(1);
+        projectSettings.SetMaxPointLights(1);
         verify(1, true);
         // A cached selection must restore shared uniforms overwritten by a material/custom renderer.
         glUniform1f(shader->GetLocation("_PointLights[0].Strength"), 99);
@@ -1401,7 +1400,7 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         fixture.Scene.World->RefreshAll();
         verify(1, true);
         // An object skipped for a frame must be tested when drawn again.
-        module.OnBeforeRender();
+        module.OnBeforeRender(projectSettings);
         module.OnAfterRender();
         verify(1, true);
         REQUIRE(glGetError() == GL_NO_ERROR);

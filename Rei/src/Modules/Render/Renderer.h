@@ -7,6 +7,7 @@
 #include "Ecs/ComponentRef.h"
 #include "CustomRenderModule.h"
 #include "RenderScenario/BaseRenderScenario.h"
+#include "rei_data_assets/render/RendererSettings.h"
 
 namespace rei::render
 {
@@ -23,7 +24,7 @@ namespace rei::render
 
         void SetTarget(GLFWwindow* target);
 
-        void Render() const;
+        void Render(const RendererSettings& settings = RendererSettings::Fallback()) const;
         bool RequestFrameCapture(const FrameCaptureCallback& callback) const;
 
         void Dispose();

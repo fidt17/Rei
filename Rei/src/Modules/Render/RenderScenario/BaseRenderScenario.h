@@ -6,6 +6,8 @@
 
 namespace rei::render
 {
+    class RendererSettings;
+
     class BaseRenderScenario
     {
     public:
@@ -14,7 +16,7 @@ namespace rei::render
 
         virtual void SetCamera(const ecs::ComponentRef<Camera>& camera);
         virtual void Setup() = 0;
-        virtual void OnBeforeRender() = 0;
+        virtual void OnBeforeRender(const RendererSettings& settings) = 0;
         virtual void Render() = 0;
         virtual void OnAfterRender() = 0;
         virtual void RenderWithoutCamera() = 0;

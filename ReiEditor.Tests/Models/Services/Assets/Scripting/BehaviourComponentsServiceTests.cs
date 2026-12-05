@@ -298,7 +298,6 @@ public sealed class BehaviourComponentsServiceTests
     /// <summary>Creates service with inspectable error log.</summary>
 
     [Theory]
-    [InlineData(EngineBehavioursConstants.CAMERA, EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS, "AssetRef<RendererSettings>", SpecialAssetIds.DEFAULT_RENDERER_SETTINGS)]
     [InlineData(EngineBehavioursConstants.BOX_COLLIDER, EngineBehavioursConstants.BOX_COLLIDER_MATERIAL, "AssetRef<PhysicsMaterial>", SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL)]
     public void DefaultAssetReferencesMigrateMissingFieldsAndPreserveExplicitReferences(string behaviour, string property, string sourceType, string defaultId)
     {

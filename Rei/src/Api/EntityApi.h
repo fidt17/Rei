@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <future>
 #include <limits>
 #include <string>
 
@@ -108,37 +109,74 @@ REI_EXTERN_API inline void GetSceneEntitiesList(char* outputBuffer, const i32 bu
     strncpy_s(outputBuffer, bufferSize, response.c_str(), _TRUNCATE);
 }
 
+namespace rei::api
+{
+    inline nlohmann::json ReadEntityData(const ecs::Entity entity)
+    {
+        ECS_WORLD(GetInternalWorld());
+        const auto& info = GET(entity, EntityInfo);
+        const auto& collection = GET(entity, BehaviourCollection);
+        auto behaviours = nlohmann::json::array();
+        for (const auto behaviour : collection.Behaviours)
+            behaviours.push_back(GetEntityManager().GetBehaviourRegistry().GetBehaviourData(entity, behaviour));
+
+        return {
+            {"EntityId", entity.Id},
+            {"EntityGeneration", entity.Generation},
+            {"SceneId", info.Id},
+            {"Name", info.Name},
+            {"Behaviours", std::move(behaviours)}
+        };
+    }
+}
+
 REI_EXTERN_API inline void GetEntityData(const i32 sceneEntityId, char* outputBuffer, const i32 bufferSize)
 {
     std::string response;
     auto task = rei::GetEngine().ExecuteOnMainThread([sceneEntityId, &response]
     {
         ECS_WORLD(rei::GetInternalWorld());
-        const auto& e = rei::GetEntityManager().GetBySceneId(sceneEntityId);
-        if (IS_DEAD(e)) return;
-
-        nlohmann::json data;
-        data["EntityId"] = e.Id;
-        data["EntityGeneration"] = e.Generation;
-
-        const auto& entityInfo = GET(e, EntityInfo);
-        data["SceneId"] = entityInfo.Id;
-        data["Name"] = entityInfo.Name;
-
-        const auto& behaviourCollection = GET(e, BehaviourCollection);
-        data["Behaviours"] = nlohmann::json::array();
-
-        for (const auto behaviour : behaviourCollection.Behaviours)
-        {
-            const auto& behaviourData = rei::GetEntityManager().GetBehaviourRegistry().GetBehaviourData(e, behaviour);
-            data["Behaviours"].push_back(behaviourData);
-        }
-
-        response = data.dump();
+        const auto entity = rei::GetEntityManager().GetBySceneId(sceneEntityId);
+        if (!IS_DEAD(entity)) response = rei::api::ReadEntityData(entity).dump();
     });
-
     task->WaitForCompletion();
     strncpy_s(outputBuffer, bufferSize, response.c_str(), _TRUNCATE);
+}
+
+using SceneEntityDataCallback = void (*)(const char* json, i32 length);
+
+REI_EXTERN_API inline void GetSceneEntityData(const SceneEntityDataCallback callback)
+{
+    auto& engine = rei::GetEngine();
+    if (!callback || !engine.IsRunning()) return;
+    auto completion = std::make_shared<std::promise<std::string>>();
+    auto result = completion->get_future();
+    engine.ExecuteOnMainThread([completion]
+    {
+        try
+        {
+            ECS_WORLD(rei::GetInternalWorld());
+            auto data = nlohmann::json::array();
+            const auto entities = FILTER(EntityInfo, BehaviourCollection);
+            FOR(entity, entities)
+            {
+                if (GET(entity, EntityInfo).Id > 0) data.push_back(rei::api::ReadEntityData(entity));
+            }
+            completion->set_value(data.dump());
+        }
+        catch (const std::exception& error)
+        {
+            LOG_ERROR("Could not read scene entity data: {}", error.what())
+            completion->set_value({});
+        }
+    });
+    while (result.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready)
+    {
+        if (!engine.IsRunning()) return;
+    }
+    const auto response = result.get();
+    if (!response.empty() && response.size() <= (std::numeric_limits<i32>::max)())
+        callback(response.data(), static_cast<i32>(response.size()));
 }
 
 REI_EXTERN_API inline void RenameEntity(const i32 sceneEntityId, const char* newName)

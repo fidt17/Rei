@@ -90,21 +90,15 @@ public sealed class DataAssetTypeRegistryTests : IDisposable
     }
 
     [Fact]
-    public void CameraProfileDefaultIsAnEmptyAssetId()
+    public void CameraDoesNotExposeProjectRendererSettings()
     {
         var repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../"));
-        var assetRefPath = Path.Combine(repo, "Rei", "src", "Modules", "Assets", "Core", "AssetRef.h");
         var cameraPath = Path.Combine(repo, "Rei", "resources", "rei_behaviours", "render", "camera", "Camera.h");
         var parser = new ReiEditor.Models.Services.Assets.Scripting.SourceFilesUtility(_project.Resources, _settings,
             new TestLogger<ReiEditor.Models.Services.Assets.Scripting.SourceFilesUtility>());
-        var assetRef = new SerializableObjectInfo("rei::assets", "AssetRef", true,
-            new ObjectFile<string>("", assetRefPath), parser.GetSerializedProperties(File.ReadAllText(assetRefPath)), assetRefPath);
-        var objects = new SerializableObjectsRegistry(new TestLogger<SerializableObjectsRegistry>());
-        objects.Replace([assetRef], []);
-        var properties = new SerializedPropertiesService(objects, new TestLogger<SerializedPropertiesService>());
-        var profile = properties.Create("_rendererSettings", parser.GetSerializedProperties(File.ReadAllText(cameraPath))["_rendererSettings"], null);
-        var fields = Assert.IsType<Dictionary<string, ReiEditor.Models.Services.Components.SerializedProperty>>(profile.Value);
-        Assert.Equal("", fields["Id"].Value);
+        var properties = parser.GetSerializedProperties(File.ReadAllText(cameraPath));
+        Assert.Contains("_fov", properties.Keys);
+        Assert.DoesNotContain("_rendererSettings", properties.Keys);
     }
 
     private static SerializableObjectInfo Declaration(string path, string name) => new("game", name, false, new ObjectFile<string>("", path), new(), path);

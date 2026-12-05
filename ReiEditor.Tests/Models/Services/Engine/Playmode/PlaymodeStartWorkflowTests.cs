@@ -241,9 +241,11 @@ public sealed class PlaymodeStartWorkflowTests
         try
         {
             await stopEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(context.Workflow.IsStarting);
             Assert.False(await context.Workflow.StartAsync());
             stopGate.SetResult();
             Assert.True(await first.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.False(context.Workflow.IsStarting);
             Assert.Equal(1, context.Calls.Count(call => call == "stop"));
         }
         finally

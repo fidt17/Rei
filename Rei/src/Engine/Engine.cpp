@@ -63,6 +63,11 @@ namespace rei::internal::engine
         Services::GetInstance()->ReleaseEngineServices(this);
     }
 
+    bool Engine::HasActiveInstance()
+    {
+        return Services::GetInstance()->_engine != nullptr;
+    }
+
     void Engine::DestroyEntities() const
     {
         // Internal entities need not belong to scene roots. Use this engine's own World.
@@ -212,6 +217,16 @@ namespace rei::internal::engine
     bool Engine::RequestFrameCapture(const render::FrameCaptureCallback& callback) const
     {
         return _mainRenderer->RequestFrameCapture(callback);
+    }
+
+    const assets::AssetRef<render::RendererSettings>& Engine::GetProjectRendererSettings() const
+    {
+        return _rendererSettings;
+    }
+
+    void Engine::SetProjectRendererSettings(assets::AssetRef<render::RendererSettings> settings)
+    {
+        _rendererSettings.Swap(settings);
     }
 
     std::shared_ptr<Task> Engine::ExecuteOnMainThread(std::function<void()> fn) const

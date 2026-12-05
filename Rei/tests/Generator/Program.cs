@@ -79,8 +79,7 @@ AddEngineBehaviour("rei::render", "Camera", 7301, "render/camera/Camera.h", new(
 {
     ["_fov"] = Scalar(SerializedTypeEnum.Float, "f32"), ["_orthographicSize"] = Scalar(SerializedTypeEnum.Float, "f32"),
     ["_nearClipPlane"] = Scalar(SerializedTypeEnum.Integer, "i32"), ["_farClipPlane"] = Scalar(SerializedTypeEnum.Integer, "i32"),
-    ["_backgroundColor"] = Custom("rei::render::Color"), ["_perspective"] = Scalar(SerializedTypeEnum.Enum, "rei::render::CameraPerspectiveEnum"),
-    ["_rendererSettings"] = Custom("rei::assets::AssetRef<rei::render::RendererSettings>")
+    ["_backgroundColor"] = Custom("rei::render::Color"), ["_perspective"] = Scalar(SerializedTypeEnum.Enum, "rei::render::CameraPerspectiveEnum")
 });
 AddEngineBehaviour("rei::ui", "RectTransform", 7303, "ui/RectTransform.h", new()
 {

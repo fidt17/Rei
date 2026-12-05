@@ -245,8 +245,6 @@ TEST_CASE("SPOT_GL02 snapshot selection responds to rotation range disable and i
         auto profile = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
         profile->SetMaxPointLights(0);
         profile->SetMaxSpotLights(1);
-        fixture.Scene.Registry->Get<render::Camera>(cameraEntity).SetRendererSettings(profile);
-        const ecs::ComponentRef<render::Camera> camera(fixture.Scene.Registry, cameraEntity);
         fixture.Scene.World->Refresh();
         render::LightSnapshot snapshot;
         render::LightSelector selector;
@@ -255,7 +253,7 @@ TEST_CASE("SPOT_GL02 snapshot selection responds to rotation range disable and i
         bounds.Include({0.1f, 0.1f, 3});
         const auto count = [&]
         {
-            render::LightCollector::Collect(camera, snapshot);
+            render::LightCollector::Collect(*profile.Get(), snapshot);
             selector.BeginFrame();
             const auto selectedCount = selector.SelectSpots(bounds, glm::mat4(1), cameraEntity, snapshot).Count;
             selector.EndFrame();
@@ -403,7 +401,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             render::SpotLightDepthMap map;
             render::RendererSettings::SpotShadows shadows;
             render::LightSnapshot snapshot;
-            render::LightCollector::Collect({}, snapshot);
+            render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
             const auto readCenterDepths = [&](const i32 layer)
             {
                 i32 previousTexture;
@@ -468,7 +466,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             Refresh();
             registry->Get<Transform>(mesh).SetRotation({0, 55, 0});
             glEnable(GL_POLYGON_OFFSET_FILL);
-            render::LightCollector::Collect({}, snapshot);
+            render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
             REQUIRE(map.Render(snapshot.SpotLights, shadows));
             REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_TRUE);
             REQUIRE(map.GetLayerCount() == 2);
@@ -487,7 +485,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             REQUIRE(map.FindLayer(light) == lightLayer);
             CHECK(map.GetWorldToLightClip(lightLayer) == capturedProjection);
 
-            render::LightCollector::Collect({}, snapshot);
+            render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
             REQUIRE(map.Render(snapshot.SpotLights, shadows));
             REQUIRE(map.GetLayerCount() == 1);
             REQUIRE(map.FindLayer(light) == -1);

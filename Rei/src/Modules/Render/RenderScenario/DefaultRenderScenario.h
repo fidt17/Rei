@@ -28,7 +28,7 @@ namespace rei::render
             const std::vector<std::unique_ptr<CustomRenderModule>>& customRenderModules);
 
         void Setup() override;
-        void OnBeforeRender() override;
+        void OnBeforeRender(const RendererSettings& settings) override;
         void Render() override;
         void OnAfterRender() override;
         void RenderWithoutCamera() override;

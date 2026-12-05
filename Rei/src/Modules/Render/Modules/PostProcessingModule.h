@@ -3,6 +3,7 @@
 #include "Modules/Render/Mesh/VertexObjects/QuadVertexData.h"
 #include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
+#include "rei_data_assets/render/RendererSettings.h"
 
 namespace rei::render
 {
@@ -12,7 +13,7 @@ namespace rei::render
         explicit PostProcessingModule(const std::shared_ptr<CameraModule>& cameraModule);
 
         void Setup();
-        void OnBeforeRender();
+        void OnBeforeRender(const RendererSettings& settings = RendererSettings::Fallback());
         void Render(const FrameBuffer& frameBuffer) const;
         void OnAfterRender();
 
@@ -31,7 +32,7 @@ namespace rei::render
         };
 
         OutputState& GetOutput(RenderMode renderMode);
-        static void UpdateUniforms(const Shader& shader, const Camera& camera, UniformState& state);
+        static void UpdateUniforms(const Shader& shader, const RendererSettings& settings, UniformState& state);
         void DrawOutput(const FrameBuffer& frameBuffer) const;
 
         OutputState _overlayOutput;

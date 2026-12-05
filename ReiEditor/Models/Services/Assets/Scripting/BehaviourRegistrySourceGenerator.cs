@@ -33,6 +33,7 @@ public class BehaviourRegistrySourceGenerator
         var serializableObjectInfos = serializableObjects.ToArray();
         var dataAssetTypeInfos = dataAssetTypes.ToArray();
         var hasPhysicsSettings = dataAssetTypeInfos.Any(x => x.ObjectName == "PhysicsProjectSettings" && x.SerializableObject.Namespace == "rei::physics");
+        var hasRendererSettings = dataAssetTypeInfos.Any(x => x.ObjectName == "RendererSettings" && x.SerializableObject.Namespace == "rei::render");
         
         var serializableObjectsAndBehaviours = new List<SerializableObjectInfo>();
         serializableObjectsAndBehaviours.AddRange(serializableObjectInfos);
@@ -50,13 +51,18 @@ public class BehaviourRegistrySourceGenerator
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Assets/Core/AssetRefUtils.h>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Resources/Serialization/BinaryReader.h>"));
         if (hasPhysicsSettings) str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Physics/LoadPhysicsSettings.h>"));
+        if (hasRendererSettings)
+        {
+            str.AppendLine(string.Format(INCLUDE_FORMAT, "<Engine/Engine.h>"));
+            str.AppendLine(string.Format(INCLUDE_FORMAT, "<Modules/Assets/Core/AssetIds.h>"));
+        }
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<stdexcept>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<type_traits>"));
         str.AppendLine(string.Format(INCLUDE_FORMAT, "<utility>"));
         str.AppendLine();
         str.AppendLine(GenerateIncludes(serializableObjectsAndBehaviours));
         
-        str.AppendLine(GenerateRegistryMethod(behaviours, assetRefTypes, hasPhysicsSettings));
+        str.AppendLine(GenerateRegistryMethod(behaviours, assetRefTypes, hasPhysicsSettings, hasRendererSettings));
 
         str.AppendLine(GenerateDataAssetConstructors(dataAssetTypeInfos));
         str.AppendLine(GenerateSerializationImplementation(serializableObjectsAndBehaviours));
@@ -85,13 +91,18 @@ public class BehaviourRegistrySourceGenerator
         return str;
     }
 
-    private string GenerateRegistryMethod(Dictionary<int, BehaviourAssetInfo> behaviours, IReadOnlyList<string> assetRefTypes, bool hasPhysicsSettings)
+    private string GenerateRegistryMethod(Dictionary<int, BehaviourAssetInfo> behaviours, IReadOnlyList<string> assetRefTypes, bool hasPhysicsSettings, bool hasRendererSettings)
     {
         var str = new StringBuilder();
 
         str.AppendLine("void ConfigureComponentsFactory(rei::BehaviourRegistry& f)");
         str.AppendLine("{");
         if (hasPhysicsSettings) str.AppendLine("    rei::physics::LoadPhysicsSettings();");
+        if (hasRendererSettings)
+        {
+            str.AppendLine("    if (rei::internal::engine::Engine::HasActiveInstance())");
+            str.AppendLine("        rei::GetEngine().SetProjectRendererSettings(rei::GetAssetManager().GetOptionalById<rei::render::RendererSettings>(REI_DEFAULT_RENDERER_SETTINGS_ID));");
+        }
 
         foreach (var assetRefType in assetRefTypes)
         {

@@ -30,12 +30,8 @@ namespace
     }
 }
 
-TEST_CASE("HDR01 camera profiles serialize settings and sanitize invalid runtime values", "[native][hdr]")
+TEST_CASE("HDR01 project settings serialize and sanitize invalid runtime values", "[native][hdr]")
 {
-    render::Camera camera;
-    CHECK(camera.GetRendererSettings().Id == REI_DEFAULT_RENDERER_SETTINGS_ID);
-    CHECK_FALSE(camera.GetRendererSettings().IsLoaded());
-    CHECK(camera.GetRendererSettings().Get() == nullptr);
     render::RendererSettings settings;
     REQUIRE(settings.GetExposure() == 0);
     REQUIRE(settings.GetToneMapping() == render::Reinhard);
@@ -111,14 +107,14 @@ TEST_CASE("HDR02 linear float framebuffer keeps highlights and alpha after resiz
     });
 }
 
-TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and replaced camera profiles", "[native][gl][hdr][isolated]")
+TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and replaced project settings", "[native][gl][hdr][isolated]")
 {
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
         auto camera = MakeHdrCamera(fixture);
         auto profile = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
-        camera->GetCamera().Get().SetRendererSettings(profile);
+        auto active = profile;
         render::PostProcessingModule module(camera);
         module.Setup();
         render::FrameBuffer source(32, 32, render::FrameBufferFormat::LinearHdr);
@@ -130,7 +126,7 @@ TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and rep
         glDisable(GL_BLEND);
         const auto frame = [&]
         {
-            module.OnBeforeRender();
+            module.OnBeforeRender(active.IsLoaded() ? *active.Get() : render::RendererSettings::Fallback());
             module.Render(source);
             module.OnAfterRender();
         };
@@ -151,7 +147,7 @@ TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and rep
         RequirePixel(ReadPixel(), {DisplayCode(0.5f), 255, 255, 128});
         auto replacement = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
         replacement->SetExposure(-1);
-        camera->GetCamera().Get().SetRendererSettings(replacement);
+        active = replacement;
         frame();
         RequirePixel(ReadPixel(), {DisplayCode(0.5f), DisplayCode(2.0f / 3), DisplayCode(0.8f), 128});
         source.EnableBuffer(32, 32);
@@ -160,7 +156,7 @@ TEST_CASE("HDR03 final pass maps HDR once preserves alpha and reads live and rep
         target.EnableBuffer(32, 32);
         frame();
         RequirePixel(ReadPixel(), {255, 255, 255, 128});
-        camera->GetCamera().Get().SetRendererSettings({});
+        active = {};
         frame();
         RequirePixel(ReadPixel(), {255, 255, 255, 128});
         glClearColor(0, 0, 0, 1);
@@ -180,9 +176,9 @@ TEST_CASE("HDR04 real engine tone maps scene highlights and leaves UI display co
         assets::AssetRef<render::RendererSettings> settings;
         engine.OnEngineThread([&]
         {
-            const auto camera = CreateCamera();
+            CreateCamera();
             settings = GetAssetManager().CreateAsset<render::RendererSettings>();
-            GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRendererSettings(settings);
+            GetEngine().SetProjectRendererSettings(settings);
             const auto mesh = CreateMesh(1, render::Color::White());
             auto material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_LIGHT_SOURCE_ASSET_ID));
             material->SetColor("_Color", render::Color::White());
@@ -248,7 +244,7 @@ TEST_CASE("HDR05 uniforms change only with effective settings and reset after sh
         NativeRenderFixture fixture;
         auto camera = MakeHdrCamera(fixture);
         auto profile = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
-        camera->GetCamera().Get().SetRendererSettings(profile);
+        auto active = profile;
         render::PostProcessingModule module(camera);
         module.Setup();
         render::FrameBuffer source(32, 32, render::FrameBufferFormat::LinearHdr);
@@ -263,7 +259,7 @@ TEST_CASE("HDR05 uniforms change only with effective settings and reset after sh
         UniformWriteCounter writes;
         const auto frame = [&]
         {
-            module.OnBeforeRender();
+            module.OnBeforeRender(active.IsLoaded() ? *active.Get() : render::RendererSettings::Fallback());
             module.Render(source);
             module.OnAfterRender();
         };
@@ -286,7 +282,7 @@ TEST_CASE("HDR05 uniforms change only with effective settings and reset after sh
         auto same = fixture.Scene.Assets->CreateAsset<render::RendererSettings>();
         same->SetExposure(-1);
         same->SetToneMapping(render::Off);
-        camera->GetCamera().Get().SetRendererSettings(same);
+        active = same;
         frame();
         CHECK(writes.FloatWrites == 2);
         CHECK(writes.IntWrites == 2);
@@ -306,11 +302,11 @@ TEST_CASE("HDR05 uniforms change only with effective settings and reset after sh
         CHECK(writes.FloatWrites == 4);
         CHECK(writes.IntWrites == 4);
         RequirePixel(ReadPixel(), {255, 255, 255, 255});
-        camera->GetCamera().Get().SetRendererSettings({});
+        active = {};
         frame();
         CHECK(writes.FloatWrites == 5);
         CHECK(writes.IntWrites == 4);
-        camera->GetCamera().Get().SetRendererSettings(profile);
+        active = profile;
         profile.Record->State = assets::AssetState::Unloaded;
         frame();
         CHECK(writes.FloatWrites == 5);
@@ -320,7 +316,7 @@ TEST_CASE("HDR05 uniforms change only with effective settings and reset after sh
         CHECK(writes.FloatWrites == 6);
         CHECK(writes.IntWrites == 4);
         same->SetToneMapping(render::Reinhard);
-        camera->GetCamera().Get().SetRendererSettings(same);
+        active = same;
         camera->GetCamera().Get().SetRenderMode(Inversion);
         frame();
         RequirePixel(ReadPixel(), {DisplayCode(0.5f), DisplayCode(1.0f / 3), DisplayCode(0.2f), 255});

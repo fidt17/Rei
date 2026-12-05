@@ -232,7 +232,6 @@ public class BehaviourComponentsService : IBehaviourComponentsService
     {
         var assetId = (behaviourName, propertyName) switch
         {
-            (EngineBehavioursConstants.CAMERA, EngineBehavioursConstants.CAMERA_RENDERER_SETTINGS) => SpecialAssetIds.DEFAULT_RENDERER_SETTINGS,
             (EngineBehavioursConstants.BOX_COLLIDER, EngineBehavioursConstants.BOX_COLLIDER_MATERIAL) => SpecialAssetIds.DEFAULT_PHYSICS_MATERIAL,
             _ => null
         };

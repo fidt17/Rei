@@ -51,7 +51,7 @@ public class SaveProjectCommand : ICommand, IDisposable
 
     public async Task SaveProject()
     {
-        _sceneStateSynchronizer.SynchronizeStateWithEngine();
+        await Dispatcher.UIThread.InvokeAsync(_sceneStateSynchronizer.SynchronizeStateWithEngine);
         await _assetsService.SaveProject();
         CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }

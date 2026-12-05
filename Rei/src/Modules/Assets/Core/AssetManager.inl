@@ -15,6 +15,13 @@ namespace rei::assets
     }
 
     template <typename T>
+    AssetRef<T> AssetManager::GetOptionalById(const std::string& id)
+    {
+        if (!_map.Contains(id) && _registry->FindRecord<T>(id) == nullptr) return {};
+        return GetById<T>(id);
+    }
+
+    template <typename T>
     AssetRef<T> AssetManager::GetByPath(const std::string& path)
     {
         AssetRef<T> ref(path);

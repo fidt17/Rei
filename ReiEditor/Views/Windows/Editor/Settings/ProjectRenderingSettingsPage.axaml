@@ -9,7 +9,7 @@
         <StackPanel Margin="20,14,20,20" Spacing="12" MaxWidth="850">
             <StackPanel Spacing="4">
                 <TextBlock Text="Rendering" Classes="rei-title" />
-                <TextBlock Text="Default camera rendering profile. Changes affect cameras that use this profile."
+                <TextBlock Text="Project rendering settings apply to the editor viewport and the game."
                            Classes="rei-muted" TextWrapping="Wrap" />
             </StackPanel>
             <TextBlock Text="{Binding Profile.StatusText}" Classes="rei-muted"

@@ -1,7 +1,7 @@
 #pragma once
 #include <Core.h>
+#include <Engine/Engine.h>
 #include <rei_behaviours/render/light/SpotLight.h>
-#include <rei_behaviours/render/camera/Camera.h>
 #include "SpotLightProbeData.h"
 
 namespace rei::testing
@@ -25,9 +25,8 @@ namespace rei::testing
             _output->Color = light.GetColor();
             _output->Direction = light.GetWorldDirection();
             _output->Position = light.GetTransform().GetWorldPosition();
-            const auto camera = render::Camera::GetMainCamera();
-            const auto* profile = camera.IsNull() ? nullptr : camera.Get().GetRendererSettings().Get();
-            _output->MaxSpotLights = profile ? profile->GetMaxSpotLights() : render::RendererSettings{}.GetMaxSpotLights();
+            const auto& profile = GetEngine().GetProjectRendererSettings();
+            _output->MaxSpotLights = profile.IsLoaded() ? profile->GetMaxSpotLights() : render::RendererSettings::Fallback().GetMaxSpotLights();
             ++_output->Samples;
         }
     };

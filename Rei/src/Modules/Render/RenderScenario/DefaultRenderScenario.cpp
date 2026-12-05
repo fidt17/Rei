@@ -85,11 +85,11 @@ void rei::render::DefaultRenderScenario::Setup()
     }
 }
 
-void rei::render::DefaultRenderScenario::OnBeforeRender()
+void rei::render::DefaultRenderScenario::OnBeforeRender(const RendererSettings& settings)
 {
     _cameraModule->OnBeforeRender();
-    _lighting->OnBeforeRender();
-    _postProcessingModule->OnBeforeRender();
+    _lighting->OnBeforeRender(settings);
+    _postProcessingModule->OnBeforeRender(settings);
 }
 
 void rei::render::DefaultRenderScenario::Render()

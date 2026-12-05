@@ -10,6 +10,8 @@ namespace ReiEditor.Models.Services.Engine.Playmode;
 
 public class PlaymodeStartWorkflow : IPlaymodeStartWorkflow, IDisposable
 {
+    public bool IsStarting => Volatile.Read(ref _commandInProgress) != 0;
+
     private readonly ILogger<PlaymodeStartWorkflow> _logger;
     private readonly IBuildStarter _buildStarter;
     private readonly IEngineRunner _engineRunner;

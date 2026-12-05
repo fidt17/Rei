@@ -94,10 +94,12 @@ namespace rei::internal::engine
             updateStopwatch->Stop();
         });
 
-        if (!GetEngine().IsPlaymode()) _world->AddSystem([renderer]
+        const auto renderFrame = [renderer]
         {
-            renderer->Render();
-        });
+            const auto& profile = GetEngine().GetProjectRendererSettings();
+            renderer->Render(profile.IsLoaded() ? *profile.Get() : render::RendererSettings::Fallback());
+        };
+        if (!GetEngine().IsPlaymode()) _world->AddSystem(renderFrame);
 
         _world->AddSystem([mainThread, frameTimings, updateStopwatch]
         {
@@ -126,7 +128,7 @@ namespace rei::internal::engine
         if (GetEngine().IsPlaymode())
         {
             _world->AddSystem<physics::ApplyPhysicsTransformsSystem>();
-            _world->AddSystem([renderer] { renderer->Render(); });
+            _world->AddSystem(renderFrame);
             _world->AddSystem<physics::DispatchColliderEventsSystem>();
         }
 

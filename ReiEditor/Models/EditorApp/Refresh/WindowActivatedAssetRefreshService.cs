@@ -15,6 +15,7 @@ public sealed class WindowActivatedAssetRefreshService : IDisposable
     private readonly IAssetImporter _assetImporter;
     private readonly IBuildService _buildService;
     private readonly IEngineRunner _engineRunner;
+    private readonly IPlaymodeStartWorkflow _playmodeStartWorkflow;
     private readonly ILogger<WindowActivatedAssetRefreshService> _logger;
     private readonly object _refreshLock = new();
 
@@ -26,6 +27,7 @@ public sealed class WindowActivatedAssetRefreshService : IDisposable
         IAssetImporter assetImporter,
         IBuildService buildService,
         IEngineRunner engineRunner,
+        IPlaymodeStartWorkflow playmodeStartWorkflow,
         ILogger<WindowActivatedAssetRefreshService> logger)
     {
         _mainWindowService = mainWindowService;
@@ -33,6 +35,7 @@ public sealed class WindowActivatedAssetRefreshService : IDisposable
         _assetImporter = assetImporter;
         _buildService = buildService;
         _engineRunner = engineRunner;
+        _playmodeStartWorkflow = playmodeStartWorkflow;
         _logger = logger;
 
         _mainWindowService.ActivatedEvent += HandleWindowActivatedEvent;
@@ -45,15 +48,11 @@ public sealed class WindowActivatedAssetRefreshService : IDisposable
 
     private void HandleWindowActivatedEvent()
     {
-        if (_assetImporter.IsImporting.Value) return;
-        if (_buildService.BuildInProgress.Value) return;
-        if (_engineRunner.IsPlaymodeActive.Value) return;
-        if (_engineRunner.IsEngineStarting.Value) return;
+        if (!CanRefresh()) return;
 
         lock (_refreshLock)
         {
             if (_refreshInProgress) return;
-            if (!_projectFilesWatcherService.ConsumePendingChangesWhileInactive()) return;
 
             _refreshInProgress = true;
         }
@@ -61,10 +60,15 @@ public sealed class WindowActivatedAssetRefreshService : IDisposable
         _ = Task.Run(ReimportAssetsOnWindowActivated);
     }
 
+    private bool CanRefresh() => !_playmodeStartWorkflow.IsStarting && !_assetImporter.IsImporting.Value &&
+        !_buildService.BuildInProgress.Value && !_engineRunner.IsPlaymodeActive.Value && !_engineRunner.IsEngineStarting.Value;
+
     private async Task ReimportAssetsOnWindowActivated()
     {
         try
         {
+            if (!CanRefresh() || !_projectFilesWatcherService.ConsumePendingChangesWhileInactive()) return;
+
             _logger.Log("Reimporting all assets after window activation due to external changes");
             await _assetImporter.ReimportAll();
         }

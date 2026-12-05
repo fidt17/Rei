@@ -11,7 +11,7 @@ namespace Rei.EngineIntegration.Tests;
 public sealed class SpotLightTests(ITestOutputHelper output)
 {
     private const string PROBE_ID = "8ac29002-6d31-49b5-b6b8-50cfa17f5801";
-    private const string PROFILE_ID = "e10c6503-f6d9-4e80-a341-bfca9313ee01";
+    private const string PROFILE_ID = "REI_DEFAULT_RENDERER_SETTINGS";
     private const double TOLERANCE = 0.00001;
 
     [EngineFact]
@@ -58,6 +58,11 @@ public sealed class SpotLightTests(ITestOutputHelper output)
         await AssertEditorAsync(engine, 2.5, 6.25, 20, 60);
         await AssertPersistenceAsync(engine, 2.5, 6.25, 20, 60);
 
+        await engine.WaitUntilAsync(async () =>
+        {
+            var state = await engine.CallAsync("rei_editor_get_state");
+            return !state.GetProperty("automation").GetProperty("isImporting").GetBoolean();
+        });
         await engine.RunOperationAsync("rei_editor_start_build", new() { ["configuration"] = "editor_debug", ["forceSolutionRebuild"] = true });
         await engine.RunOperationAsync("rei_editor_start_playmode");
         await AssertNativeAsync(engine, 2.5, 6.25, 20, 60, 2);
@@ -122,7 +127,7 @@ public sealed class SpotLightTests(ITestOutputHelper output)
         AssertClose(range, light.GetProperty("_range").GetProperty("Value").GetDouble());
         AssertClose(inner, light.GetProperty("_innerAngle").GetProperty("Value").GetDouble());
         AssertClose(outer, light.GetProperty("_outerAngle").GetProperty("Value").GetDouble());
-        using var profile = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(engine.ProjectDirectory, "Project", "DataAssets", "Tests", "RendererSettings.asset")));
+        using var profile = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(engine.ProjectDirectory, "Project", "Settings", "Rendering", "Renderer Settings.asset")));
         Assert.Equal(2, profile.RootElement.GetProperty("SerializedData").GetProperty("_maxSpotLights").GetProperty("Value").GetInt32());
     }
 

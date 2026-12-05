@@ -32,6 +32,14 @@ public sealed class EntitySyncServiceTests
     {
         public GetEntityDataResponse? State { get; init; }
         public int GetDataCalls { get; private set; }
+        public int SnapshotCalls { get; private set; }
+        public IReadOnlyList<GetEntityDataResponse>? SceneState { get; init; }
+
+        public IReadOnlyList<GetEntityDataResponse>? GetSceneEntityData()
+        {
+            SnapshotCalls++;
+            return SceneState;
+        }
         public int SetDataCalls { get; private set; }
 
         public GetEntityDataResponse? GetEntityData(int sceneEntityId)
@@ -118,6 +126,22 @@ public sealed class EntitySyncServiceTests
 
         Assert.Equal(1, applier.ApplyCalls);
         Assert.Same(state, applier.AppliedState);
+    }
+
+    [Fact]
+    public void SceneSaveReadsOneSnapshotAndOnlyAppliesMatchingEntities()
+    {
+        var current = new GetEntityDataResponse { SceneId = 4, Name = "Current" };
+        var api = new TestEntityApi { SceneState = [new GetEntityDataResponse { SceneId = 9 }, current] };
+        var applier = new TestEntityStateApplier();
+        using var service = CreateService(true, false, api, applier);
+
+        service.UpdateEntityStates([new GameEntity(4, "Current"), new GameEntity(8, "Unavailable")]);
+
+        Assert.Equal(1, api.SnapshotCalls);
+        Assert.Equal(0, api.GetDataCalls);
+        Assert.Equal(1, applier.ApplyCalls);
+        Assert.Same(current, applier.AppliedState);
     }
 
     /// <summary>

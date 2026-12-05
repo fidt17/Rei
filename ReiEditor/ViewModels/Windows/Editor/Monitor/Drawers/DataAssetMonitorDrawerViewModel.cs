@@ -264,7 +264,7 @@ public sealed class DataAssetMonitorDrawerViewModel : BaseMonitorDrawer
     private void ShowRuntimeSyncStatus(bool synced)
     {
         StatusText = synced ? "" :
-            "Runtime not synchronized. Live changes require a loaded asset; RendererSettings affects cameras referencing this profile.";
+            "Runtime not synchronized. Live changes require a loaded asset.";
     }
 
     private void CancelRuntimeSync()

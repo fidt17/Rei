@@ -109,6 +109,7 @@ public sealed class PlaymodePanelViewModelTests
     /// <summary>Signals background workflow invocation and holds completion under test control.</summary>
     private sealed class TestPlaymodeStartWorkflow : IPlaymodeStartWorkflow
     {
+        public bool IsStarting => false;
         private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task<bool> StartAsync(CancellationToken cancellationToken = default)

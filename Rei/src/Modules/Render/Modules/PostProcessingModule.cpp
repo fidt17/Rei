@@ -17,7 +17,7 @@ void rei::render::PostProcessingModule::Setup()
     _inversionOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_INVERSION_MATERIAL_ID), {}};
 }
 
-void rei::render::PostProcessingModule::OnBeforeRender()
+void rei::render::PostProcessingModule::OnBeforeRender(const RendererSettings& settings)
 {
     if (!_cameraModule || _cameraModule->GetCamera().IsNull()) return;
 
@@ -25,7 +25,7 @@ void rei::render::PostProcessingModule::OnBeforeRender()
     auto& output = GetOutput(camera.GetRenderMode());
     if (!output.Material.IsLoaded()) return;
 
-    UpdateUniforms(output.Material->GetShader(), camera, output.Uniforms);
+    UpdateUniforms(output.Material->GetShader(), settings, output.Uniforms);
     _activeOutput = &output;
 }
 
@@ -50,12 +50,10 @@ rei::render::PostProcessingModule::OutputState& rei::render::PostProcessingModul
     return _overlayOutput;
 }
 
-void rei::render::PostProcessingModule::UpdateUniforms(const Shader& shader, const Camera& camera, UniformState& state)
+void rei::render::PostProcessingModule::UpdateUniforms(const Shader& shader, const RendererSettings& settings, UniformState& state)
 {
-    const auto& settingsRef = camera.GetRendererSettings();
-    const auto* settings = settingsRef.IsLoaded() ? settingsRef.Get() : nullptr;
-    const f32 exposureEV = settings ? settings->GetExposure() : 0;
-    const ToneMappingMode toneMapping = settings ? settings->GetToneMapping() : Off;
+    const f32 exposureEV = settings.GetExposure();
+    const ToneMappingMode toneMapping = settings.GetToneMapping();
 
     const u64 revision = shader.GetProgramRevision();
     if (state.ProgramRevision != revision || state.ExposureEV != exposureEV)

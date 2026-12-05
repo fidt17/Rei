@@ -32,6 +32,7 @@ namespace rei::internal::engine
 
         REI_API explicit Engine(std::shared_ptr<App> app, EngineMode mode, bool isEditor);
         REI_API ~Engine();
+        REI_API static bool HasActiveInstance();
         Engine(const Engine& e) = delete;
 
         REI_API void Start(const std::string& sceneId = {});
@@ -48,6 +49,8 @@ namespace rei::internal::engine
         REI_API std::shared_ptr<window::Window> CreateMainWindow(const WindowCreationSettings& settings);
         REI_API std::shared_ptr<Task> ExecuteOnMainThread(std::function<void()>) const;
         REI_API bool RequestFrameCapture(const render::FrameCaptureCallback& callback) const;
+        REI_API const assets::AssetRef<render::RendererSettings>& GetProjectRendererSettings() const;
+        REI_API void SetProjectRendererSettings(assets::AssetRef<render::RendererSettings> settings);
 
     private:
         EngineMode _mode;
@@ -61,6 +64,7 @@ namespace rei::internal::engine
 
         std::shared_ptr<TaskExecutor> _mainThread;
         std::shared_ptr<render::Renderer> _mainRenderer;
+        assets::AssetRef<render::RendererSettings> _rendererSettings;
 
         std::shared_ptr<App> _app;
         std::shared_ptr<time::TimeService> _time;

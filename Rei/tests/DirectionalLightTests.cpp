@@ -176,7 +176,7 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
     }, 30000, 1024);
 }
 
-TEST_CASE("The cascade debug color follows the camera profile and shadow distance", "[native][gl][lighting][directional-light][engine-integration][isolated]")
+TEST_CASE("The cascade debug color follows project settings and shadow distance", "[native][gl][lighting][directional-light][engine-integration][isolated]")
 {
     Isolated([]
     {
@@ -192,7 +192,7 @@ TEST_CASE("The cascade debug color follows the camera profile and shadow distanc
             auto& camera = registry->Get<render::Camera>(cameraEntity);
             settings = GetAssetManager().CreateAsset<render::RendererSettings>();
             REQUIRE(settings->GetDirectionalShadowCascades() == 2);
-            camera.SetRendererSettings(settings);
+            GetEngine().SetProjectRendererSettings(settings);
             camera.SetRenderMode(DirectionalShadowCascades);
 
             receiver = CreateMesh(0, render::Color::White());

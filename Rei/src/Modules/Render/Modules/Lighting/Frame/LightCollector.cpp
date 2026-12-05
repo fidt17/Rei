@@ -5,11 +5,11 @@
 #include "LightSnapshot.h"
 #include "Modules/Render/Modules/Lighting/LightUtility.h"
 #include "Modules/Components/ActiveTag.h"
-#include "rei_behaviours/render/camera/Camera.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
 #include "rei_behaviours/render/light/DirectionalLight.h"
 #include "rei_behaviours/render/light/PointLight.h"
 #include "rei_behaviours/render/light/SpotLight.h"
+#include "rei_data_assets/render/RendererSettings.h"
 
 namespace rei::render
 {
@@ -25,14 +25,6 @@ namespace rei::render
                 const auto light = GET_REF(entity, TLight);
                 if (light.Get().IsEnabled() && !visit(light)) break;
             }
-        }
-
-        LightSnapshot::LightingSettings ReadCameraSettings(const ecs::ComponentRef<Camera>& camera)
-        {
-            static const RendererSettings defaults;
-            const auto* asset = camera.IsNull() ? nullptr : camera.Get().GetRendererSettings().Get();
-            const auto& settings = asset ? *asset : defaults;
-            return {settings.GetMaxPointLights(), settings.GetMaxSpotLights(), settings.GetDirectionalShadows(), settings.GetSpotShadows()};
         }
 
         LightSnapshot::AmbientLightData CollectAmbientLight()
@@ -126,9 +118,10 @@ namespace rei::render
         }
     }
 
-    void LightCollector::Collect(const ecs::ComponentRef<Camera>& camera, LightSnapshot& snapshot)
+    void LightCollector::Collect(const RendererSettings& settings, LightSnapshot& snapshot)
     {
-        snapshot.Settings = ReadCameraSettings(camera);
+        snapshot.Settings = {settings.GetMaxPointLights(), settings.GetMaxSpotLights(),
+            settings.GetDirectionalShadows(), settings.GetSpotShadows()};
         snapshot.Ambient = CollectAmbientLight();
         snapshot.Directional = CollectDirectionalLight();
         CollectLocalLights<PointLight>(snapshot.PointLights, snapshot.PointSelectionRevision);

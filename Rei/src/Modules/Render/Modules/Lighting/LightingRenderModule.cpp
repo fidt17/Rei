@@ -20,9 +20,9 @@ namespace rei::render
     {
     }
 
-    void LightingRenderModule::OnBeforeRender()
+    void LightingRenderModule::OnBeforeRender(const RendererSettings& settings)
     {
-        LightCollector::Collect(_cameraModule->GetCamera(), _snapshot);
+        LightCollector::Collect(settings, _snapshot);
         _selector.BeginFrame();
     }
 

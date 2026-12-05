@@ -7,7 +7,7 @@
 
 namespace rei::render
 {
-    // Shared camera rendering profile. Serialization and dependency loading use the project registry.
+    // Project rendering settings. Serialization and dependency loading use the project registry.
     class RendererSettings
     {
         DATA_ASSET_BODY(RendererSettings)
@@ -54,6 +54,17 @@ namespace rei::render
             i32 MaxCasters = MAX_SPOT_SHADOW_CASTERS;
             i32 Resolution = 1024;
         };
+
+        static const RendererSettings& Fallback()
+        {
+            static const RendererSettings settings = []
+            {
+                RendererSettings fallback;
+                fallback.SetToneMapping(Off);
+                return fallback;
+            }();
+            return settings;
+        }
 
         f32 GetExposure() const { return std::isfinite(_exposure) ? std::clamp(_exposure, -16.0f, 16.0f) : 0.0f; }
         f32 GetExposureEV() const { return GetExposure(); }

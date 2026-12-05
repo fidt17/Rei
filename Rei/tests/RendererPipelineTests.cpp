@@ -14,7 +14,7 @@ namespace
         auto settings = GetAssetManager().CreateAsset<render::RendererSettings>();
         settings->SetToneMapping(render::Off);
         settings->SetMaxPointLights(budget);
-        render::Camera::GetMainCamera().Get().SetRendererSettings(settings);
+        GetEngine().SetProjectRendererSettings(settings);
     }
 
     struct LightingState
@@ -267,7 +267,7 @@ TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overla
             auto& camera = registry->Get<render::Camera>(cameraEntity);
             auto settings = GetAssetManager().CreateAsset<render::RendererSettings>();
             settings->SetToneMapping(render::Off);
-            camera.SetRendererSettings(settings);
+            GetEngine().SetProjectRendererSettings(settings);
             camera.SetRenderMode(Inversion);
 
             const auto spriteEntity = CreateEntity("pipeline sprite");
@@ -556,21 +556,19 @@ TEST_CASE("PIPE_CULL01 real renderer chooses fifth nearby light and responds to 
 
 namespace
 {
-    void VerifyCameraRenderingProfile(const internal::engine::EngineMode mode, const bool isEditor)
+    void VerifyProjectRenderingSettings(const internal::engine::EngineMode mode, const bool isEditor)
     {
     NativeEngineFixture engine(mode, "renderer", PrepareRenderResources, isEditor);
     engine.Start();
     engine.OnEngineThread([] { GetEditorEventsRelay().GridRenderSettingsReceivedEvent(render::GridRenderSettings{false, false, false, 0}); });
     assets::AssetRef<render::RendererSettings> settings;
-    ecs::Entity camera = ecs::NULL_ENTITY;
     engine.OnEngineThread([&]
     {
         CreateLitMeshWithLights(9);
         Refresh();
-        camera = render::Camera::GetMainCamera().Get().GetEntity();
         settings = GetAssetManager().CreateAsset<render::RendererSettings>();
         settings->SetToneMapping(render::Off);
-        GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRendererSettings(settings);
+        GetEngine().SetProjectRendererSettings(settings);
         CreateAmbientLight(0.1f);
         Refresh();
     });
@@ -585,13 +583,13 @@ namespace
         auto replacement = GetAssetManager().CreateAsset<render::RendererSettings>();
         replacement->SetToneMapping(render::Off);
         replacement->SetMaxPointLights(6);
-        GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRendererSettings(replacement);
+        GetEngine().SetProjectRendererSettings(replacement);
     });
     VerifyLightingFrame(engine, 6, 0.1f);
-    engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRendererSettings({}); });
+    engine.OnEngineThread([&] { GetEngine().SetProjectRendererSettings({}); });
     VerifyLightingFrame(engine, 4, 0.1f);
-    // Main camera profile also controls the final pass in both modes.
-    engine.OnEngineThread([&] { settings->SetMaxPointLights(0); settings->SetExposure(1); GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRendererSettings(settings); });
+    // Project settings also control the final pass in both modes.
+    engine.OnEngineThread([&] { settings->SetMaxPointLights(0); settings->SetExposure(1); GetEngine().SetProjectRendererSettings(settings); });
     auto frame = Capture(engine);
     RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), {124, 124, 124, 255}, 2);
     engine.OnEngineThread([&] { settings->SetToneMapping(render::Reinhard); });
@@ -601,14 +599,14 @@ namespace
     }
 }
 
-TEST_CASE("PIPE_BUDGET01 real renderer applies live and replaced camera budgets to uniforms and pixels", "[native][gl][engine-integration][renderer][lighting][isolated]")
+TEST_CASE("PIPE_BUDGET01 real renderer applies live and replaced project budgets to uniforms and pixels", "[native][gl][engine-integration][renderer][lighting][isolated]")
 {
-    Isolated([] { VerifyCameraRenderingProfile(internal::engine::PlayMode, false); }, 30000, 1024);
+    Isolated([] { VerifyProjectRenderingSettings(internal::engine::PlayMode, false); }, 30000, 1024);
 }
 
-TEST_CASE("PIPE_EDITOR_PROFILE01 editor follows main camera lighting exposure and tone mapping", "[native][gl][engine-integration][renderer][lighting][hdr][isolated]")
+TEST_CASE("PIPE_EDITOR_PROFILE01 editor follows project lighting exposure and tone mapping", "[native][gl][engine-integration][renderer][lighting][hdr][isolated]")
 {
-    Isolated([] { VerifyCameraRenderingProfile(internal::engine::EditorMode, true); }, 30000, 1024);
+    Isolated([] { VerifyProjectRenderingSettings(internal::engine::EditorMode, true); }, 30000, 1024);
 }
 
 TEST_CASE("PIPE_LIGHT_HELPERS01 point sources do not draw marker cubes in editor mode", "[native][gl][engine-integration][renderer][lighting][isolated]")

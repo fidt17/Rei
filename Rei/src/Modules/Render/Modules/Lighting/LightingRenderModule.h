@@ -8,6 +8,7 @@
 #include "Shadows/Debug/SpotLightShadowMask.h"
 #include "Shadows/Maps/DirectionalLightDepthMap.h"
 #include "Shadows/Maps/SpotLightDepthMap.h"
+#include "rei_data_assets/render/RendererSettings.h"
 
 namespace rei::render
 {
@@ -19,7 +20,7 @@ namespace rei::render
     public:
         explicit LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule);
 
-        void OnBeforeRender();
+        void OnBeforeRender(const RendererSettings& settings = RendererSettings::Fallback());
         void RenderShadowMaps();
         void RenderSpotLightPreview(RenderMode mode);
         void OnAfterRender();

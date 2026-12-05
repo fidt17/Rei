@@ -73,7 +73,7 @@ namespace rei::render
         }
     }
 
-    void Renderer::Render() const
+    void Renderer::Render(const RendererSettings& settings) const
     {
         REI_PROFILE_SCOPE(profiling::markers::RENDER.Id);
         GetDiagnostics().SetRenderCpuTime(0);
@@ -91,7 +91,7 @@ namespace rei::render
 
         {
             REI_PROFILE_SCOPE(profiling::markers::PREPARE.Id);
-            _renderScenario->OnBeforeRender();
+            _renderScenario->OnBeforeRender(settings);
         }
         _renderScenario->Render();
         _renderScenario->OnAfterRender();

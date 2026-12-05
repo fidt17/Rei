@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ReiEditor.Models.Services.Assets.Import;
 using ReiEditor.Models.Services.Assets.Scripting;
 using ReiEditor.Models.Services.Engine.Api;
@@ -46,6 +48,18 @@ public class EntitySyncService : IEntitySyncService, IDisposable
         var state = _entityApi.GetEntityData(entity.Id);
         if (state == null) return;
         _entityStateApplier.Apply(entity, state);
+    }
+
+    public void UpdateEntityStates(IEnumerable<GameEntity> entities)
+    {
+        if (!_engineRunner.IsActive.Value || _assetImporter.IsImporting.Value) return;
+        var sceneState = _entityApi.GetSceneEntityData();
+        if (sceneState == null) throw new InvalidOperationException("Could not read entity state from the running scene.");
+        var stateById = sceneState.ToDictionary(state => state.SceneId);
+        foreach (var entity in entities)
+        {
+            if (stateById.TryGetValue(entity.Id, out var state)) _entityStateApplier.Apply(entity, state);
+        }
     }
 
 }

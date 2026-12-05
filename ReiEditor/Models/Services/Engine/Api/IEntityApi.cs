@@ -9,6 +9,7 @@ public interface IEntityApi
     GetSceneEntitiesResponse? GetSceneEntities();
     
     GetEntityDataResponse? GetEntityData(int sceneEntityId);
+    IReadOnlyList<GetEntityDataResponse>? GetSceneEntityData() => null;
 
     InstantiateEntityResponse? CreateNewEntity(string name, int parentId = 0, bool recordHistory = false);
     void DestroyEntity(int sceneEntityId, bool recordHistory = false);

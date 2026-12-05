@@ -18,9 +18,6 @@ public class SceneStateSynchronizer : ISceneStateSynchronizer
         var scene = _sceneManagementService.CurrentScene.Value;
         if (scene == null) return;
 			
-        foreach (var e in scene.Entities)
-        {
-            _entitySyncService.UpdateEntityState(e);
-        }
+        _entitySyncService.UpdateEntityStates(scene.Entities);
     }
 }

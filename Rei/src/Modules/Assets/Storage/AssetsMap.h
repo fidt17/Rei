@@ -26,6 +26,7 @@ namespace rei::assets
     public:
         REI_API void Initialize();
         REI_API BuildAssetInfo GetAssetInfo(const std::string& id) const;
+        bool Contains(const std::string& id) const { return _assets.contains(id); }
 
     private:
         bool _initialized = false;

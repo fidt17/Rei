@@ -31,6 +31,8 @@ namespace rei::assets
 
         template <typename T>
         REI_API AssetRef<T> GetById(const std::string& id);
+        template <typename T>
+        REI_API AssetRef<T> GetOptionalById(const std::string& id);
 
         template <typename T>
         REI_API AssetRef<T> GetByPath(const std::string& path);

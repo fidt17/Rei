@@ -66,6 +66,18 @@ public class EntityApi : IEntityApi
         }
     }
 
+    private delegate void SceneEntityDataCallback(IntPtr json, int length);
+    private delegate void GetSceneEntityDataDelegate(SceneEntityDataCallback callback);
+
+    public IReadOnlyList<GetEntityDataResponse>? GetSceneEntityData()
+    {
+        if (!_engineApi.IsEngineRunning) return null;
+        string? json = null;
+        SceneEntityDataCallback capture = (address, byteCount) => json = Marshal.PtrToStringUTF8(address, byteCount);
+        _engineApi.Invoke(typeof(GetSceneEntityDataDelegate), "GetSceneEntityData", capture);
+        return json == null ? null : JsonConvert.DeserializeObject<List<GetEntityDataResponse>>(json);
+    }
+
     private delegate void CreateNewEntityDelegate(string name, StringBuilder outputBuffer, int bufferSize, int parentId, int recordHistory);
     public InstantiateEntityResponse? CreateNewEntity(string name, int parentId = 0, bool recordHistory = false)
     {
