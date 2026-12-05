@@ -334,6 +334,43 @@ TEST_CASE("SPOT_PIPE01 real renderer reacts to spot direction disable range and 
     }, 30000, 1024);
 }
 
+TEST_CASE("SPOT_PREVIEW01 depth and shadow mask previews produce different pixels after wireframe", "[native][gl][engine-integration][spotlight][renderer][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "spot preview modes", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity camera = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            camera = CreateCamera();
+            CreateMesh(1, render::Color::Red());
+            const auto light = CreateEntity("preview spotlight");
+            GetEntityManager().AddBehaviour(light, 7311, nlohmann::json(), false);
+            Refresh();
+        });
+
+        const auto captureCenter = [&](const RenderMode mode)
+        {
+            engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRenderMode(mode); });
+            const auto frame = Capture(engine);
+            return Pixel(*frame, frame->Width / 2, frame->Height / 2);
+        };
+        captureCenter(RenderMode::WireframeLines);
+        // Near clip 0.1 divided by the mesh distance 1.0 encodes to 89 in sRGB.
+        RequirePixel(captureCenter(RenderMode::SpotLightDepth), {89, 89, 89, 255}, 2);
+
+        captureCenter(RenderMode::WireframePoints);
+        const auto mask = captureCenter(RenderMode::SpotLightShadowMask);
+        CHECK(mask[0] > 128);
+        CHECK(mask[0] == mask[1]);
+        CHECK(mask[1] == mask[2]);
+
+        CHECK(captureCenter(RenderMode::Shaded) == std::array<u8, 4>{255, 0, 0, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
 TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygon offset", "[native][gl][engine-integration][spotlight][isolated]")
 {
     Isolated([]

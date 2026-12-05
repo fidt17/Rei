@@ -1,6 +1,5 @@
 ﻿#pragma once
 #include <memory>
-#include <mutex>
 #include <vector>
 
 #include "Common/Profiling/GpuTimer.h"
@@ -42,15 +41,18 @@ namespace rei::render
 
     private:
         void RenderScene(RenderMode mode);
-        void RenderDebugOverlay();
-        void RenderInWireframeMode(RenderMode mode) const;
         void RenderInNormalMode();
+        void PrepareOutlineAndShadows();
+        void RenderHdrScene();
+        void RenderSceneHelpers();
+        void RenderToScreen() const;
+        void RenderSceneGeometry() const;
+        void RenderUiAndOverlayGeometry() const;
+
+        void RenderInWireframeMode(RenderMode mode) const;
         void RenderInDepthMode() const;
         void RenderSpotLightPreview(RenderMode mode);
-        void CaptureFrame(i32 readBuffer);
-        
-        void SetBackgroundColor(const Color& color) const;
-        void ClearBuffer(i32 clearMask = GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, i32 stencilMask = 0xFF) const;
+        void RenderDebugOverlay();
 
     public:
         void SetCamera(const ecs::ComponentRef<Camera>& camera) override
@@ -78,9 +80,7 @@ namespace rei::render
         SpotLightDepthPreview _spotLightDepthPreview;
         SpotLightShadowMask _spotLightShadowMask;
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
-        std::mutex _frameCaptureMutex;
-        FrameCaptureCallback _frameCaptureCallback;
-        bool _acceptFrameCapture = true;
+        FrameCapture _frameCapture;
 
         assets::AssetRef<Material> _depthMaterial{};
     };

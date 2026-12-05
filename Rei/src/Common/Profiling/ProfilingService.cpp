@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstring>
 #include <optional>
+#include <utility>
 
 namespace rei::profiling
 {
@@ -194,31 +195,32 @@ namespace rei::profiling
         return depth;
     }
 
-    void ProfilingService::EndScope(u32 depth, u64 generation) noexcept
+    u64 ProfilingService::EndScope(u32 depth, u64 generation) noexcept
     {
-        if (current != this || !_frameOpen || generation != _generation) return;
+        if (current != this || !_frameOpen || generation != _generation) return 0;
         if (_depth != depth + 1)
         {
             _invalid = true;
-            return;
+            return 0;
         }
         --_depth;
-        if (depth >= MAX_DEPTH) return;
+        if (depth >= MAX_DEPTH) return 0;
         const auto& entry = _stack[depth];
         const auto now = _clock();
         if (now < entry.Start || now - entry.Start < entry.Children)
         {
             _invalid = true;
-            return;
+            return 0;
         }
         const auto elapsed = now - entry.Start;
         if (depth > 0) _stack[depth - 1].Children += elapsed;
-        if (entry.Slot == INVALID_SLOT) return;
+        if (entry.Slot == INVALID_SLOT) return elapsed;
         auto& metric = _frame[entry.Slot];
         ++metric.Calls;
         metric.InclusiveNs += elapsed;
         metric.ExclusiveNs += elapsed - entry.Children;
         metric.MaxCallNs = (std::max)(metric.MaxCallNs, elapsed);
+        return elapsed;
     }
 
     void ProfilingService::AddCounter(u64 id, u64 amount) noexcept
@@ -304,7 +306,30 @@ namespace rei::profiling
 
     Scope::~Scope() noexcept
     {
-        if (_service) _service->EndScope(_depth, _generation);
+        Finish();
+    }
+
+    u64 Scope::Finish() noexcept
+    {
+        auto* service = std::exchange(_service, nullptr);
+        return service ? service->EndScope(_depth, _generation) : 0;
+    }
+
+    TimedScope::TimedScope(const u64 id, const Report report) noexcept : _scope(id), _report(report)
+    {
+        if (_report && (!_scope._service || _scope._depth >= MAX_DEPTH))
+        {
+            _fallbackStart = ProfilingService::ReadClock();
+        }
+    }
+
+    TimedScope::~TimedScope() noexcept
+    {
+        if (!_report) return;
+
+        const auto elapsed = _scope.Finish();
+        const auto nanoseconds = _fallbackStart ? ProfilingService::ReadClock() - *_fallbackStart : elapsed;
+        _report(static_cast<f32>(nanoseconds) / 1'000'000.0f);
     }
 
     UniformPhaseScope::UniformPhaseScope(UniformPhase phase) noexcept : _service(ProfilingService::Current())

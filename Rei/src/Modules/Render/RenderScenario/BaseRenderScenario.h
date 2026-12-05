@@ -1,13 +1,11 @@
 ﻿#pragma once
-#include <functional>
+#include "FrameCapture.h"
 #include "../resources/rei_behaviours/render/camera/Camera.h"
 #include "glad/glad.h"
 #include "glfw/glfw3.h"
 
 namespace rei::render
 {
-    using FrameCaptureCallback = std::function<void(const u8*, i32, i32)>;
-
     class BaseRenderScenario
     {
     public:

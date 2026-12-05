@@ -105,6 +105,47 @@ TEST_CASE("Profiler RAII unwinds exceptions and recursive scopes", "[profiling]"
     profiler.Shutdown();
 }
 
+TEST_CASE("Profile scope reports diagnostics with or without a capture", "[profiling][render-profiling]")
+{
+    static f32 sampleMs = 0.0f;
+    const auto report = [](const f32 elapsedMs) noexcept { sampleMs = elapsedMs; };
+    now = 0;
+    clockReads = 0;
+    ProfilingService profiler(0, Clock);
+    REQUIRE(profiler.Register(DESCRIPTORS));
+
+    profiler.BeginFrame();
+    {
+        REI_PROFILE_SCOPE(PARENT.Id, report);
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    profiler.EndFrame();
+    CHECK(sampleMs > 0.0f);
+    CHECK(clockReads == 0);
+
+    REQUIRE(std::string(profiler.RequestCapture(1).Status) == "queued");
+    profiler.BeginFrame();
+    const auto frameReads = clockReads;
+    now = 100'000;
+    {
+        REI_PROFILE_SCOPE(PARENT.Id, report);
+
+        now += 2'500'000;
+    }
+    CHECK(sampleMs == 2.5f);
+    CHECK(clockReads == frameReads + 2);
+    profiler.EndFrame();
+    profiler.BeginFrame();
+    profiler.EndFrame();
+
+    const auto snapshot = profiler.CopySnapshot(SnapshotView::LastCapture);
+    const auto& metric = FindMetric(snapshot, PARENT.Id);
+    CHECK(metric.Calls == 1);
+    CHECK(metric.InclusiveNs == 2'500'000);
+    profiler.Shutdown();
+}
+
 TEST_CASE("Profiler control is bounded, busy preserves capture, shutdown cancels", "[profiling]")
 {
     now = 0;

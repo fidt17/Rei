@@ -114,9 +114,12 @@ namespace rei::profiling
         class Scope
         {
         public:
-            explicit Scope(GpuTimer& timer) : _timer(timer) { _timer.Begin(); }
+            Scope(const u64 id, GpuTimer& timer, const TimedScope::Report report)
+                : _cpu(id, report), _timer(timer) { _timer.Begin(); }
             ~Scope() { _timer.End(); }
+
         private:
+            TimedScope _cpu;
             GpuTimer& _timer;
         };
 
@@ -129,4 +132,12 @@ namespace rei::profiling
         i32 _active = -1;
         bool _enabled = false;
     };
+
+    namespace detail
+    {
+        inline GpuTimer::Scope MakeProfileScope(const u64 id, GpuTimer& timer, const TimedScope::Report report = nullptr)
+        {
+            return GpuTimer::Scope(id, timer, report);
+        }
+    }
 }

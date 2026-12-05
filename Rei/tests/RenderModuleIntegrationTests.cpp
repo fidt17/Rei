@@ -867,7 +867,7 @@ TEST_CASE("CAPTURE05 no-camera capture follows resized hidden window dimensions"
     });
 }
 
-TEST_CASE("CAPTURE06 camera frame capture completes once in OnAfterRender", "[native][gl][capture][isolated]")
+TEST_CASE("CAPTURE06 camera capture can queue a second capture for the next frame", "[native][gl][capture][isolated]")
 {
     IsolatedGl([]
     {
@@ -881,6 +881,8 @@ TEST_CASE("CAPTURE06 camera frame capture completes once in OnAfterRender", "[na
         frame.SetCamera(camera->GetCamera());
 
         i32 called = 0, width = 0, height = 0;
+        i32 nextCaptureCalls = 0;
+        bool nextCaptureAccepted = false;
         i32 expectedWidth = 0, expectedHeight = 0;
         glfwGetFramebufferSize(fixture.Gl.Window(), &expectedWidth, &expectedHeight);
         REQUIRE(frame.RequestFrameCapture([&](const u8* pixels, const i32 w, const i32 h)
@@ -889,6 +891,10 @@ TEST_CASE("CAPTURE06 camera frame capture completes once in OnAfterRender", "[na
             ++called;
             width = w;
             height = h;
+            nextCaptureAccepted = frame.RequestFrameCapture([&](const u8* nextPixels, i32, i32)
+            {
+                if (nextPixels) ++nextCaptureCalls;
+            });
         }));
 
         frame.OnBeforeRender();
@@ -898,11 +904,14 @@ TEST_CASE("CAPTURE06 camera frame capture completes once in OnAfterRender", "[na
         CHECK(width == expectedWidth);
         CHECK(height == expectedHeight);
         CHECK(called == 1);
+        REQUIRE(nextCaptureAccepted);
+        CHECK(nextCaptureCalls == 0);
 
         frame.OnBeforeRender();
         frame.Render();
         frame.OnAfterRender();
         CHECK(called == 1);
+        CHECK(nextCaptureCalls == 1);
         frame.Dispose();
     });
 }
@@ -959,7 +968,11 @@ TEST_CASE("GPU01 asynchronous timer never blocks on unavailable results or cross
         REQUIRE(profiler.Register(profiling::markers::ALL));
         REQUIRE(std::string(profiler.RequestCapture(1).Status) == "queued");
         profiler.BeginFrame();
-        { profiling::GpuTimer::Scope gpu(timer); glClear(GL_COLOR_BUFFER_BIT); }
+        {
+            REI_PROFILE_SCOPE(profiling::markers::SCENE.Id, timer);
+
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
         glFlush();
         timer.Poll();
         REQUIRE(GpuQuerySpy::ResultReads == 0);
@@ -980,20 +993,25 @@ TEST_CASE("GPU01 asynchronous timer never blocks on unavailable results or cross
             REQUIRE(GpuQuerySpy::ResultReads == count);
         };
         awaitReads(2); // Old capture completes; its GPU result must be discarded.
-        { profiling::GpuTimer::Scope gpu(timer); glClear(GL_COLOR_BUFFER_BIT); }
+        {
+            REI_PROFILE_SCOPE(profiling::markers::SCENE.Id, timer);
+
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
         glFlush();
         awaitReads(4);
         profiler.EndFrame();
         profiler.BeginFrame();
         const auto snapshot = profiler.CopySnapshot(profiling::SnapshotView::LastCapture);
-        const auto value = [&](u64 id)
+        const auto metric = [&](u64 id) -> const profiling::Metric&
         {
             for (u32 i = 0; i < snapshot.MetricCount; ++i)
-                if (snapshot.Metrics[i].Id == id) return snapshot.Metrics[i].Value;
-            throw std::runtime_error("GPU metric missing");
+                if (snapshot.Metrics[i].Id == id) return snapshot.Metrics[i];
+            throw std::runtime_error("Render metric missing");
         };
-        REQUIRE(value(profiling::markers::GPU_SCENE_SAMPLES.Id) == 1);
-        REQUIRE(value(profiling::markers::GPU_SCENE_NS.Id) > 0);
+        REQUIRE(metric(profiling::markers::GPU_SCENE_SAMPLES.Id).Value == 1);
+        REQUIRE(metric(profiling::markers::GPU_SCENE_NS.Id).Value > 0);
+        REQUIRE(metric(profiling::markers::SCENE.Id).Calls == 1);
         REQUIRE(snapshot.InvalidFrames == 0);
         REQUIRE(glGetError() == GL_NO_ERROR);
         profiler.Shutdown();

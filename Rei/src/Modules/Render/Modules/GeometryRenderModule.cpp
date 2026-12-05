@@ -35,16 +35,16 @@ namespace rei::render
 
     void GeometryRenderModule::Render(const i32 minSortingOrder, const i32 maxSortingOrder) const
     {
-        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
-        profiling::GpuTimer::Scope gpu(_gpuGeometry);
+        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
+
         RenderComponents<MeshRenderer>(minSortingOrder, maxSortingOrder);
         RenderComponents<SpriteRenderer>(minSortingOrder, maxSortingOrder);
     }
 
     void GeometryRenderModule::RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const
     {
-        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id);
-        profiling::GpuTimer::Scope gpu(_gpuGeometry);
+        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
+
         RenderMeshesWithOverrideMaterial(material);
         RenderSpritesWithOverrideMaterial(material);
     }

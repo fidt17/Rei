@@ -34,6 +34,12 @@
     <ClInclude Include="src\Modules\Render\Lighting\Shadows\DepthPassMeshes.h">
       <Filter>src\Modules\Render\Lighting\Shadows</Filter>
     </ClInclude>
+    <ClInclude Include="src\Modules\Render\RenderScenario\FrameCapture.h">
+      <Filter>src\Modules\Render\RenderScenario</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\RenderScenario\FrameCapture.cpp">
+      <Filter>src\Modules\Render\RenderScenario</Filter>
+    </ClCompile>
     <ClInclude Include="src\Modules\Render\Modules\CameraModule.h">
       <Filter>src\Modules\Render\Modules</Filter>
     </ClInclude>
@@ -931,6 +937,9 @@
     </Filter>
     <Filter Include="src\Modules\Render\Modules">
       <UniqueIdentifier>{EAA6EA2C-FE4D-41CC-A1A6-35D68AFDBB17}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\RenderScenario">
+      <UniqueIdentifier>{CEF529B7-09B7-4AA7-A5E7-6923C6C25013}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Modules\Render\Systems">
       <UniqueIdentifier>{0C2538C0-33C9-4859-BE2A-A76D71A79778}</UniqueIdentifier>

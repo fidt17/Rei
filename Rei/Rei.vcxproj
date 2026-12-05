@@ -793,6 +793,7 @@
     <ClInclude Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthPreview.h" />
     <ClInclude Include="src\Modules\Render\Lighting\Shadows\SpotLightShadowMask.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\DefaultRenderScenario.h" />
+    <ClInclude Include="src\Modules\Render\RenderScenario\FrameCapture.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\FrameBuffer.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\RenderMode.h" />
     <ClInclude Include="src\Modules\Render\Shaders\ShaderGenerator.h" />
@@ -1028,6 +1029,7 @@
     <ClCompile Include="src\Modules\Render\Lighting\Shadows\SpotLightDepthPreview.cpp" />
     <ClCompile Include="src\Modules\Render\Lighting\Shadows\SpotLightShadowMask.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\DefaultRenderScenario.cpp" />
+    <ClCompile Include="src\Modules\Render\RenderScenario\FrameCapture.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\FrameBuffer.cpp" />
     <ClCompile Include="src\Modules\Render\Shaders\ShaderGenerator.cpp" />
     <ClCompile Include="src\Modules\Render\Shaders\Shader.cpp" />

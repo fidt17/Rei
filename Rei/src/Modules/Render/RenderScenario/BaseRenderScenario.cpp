@@ -1,6 +1,5 @@
 ﻿#include "pch.h"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "Common/Time/Stopwatch.h"
 #include "Common/Diagnostics/DiagnosticsService.h"
 #include "Engine/Services.h"
 #include "BaseRenderScenario.h"
@@ -24,14 +23,9 @@ void rei::render::BaseRenderScenario::Clear() const
 
 void rei::render::BaseRenderScenario::PresentFrame() const
 {
-    time::Stopwatch stopwatch;
-    stopwatch.Start();
-    {
-        REI_PROFILE_SCOPE(profiling::markers::SWAP.Id);
-        glfwSwapBuffers(_target);
-    }
-    stopwatch.Stop();
-    GetDiagnostics().SetPresentTime(stopwatch.ElapsedMs());
+    REI_PROFILE_SCOPE(profiling::markers::SWAP.Id, [](f32 ms) noexcept { GetDiagnostics().SetPresentTime(ms); });
+
+    glfwSwapBuffers(_target);
 }
 
 bool rei::render::BaseRenderScenario::IsCameraSet() const

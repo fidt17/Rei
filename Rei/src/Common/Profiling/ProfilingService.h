@@ -3,6 +3,7 @@
 #include <array>
 #include <chrono>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include "Common/Primitives.h"
@@ -110,7 +111,7 @@ namespace rei::profiling
         friend class Scope;
         friend class UniformPhaseScope;
         u32 BeginScope(u64 id) noexcept;
-        void EndScope(u32 depth, u64 generation) noexcept;
+        u64 EndScope(u32 depth, u64 generation) noexcept;
         u32 Find(u64 id) const noexcept;
         void InitializeSnapshot(Snapshot& snapshot) const;
         Snapshot CopySnapshotLocked(SnapshotView view) const;
@@ -157,10 +158,33 @@ namespace rei::profiling
         Scope& operator=(const Scope&) = delete;
 
     private:
+        friend class TimedScope;
+        u64 Finish() noexcept;
+
         ProfilingService* _service = nullptr;
         u32 _depth = 0;
         u64 _generation = 0;
     };
+
+    class TimedScope final
+    {
+    public:
+        using Report = void (*)(f32 elapsedMs) noexcept;
+
+        REI_API TimedScope(u64 id, Report report) noexcept;
+        REI_API ~TimedScope() noexcept;
+
+    private:
+        Scope _scope;
+        Report _report;
+        std::optional<u64> _fallbackStart;
+    };
+
+    namespace detail
+    {
+        inline Scope MakeProfileScope(const u64 id) noexcept { return Scope(id); }
+        inline TimedScope MakeProfileScope(const u64 id, const TimedScope::Report report) noexcept { return TimedScope(id, report); }
+    }
 
     // Counter attribution only: no clocks, GL state tracking, or upload suppression.
     class UniformPhaseScope final
@@ -184,4 +208,4 @@ namespace rei::profiling
 
 #define REI_PROFILE_JOIN_IMPL(a, b) a##b
 #define REI_PROFILE_JOIN(a, b) REI_PROFILE_JOIN_IMPL(a, b)
-#define REI_PROFILE_SCOPE(id) rei::profiling::Scope REI_PROFILE_JOIN(profileScope_, __COUNTER__)(id)
+#define REI_PROFILE_SCOPE(...) const auto REI_PROFILE_JOIN(profileScope_, __COUNTER__) = rei::profiling::detail::MakeProfileScope(__VA_ARGS__)

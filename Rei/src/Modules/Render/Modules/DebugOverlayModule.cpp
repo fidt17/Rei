@@ -5,7 +5,6 @@
 
 #include "Engine/Services.h"
 #include "Common/Diagnostics/DiagnosticsService.h"
-#include "Common/Time/Stopwatch.h"
 #include "imgui.h"
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl3.h"
@@ -104,10 +103,8 @@ namespace rei::render
         GetDiagnostics().SetDiagnosticsTime(0);
         if (!_isInitialized) return;
         if (!GetDiagnostics().IsDebugOverlayEnabled()) return;
-        REI_PROFILE_SCOPE(profiling::markers::OVERLAY.Id);
+        REI_PROFILE_SCOPE(profiling::markers::OVERLAY.Id, [](f32 ms) noexcept { GetDiagnostics().SetDiagnosticsTime(ms); });
 
-        time::Stopwatch diagnosticsStopwatch;
-        diagnosticsStopwatch.Start();
         const auto& diagnostics = GetDiagnostics().GetSnapshot();
 
         ImGui_ImplOpenGL3_NewFrame();
@@ -138,8 +135,5 @@ namespace rei::render
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        diagnosticsStopwatch.Stop();
-        GetDiagnostics().SetDiagnosticsTime(diagnosticsStopwatch.ElapsedMs());
     }
 }

@@ -2,19 +2,36 @@
 #include "Common/Profiling/ProfileMarkers.h"
 #include "DefaultRenderScenario.h"
 
-#include <algorithm>
-#include <cstddef>
+#include <limits>
 #include <ranges>
-#include <utility>
-#include <vector>
 
 #include "FrameBuffer.h"
-#include "Common/Time/Stopwatch.h"
 #include "Engine/Engine.h"
 #include "glad/glad.h"
-#include <limits>
 
 #include "Modules/Render/Shaders/Shader.h"
+
+namespace
+{
+    void SetBackgroundColor(const rei::render::Color& color)
+    {
+        const auto linear = color.ToLinear();
+        glClearColor(linear.r, linear.g, linear.b, linear.a);
+    }
+
+    void ClearRenderTarget()
+    {
+        glStencilMask(0xFF);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        glStencilMask(0x00);
+    }
+
+    void ClearScreen()
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        ClearRenderTarget();
+    }
+}
 
 rei::render::DefaultRenderScenario::DefaultRenderScenario(
     GLFWwindow* target,
@@ -37,13 +54,7 @@ rei::render::DefaultRenderScenario::DefaultRenderScenario(
 
 bool rei::render::DefaultRenderScenario::RequestFrameCapture(const FrameCaptureCallback& callback)
 {
-    if (!callback) return false;
-
-    std::scoped_lock lock(_frameCaptureMutex);
-    if (!_acceptFrameCapture || _frameCaptureCallback) return false;
-
-    _frameCaptureCallback = callback;
-    return true;
+    return _frameCapture.Request(callback);
 }
 
 void rei::render::DefaultRenderScenario::Setup()
@@ -74,13 +85,6 @@ void rei::render::DefaultRenderScenario::Setup()
     }
 }
 
-void rei::render::DefaultRenderScenario::ClearBuffer(const i32 clearMask, const i32 stencilMask) const
-{
-    glStencilMask(stencilMask);
-    glClear(clearMask);
-    glStencilMask(0x00);
-}
-
 void rei::render::DefaultRenderScenario::OnBeforeRender()
 {
     _cameraModule->OnBeforeRender();
@@ -90,11 +94,9 @@ void rei::render::DefaultRenderScenario::OnBeforeRender()
 
 void rei::render::DefaultRenderScenario::Render()
 {
-    time::Stopwatch renderStopwatch;
-    renderStopwatch.Start();
+    REI_PROFILE_SCOPE(profiling::markers::SCENE.Id, _gpuScene, [](f32 ms) noexcept { GetDiagnostics().SetRenderCpuTime(ms); });
+
     RenderScene(_camera.Get().GetRenderMode());
-    renderStopwatch.Stop();
-    GetDiagnostics().SetRenderCpuTime(renderStopwatch.ElapsedMs());
 }
 
 void rei::render::DefaultRenderScenario::OnAfterRender()
@@ -103,15 +105,12 @@ void rei::render::DefaultRenderScenario::OnAfterRender()
     _lighting->OnAfterRender();
 
     RenderDebugOverlay();
-    CaptureFrame(GL_BACK);
+    _frameCapture.Capture(_target, GL_BACK);
     PresentFrame();
 }
 
 void rei::render::DefaultRenderScenario::RenderScene(const RenderMode mode)
 {
-    REI_PROFILE_SCOPE(profiling::markers::SCENE.Id);
-    profiling::GpuTimer::Scope gpu(_gpuScene);
-
     switch (mode)
     {
         case RenderMode::WireframeLines:
@@ -143,33 +142,29 @@ void rei::render::DefaultRenderScenario::RenderWithoutCamera()
 {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     Clear();
-    CaptureFrame(GL_FRONT);
-}
-
-void rei::render::DefaultRenderScenario::RenderInWireframeMode(const RenderMode mode) const
-{
-    glPolygonMode(GL_FRONT_AND_BACK, mode == WireframeLines ? GL_LINE : GL_POINT);
-
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    SetBackgroundColor(_camera.Get().GetBackgroundColor());
-    ClearBuffer();
-
-    _geometry.Render((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
-    _uiRenderModule->Render();
-    _geometry.Render(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
+    _frameCapture.Capture(_target, GL_FRONT);
 }
 
 void rei::render::DefaultRenderScenario::RenderInNormalMode()
 {
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
+    PrepareOutlineAndShadows();
+    RenderHdrScene();
+    RenderToScreen();
+}
+
+void rei::render::DefaultRenderScenario::PrepareOutlineAndShadows()
+{
     _outline->RenderPass();
     _lighting->RenderShadows(_directionalLightDepthMap, _spotLightDepthMap);
+}
 
-    // main pass
+void rei::render::DefaultRenderScenario::RenderHdrScene()
+{
     _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight());
     SetBackgroundColor(_cameraModule->GetBackgroundColor());
-    ClearBuffer();
+    ClearRenderTarget();
 
     if (GetEngine().IsEditor())
     {
@@ -177,56 +172,66 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
         _gridRenderModule->DrawGrids();
     }
 
-    _geometry.Render((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+    RenderSceneGeometry();
+    RenderSceneHelpers();
+}
 
-    const RenderContext context {
-        _cameraModule->GetWidth(),
-        _cameraModule->GetHeight()
-    };
-
+void rei::render::DefaultRenderScenario::RenderSceneHelpers()
+{
+    REI_PROFILE_SCOPE(profiling::markers::HELPERS.Id);
+    const RenderContext context{_cameraModule->GetWidth(), _cameraModule->GetHeight()};
+    for (const auto& customRenderModule : _customRenderModules)
     {
-        REI_PROFILE_SCOPE(profiling::markers::HELPERS.Id);
-        for (const auto& customRenderModule : _customRenderModules)
-        {
-            customRenderModule->Render(context);
-            // Custom modules may bypass Shader setters and bind programs directly.
-            Shader::InvalidateProgramBinding();
-        }
-
-        _gizmos->Render(GetEngine().IsEditor());
-
-        if (_cameraModule->GetCamera().Get().GetRenderMode() == BVH)
-        {
-            _bvh->Render();
-        }
+        customRenderModule->Render(context);
+        // Custom modules may bypass Shader setters and bind programs directly.
+        Shader::InvalidateProgramBinding();
     }
-    // ------
 
-    // post processing
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    ClearBuffer();
+    _gizmos->Render(GetEngine().IsEditor());
+    if (_cameraModule->GetCamera().Get().GetRenderMode() == BVH)
+    {
+        _bvh->Render();
+    }
+}
+
+void rei::render::DefaultRenderScenario::RenderToScreen() const
+{
+    ClearScreen();
     _postProcessingModule->Render(_mainFrameBuffer);
     _outline->RenderOutlineFrame();
-    // ------
+    RenderUiAndOverlayGeometry();
+}
 
+void rei::render::DefaultRenderScenario::RenderSceneGeometry() const
+{
+    _geometry.Render((std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+}
+
+void rei::render::DefaultRenderScenario::RenderUiAndOverlayGeometry() const
+{
     _uiRenderModule->Render();
     _geometry.Render(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
+}
+
+void rei::render::DefaultRenderScenario::RenderInWireframeMode(const RenderMode mode) const
+{
+    glPolygonMode(GL_FRONT_AND_BACK, mode == WireframeLines ? GL_LINE : GL_POINT);
+    SetBackgroundColor(_cameraModule->GetBackgroundColor());
+    ClearScreen();
+
+    RenderSceneGeometry();
+    RenderUiAndOverlayGeometry();
 }
 
 void rei::render::DefaultRenderScenario::RenderInDepthMode() const
 {
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-
     _outline->RenderPass();
-
-    // main pass
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    SetBackgroundColor(Color(0, 0, 0, 0));
-    ClearBuffer();
+    SetBackgroundColor(Color::Clear());
+    ClearScreen();
 
     _geometry.RenderWithOverrideMaterial(_depthMaterial);
     _outline->RenderOutlineFrame();
-    // ------
     _uiRenderModule->Render();
 }
 
@@ -254,54 +259,7 @@ void rei::render::DefaultRenderScenario::Dispose()
         customRenderModule->Dispose();
     }
 
-    FrameCaptureCallback callback;
-    {
-        std::scoped_lock lock(_frameCaptureMutex);
-        _acceptFrameCapture = false;
-        callback = std::move(_frameCaptureCallback);
-    }
-
-    if (callback) callback(nullptr, 0, 0);
+    _frameCapture.Close();
     _debugOverlayModule->Dispose();
     Services::GetInstance()->ReleaseGizmos(_gizmos);
-}
-
-void rei::render::DefaultRenderScenario::CaptureFrame(const i32 readBuffer)
-{
-    FrameCaptureCallback callback;
-    {
-        std::scoped_lock lock(_frameCaptureMutex);
-        callback = std::move(_frameCaptureCallback);
-    }
-
-    if (!callback) return;
-    REI_PROFILE_SCOPE(profiling::markers::CAPTURE.Id);
-    i32 width = 0;
-    i32 height = 0;
-    glfwGetFramebufferSize(_target, &width, &height);
-    if (width <= 0 || height <= 0)
-    {
-        callback(nullptr, 0, 0);
-        return;
-    }
-
-    const auto rowSize = static_cast<size_t>(width) * 4;
-    std::vector<u8> pixels(rowSize * static_cast<size_t>(height));
-    glReadBuffer(readBuffer);
-    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-
-    for (i32 y = 0; y < height / 2; y++)
-    {
-        auto top = pixels.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(y) * rowSize);
-        auto bottom = pixels.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(height - y - 1) * rowSize);
-        std::swap_ranges(top, top + static_cast<ptrdiff_t>(rowSize), bottom);
-    }
-
-    callback(pixels.data(), width, height);
-}
-
-void rei::render::DefaultRenderScenario::SetBackgroundColor(const Color& color) const
-{
-    const auto linear = color.ToLinear();
-    glClearColor(linear.r, linear.g, linear.b, linear.a);
 }
