@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include "Modules/Render/Color/Color.h"
 #include "UniformValueCache.h"
+#include <array>
+#include <limits>
 #include <vector>
 #include <unordered_map>
 
@@ -13,7 +15,7 @@ namespace rei::render
         class UniformBatch
         {
         public:
-            enum class UploadPolicy { Always, Changed };
+            enum class UploadPolicy { Always, Changed, Material };
             REI_API explicit UniformBatch(const Shader& shader, bool bindProgram = true);
             REI_API UniformBatch(const Shader& shader, bool bindProgram, UploadPolicy policy);
             REI_API ~UniformBatch();
@@ -23,6 +25,7 @@ namespace rei::render
         private:
             const Shader* _previous;
             const Shader* _previousCachedWriter;
+            const Shader* _previousMaterialWriter;
         };
 
         REI_API Shader() = default;
@@ -65,15 +68,33 @@ namespace rei::render
         
     private:
         friend class LightShaderBindings;
+        friend class Material;
+
+        struct MaterialUniform
+        {
+            i32 Location;
+            UniformValueCache::Kind Kind;
+            u64 LastUse;
+            i32 IntDefault = 0;
+            std::array<f32, 16> FloatDefault{};
+        };
 
         void CacheUniformNames();
         u64 GetUniformCacheRevision() const;
+        void TrackMaterialUniform(i32 location, UniformValueCache::Kind kind) const;
+        void ReleaseMaterialUniform(i32 location) const;
+        void RestoreUnusedMaterialUniforms() const;
         void RefreshUniformCache() const;
         void Bind() const;
         bool PrepareUniform(i32 location) const;
         bool PrepareUniform(i32 location, UniformValueCache::Kind kind, const void* value, size_t bytes) const;
 
         mutable UniformValueCache _uniformValues;
+        mutable u64 _materialUse = 0;
+        mutable i32 _firstMaterialUniform = std::numeric_limits<i32>::max();
+        mutable i32 _lastMaterialUniform = -1;
+        mutable std::vector<i32> _materialUniformIndices;
+        mutable std::vector<MaterialUniform> _materialUniforms;
         mutable u64 _uniformEpoch = 0;
         mutable u32 _id = 0;
         mutable u64 _programRevision = 0;

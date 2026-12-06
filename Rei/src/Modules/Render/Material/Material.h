@@ -5,6 +5,7 @@
 #include <variant>
 #include <cstring>
 
+#include "glm/mat4x4.hpp"
 #include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Textures/Texture.h"
 
@@ -35,6 +36,8 @@ namespace rei::render
         REI_API void SetInt(const std::string& name, i32 value);
         REI_API void SetFloat(const std::string& name, f32 value);
         REI_API void SetColor(const std::string& name, const Color& value);
+        REI_API void SetVector3(const std::string& name, const math::Vector3& value);
+        REI_API void SetMatrix4f(const std::string& name, const glm::mat4& value);
         REI_API void SetTexture(const std::string& name, const assets::AssetRef<Texture>& texture);
         REI_API void ClearProperty(const std::string& name);
 
@@ -63,6 +66,8 @@ namespace rei::render
 
         static bool TryReadNumber(const nlohmann::json& value, f32& outFloatValue, i32& outIntValue, bool& isInteger);
         static bool TryReadColor(const nlohmann::json& value, Color& outColor);
+        static bool TryReadVector3(const nlohmann::json& value, math::Vector3& outVector);
+        static bool TryReadMatrix(const nlohmann::json& value, glm::mat4& outMatrix);
         static bool TryReadTextureAssetId(const nlohmann::json& value, std::string& outTextureAssetId);
 
     private:
@@ -77,7 +82,7 @@ namespace rei::render
             // Use() only updates the resolved asset cache, not the property value.
             mutable assets::AssetRef<Texture> Asset;
         };
-        using PropertyBinding = std::variant<i32, f32, ColorBinding, TextureBinding>;
+        using PropertyBinding = std::variant<i32, f32, ColorBinding, math::Vector3, glm::mat4, TextureBinding>;
 
         assets::AssetRef<Shader> _shader;
         std::vector<assets::AssetRef<Texture>> _textures = {};

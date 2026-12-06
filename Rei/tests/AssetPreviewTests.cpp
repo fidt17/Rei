@@ -121,7 +121,7 @@ TEST_CASE("Asset preview coalesces color and exposure and compares frame latency
             material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_LIGHT_SOURCE_ASSET_ID));
             material->SetColor("_Color", render::Color::White());
             material->SetFloat("_Strength", 8);
-            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(mesh).SetMaterial(material);
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(mesh).SetSharedMaterial(material);
             white = material->REI_GET().dump();
             auto json = material->REI_GET();
             json["Properties"]["_Color"] = {{"r", 0}, {"g", 1}, {"b", 0}, {"a", 1}};

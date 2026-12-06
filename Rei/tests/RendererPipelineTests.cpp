@@ -221,7 +221,7 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
         {
             cameraEntity = CreateCamera();
             meshEntity = CreateMesh(2, render::Color(1, 0, 0, 1));
-            materialId = GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetMaterial().Id;
+            materialId = GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetSharedMaterial().Id;
             Refresh();
         });
         Capture(engine);
@@ -244,7 +244,7 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
         RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {137, 137, 137, 255});
         engine.OnEngineThread([&]
         {
-            if (GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetMaterial().Id != materialId) throw std::runtime_error("Depth pass replaced original mesh material");
+            if (GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetSharedMaterial().Id != materialId) throw std::runtime_error("Depth pass replaced original mesh material");
             GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Shaded);
         });
         const auto frame = Capture(engine);
@@ -279,7 +279,7 @@ TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overla
             sprite.SetColor(render::Color::Red());
 
             overlay = CreateMesh(2, render::Color(0, 1, 0, 1));
-            registry->Get<render::MeshRenderer>(overlay).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING);
+            registry->Get<render::MeshRenderer>(overlay).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING);
             Refresh();
         });
 
@@ -292,7 +292,7 @@ TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overla
 
         engine.OnEngineThread([&]
         {
-            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(overlay).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(overlay).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
         });
         expectCenter({0, 255, 0, 255});
 
@@ -325,13 +325,13 @@ TEST_CASE("GEOMETRY02 camera matrices upload once per shader and pass and follow
             const auto middle = CreateMesh(3, render::Color::Green());
             const auto sharedShader = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_ASSET_ID);
             const auto secondShader = GetAssetManager().CreateAsset<render::Shader>(render::Shader::CreateInstanceFrom(*sharedShader.Get()));
-            GET(middle, render::MeshRenderer).GetMaterial()->GetShaderAsset() = secondShader;
+            GET(middle, render::MeshRenderer).GetSharedMaterial()->GetShaderAsset() = secondShader;
             const auto nearMesh = CreateMesh(2, render::Color::Blue());
             GET(nearMesh, Transform).SetLocalPosition({0, 0, 0.5f});
 
             const auto overlay = CreateMesh(1, render::Color::White());
             GET(overlay, Transform).SetLocalPosition({30, 0, 0});
-            GET(overlay, render::MeshRenderer).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
+            GET(overlay, render::MeshRenderer).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
             Refresh();
         });
 
@@ -402,9 +402,69 @@ TEST_CASE("PIPE07 real engine same material color writes reach independent captu
         });
         auto frame = Capture(engine);
         RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), {255, 0, 0, 255});
-        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetMaterial()->SetColor("_Color", render::Color(0, 0, 1, 1)); });
+        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetSharedMaterial()->SetColor("_Color", render::Color(0, 0, 1, 1)); });
         frame = Capture(engine);
         RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), {0, 0, 255, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("MATERIAL_INSTANCE01 real engine mesh material instance isolates draws and keeps shared assignment", "[native][gl][engine-integration][renderer][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "renderer", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity camera = ecs::NULL_ENTITY;
+        ecs::Entity front = ecs::NULL_ENTITY;
+        ecs::Entity back = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            camera = CreateCamera();
+            front = CreateMesh(1, render::Color::Red());
+            back = CreateMesh(2, render::Color::Green());
+            auto registry = GetInternalWorld()->GetRegistry();
+            auto& nearMesh = registry->Get<render::MeshRenderer>(front);
+            auto& farMesh = registry->Get<render::MeshRenderer>(back);
+            const auto shared = nearMesh.GetSharedMaterial();
+            farMesh.SetSharedMaterial(shared);
+            CHECK(&nearMesh.GetRenderMaterial() == shared.Get());
+            auto instance = nearMesh.GetMaterial();
+            REQUIRE(instance.IsLoaded());
+            CHECK(instance.Id != shared.Id);
+            CHECK(nearMesh.GetMaterial().Id == instance.Id);
+            CHECK(nearMesh.GetSharedMaterial().Id == shared.Id);
+            CHECK(instance->GetShader().GetProgramRevision() == shared->GetShader().GetProgramRevision());
+            instance->SetColor("_Color", render::Color::Blue());
+            Refresh();
+        });
+
+        auto checkCenter = [&](const std::array<u8, 4>& expected)
+        {
+            const auto frame = Capture(engine);
+            RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), expected);
+        };
+        checkCenter({0, 0, 255, 255});
+        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(front).Disable(); });
+        checkCenter({255, 0, 0, 255});
+        engine.OnEngineThread([&]
+        {
+            auto registry = GetInternalWorld()->GetRegistry();
+            registry->Get<render::MeshRenderer>(front).Enable();
+            registry->Get<render::Camera>(camera).SetRenderMode(Depth);
+        });
+        Capture(engine);
+        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(camera).SetRenderMode(Shaded); });
+        checkCenter({0, 0, 255, 255});
+        engine.OnEngineThread([&]
+        {
+            auto& mesh = GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(front);
+            mesh.ResetMaterialInstance();
+            auto shared = mesh.GetSharedMaterial();
+            CHECK(&mesh.GetRenderMaterial() == shared.Get());
+            shared->SetColor("_Color", render::Color::Green());
+        });
+        checkCenter({0, 255, 0, 255});
         engine.Stop();
     }, 30000, 1024);
 }
@@ -574,7 +634,7 @@ TEST_CASE("PIPE_CULL01 real renderer chooses fifth nearby light and responds to 
             auto material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
             material->SetColor("_Color", render::Color::White());
             material->SetFloat("_Shininess", 0);
-            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).SetMaterial(material);
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).SetSharedMaterial(material);
             for (i32 i = 0; i < 4; ++i)
             {
                 const auto distant = CreatePointLight();

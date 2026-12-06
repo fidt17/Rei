@@ -3,6 +3,7 @@
 #include "Material.h"
 
 #include "glad/glad.h"
+#include "glm/gtc/type_ptr.hpp"
 #include <type_traits>
 
 namespace rei::render
@@ -95,9 +96,11 @@ namespace rei::render
         }
 
         profiling::Count(profiling::markers::MATERIAL_BINDS.Id);
-        Shader::UniformBatch uniforms(*_shader.Get());
+        const auto& shader = GetShader();
+        Shader::UniformBatch uniforms(shader, true, Shader::UniformBatch::UploadPolicy::Material);
         profiling::UniformPhaseScope phase(profiling::UniformPhase::Material);
         SyncShaderBindings();
+        shader.RestoreUnusedMaterialUniforms();
 
         if (UseDepth())
         {
@@ -188,6 +191,23 @@ namespace rei::render
         UpdatePropertyBinding(name, _properties.at(name));
     }
 
+    void Material::SetVector3(const std::string& name, const math::Vector3& value)
+    {
+        profiling::Count(profiling::markers::PROPERTY_WRITES.Id);
+        if (name.empty() || HasPropertyValue(name, value)) return;
+        _properties[name] = {{"x", value.x}, {"y", value.y}, {"z", value.z}};
+        _propertyBindings[name] = value;
+    }
+
+    void Material::SetMatrix4f(const std::string& name, const glm::mat4& value)
+    {
+        profiling::Count(profiling::markers::PROPERTY_WRITES.Id);
+        if (name.empty() || HasPropertyValue(name, value)) return;
+        const auto data = glm::value_ptr(value);
+        _properties[name] = std::vector<f32>(data, data + 16);
+        _propertyBindings[name] = value;
+    }
+
     void Material::SetTexture(const std::string& name, const assets::AssetRef<Texture>& texture)
     {
         profiling::Count(profiling::markers::PROPERTY_WRITES.Id);
@@ -209,7 +229,7 @@ namespace rei::render
 
     assets::AssetRef<Material> Material::CreateInstanceFrom(const Material& source)
     {
-        auto material = GetAssetManager().CreateAsset<Material>(GetAssetManager().CreateAsset<Shader>(Shader::CreateInstanceFrom(*source._shader.Get())));
+        auto material = GetAssetManager().CreateAsset<Material>(source._shader);
         material->_useDepth = source._useDepth;
         material->_sortingOrder = source._sortingOrder;
         material->_textures = source._textures;
@@ -315,6 +335,14 @@ namespace rei::render
                 {
                     shader.SetLinearColor(location, value.Linear);
                 }
+                else if constexpr (std::is_same_v<T, math::Vector3>)
+                {
+                    shader.SetVector3(location, value);
+                }
+                else if constexpr (std::is_same_v<T, glm::mat4>)
+                {
+                    shader.SetMatrix4f(location, value);
+                }
                 else if constexpr (std::is_same_v<T, TextureBinding>)
                 {
                     auto& texture = value.Asset;
@@ -349,6 +377,8 @@ namespace rei::render
         i32 intValue = 0;
         bool isInteger = false;
         Color color = Color::White();
+        math::Vector3 vector;
+        glm::mat4 matrix;
         std::string textureId;
         if (TryReadNumber(value, floatValue, intValue, isInteger))
         {
@@ -358,6 +388,14 @@ namespace rei::render
         else if (TryReadColor(value, color))
         {
             _propertyBindings[name] = ColorBinding{color, color.ToLinear()};
+        }
+        else if (TryReadVector3(value, vector))
+        {
+            _propertyBindings[name] = vector;
+        }
+        else if (TryReadMatrix(value, matrix))
+        {
+            _propertyBindings[name] = matrix;
         }
         else if (TryReadTextureAssetId(value, textureId))
         {
@@ -458,6 +496,22 @@ namespace rei::render
         outColor.b = value.at("b").get<f32>();
         outColor.a = value.contains("a") ? value.at("a").get<f32>() : 1.0f;
 
+        return true;
+    }
+
+    bool Material::TryReadVector3(const nlohmann::json& value, math::Vector3& outVector)
+    {
+        if (!value.is_object() || !value.contains("x") || !value.contains("y") || !value.contains("z")) return false;
+        if (!value.at("x").is_number() || !value.at("y").is_number() || !value.at("z").is_number()) return false;
+        outVector = {value.at("x").get<f32>(), value.at("y").get<f32>(), value.at("z").get<f32>()};
+        return true;
+    }
+
+    bool Material::TryReadMatrix(const nlohmann::json& value, glm::mat4& outMatrix)
+    {
+        if (!value.is_array() || value.size() != 16 || !std::ranges::all_of(value, [](const auto& v) { return v.is_number(); })) return false;
+        const auto components = value.get<std::array<f32, 16>>();
+        outMatrix = glm::make_mat4(components.data());
         return true;
     }
 

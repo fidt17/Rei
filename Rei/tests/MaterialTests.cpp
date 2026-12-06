@@ -92,6 +92,7 @@ namespace
         inline static u32 UniformCalls = 0;
         inline static std::map<std::pair<u32, std::string>, i32> Locations;
         inline static std::map<i32, std::array<f32, 4>> Values;
+        inline static std::map<i32, std::array<f32, 16>> Matrices;
         inline static std::vector<u32> Deleted;
 
         GlBindingSpy()
@@ -102,6 +103,7 @@ namespace
             UseCalls = ProgramSwitches = UniformCalls = 0;
             Locations.clear();
             Values.clear();
+            Matrices.clear();
             Deleted.clear();
         }
 
@@ -138,6 +140,21 @@ namespace
             const auto [it, inserted] = Locations.try_emplace(key, static_cast<i32>(Locations.size()) + 1);
             return it->second;
         }};
+        GlFunctionOverride<PFNGLGETUNIFORMFVPROC> GetUniformfv{glad_glGetUniformfv, +[](GLuint, GLint location, GLfloat* values)
+        {
+            if (const auto matrix = Matrices.find(location); matrix != Matrices.end())
+            {
+                std::copy(matrix->second.begin(), matrix->second.end(), values);
+                return;
+            }
+            const auto value = Values.find(location);
+            if (value != Values.end()) std::copy(value->second.begin(), value->second.end(), values);
+            else std::fill_n(values, 4, 0);
+        }};
+        GlFunctionOverride<PFNGLGETUNIFORMIVPROC> GetUniformiv{glad_glGetUniformiv, +[](GLuint, GLint location, GLint* value)
+        {
+            *value = Values.contains(location) ? static_cast<i32>(Values.at(location)[0]) : 0;
+        }};
         GlFunctionOverride<PFNGLUSEPROGRAMPROC> UseProgram{glad_glUseProgram, +[](GLuint program)
         {
             ++UseCalls;
@@ -152,7 +169,11 @@ namespace
             ++UniformCalls;
             Values[location] = {x, y, z, 0};
         }};
-        GlFunctionOverride<PFNGLUNIFORMMATRIX4FVPROC> UniformMatrix4fv{glad_glUniformMatrix4fv, +[](GLint, GLsizei, GLboolean, const GLfloat*) { ++UniformCalls; }};
+        GlFunctionOverride<PFNGLUNIFORMMATRIX4FVPROC> UniformMatrix4fv{glad_glUniformMatrix4fv, +[](GLint location, GLsizei, GLboolean, const GLfloat* values)
+        {
+            ++UniformCalls;
+            std::copy_n(values, 16, Matrices[location].begin());
+        }};
         GlFunctionOverride<PFNGLENABLEPROC> Enable{glad_glEnable, +[](GLenum) {}};
         GlFunctionOverride<PFNGLDISABLEPROC> Disable{glad_glDisable, +[](GLenum) {}};
         GlFunctionOverride<PFNGLACTIVETEXTUREPROC> ActiveTexture{glad_glActiveTexture, +[](GLenum) {}};
@@ -249,16 +270,15 @@ TEST_CASE("Material cached bindings apply final writes, type changes and alterna
     first.Use();
     REQUIRE(GlBindingSpy::Values.at(location)[0] == 4);
     first.ClearProperty("value");
-    GlBindingSpy::Values.clear();
     first.Use();
-    REQUIRE(GlBindingSpy::Values.empty());
+    REQUIRE(GlBindingSpy::Values.at(location)[0] == 0);
     first.REI_SET({{"Properties", {{"value", 5}, {"other", 3.5f}}}});
     first.Use();
     REQUIRE(GlBindingSpy::Values.at(location)[0] == 5);
     first.REI_SET({{"Properties", {{"value", "unsupported"}}}});
-    GlBindingSpy::Values.clear();
     first.Use();
-    REQUIRE(GlBindingSpy::Values.empty()); // Replacement discards old cached properties too.
+    REQUIRE(GlBindingSpy::Values.at(location)[0] == 0);
+    REQUIRE(GlBindingSpy::Values.at(shader->GetLocation("other"))[0] == 0);
     first.SetFloat("value", 12);
     auto replacement = MakeBindingShader();
     // Mimic asset reload in place: public AssetRef record now points at a new shader.
@@ -337,7 +357,7 @@ TEST_CASE("Shader profiling counts issued GL calls and restores upload phases", 
         material.Use();
         shader->SetFloat("strength", 2); // Nested camera/object/material phases must restore Lighting.
     }
-    material.Use(); // Each draw restores material uniforms, including unchanged values.
+    material.Use();
     profiler.EndFrame();
     profiler.BeginFrame();
     const auto snapshot = profiler.CopySnapshot(SnapshotView::LastCapture);
@@ -419,18 +439,52 @@ TEST_CASE("Material restores repeated and alternating shared-shader draws after 
     first.Use();
     first.Use();
     REQUIRE(GlBindingSpy::UniformCalls == 2);
+    const auto location = shader->GetLocation("value");
     second.Use();
-    REQUIRE(GlBindingSpy::Values.at(shader->GetLocation("value"))[0] == 9);
+    REQUIRE(GlBindingSpy::Values.at(location)[0] == 9);
     first.Use();
     REQUIRE(GlBindingSpy::UniformCalls == 4);
-    REQUIRE(GlBindingSpy::Values.at(shader->GetLocation("value"))[0] == 2);
+    REQUIRE(GlBindingSpy::Values.at(location)[0] == 2);
     second.SetFloat("value", 2);
     second.Use();
     REQUIRE(GlBindingSpy::UniformCalls == 5);
     shader->SetFloat("value", 7);
     first.Use();
     REQUIRE(GlBindingSpy::UniformCalls == 7);
-    REQUIRE(GlBindingSpy::Values.at(shader->GetLocation("value"))[0] == 2);
+    REQUIRE(GlBindingSpy::Values.at(location)[0] == 2);
+
+    glUniform1f(location, 11);
+    rei::render::Shader::InvalidateProgramBinding();
+    first.Use();
+    REQUIRE(GlBindingSpy::Values.at(location)[0] == 2);
+}
+
+TEST_CASE("Material vector and matrix round-trip and restore shader defaults", "[material][material-binding]")
+{
+    GlBindingSpy spy;
+    auto shader = MakeBindingShader();
+    const auto vectorLocation = shader->GetLocation("direction");
+    const auto matrixLocation = shader->GetLocation("projection");
+    shader->SetVector3(vectorLocation, {4, 5, 6});
+    shader->SetMatrix4f(matrixLocation, glm::mat4(1));
+    const auto defaults = GlBindingSpy::Matrices.at(matrixLocation);
+    auto matrix = glm::mat4(2);
+    matrix[1][2] = 9;
+
+    Material authored(shader), decoded(shader), empty(shader);
+    authored.SetVector3("direction", {1, 2, 3});
+    authored.SetMatrix4f("projection", matrix);
+    decoded.REI_SET({{"Properties", authored.REI_GET().at("Properties")}});
+    decoded.Use();
+    CHECK(GlBindingSpy::Values.at(vectorLocation) == std::array<f32, 4>{1, 2, 3, 0});
+    CHECK(GlBindingSpy::Matrices.at(matrixLocation)[1 * 4 + 2] == 9);
+    const auto uploads = GlBindingSpy::UniformCalls;
+    authored.Use();
+    CHECK(GlBindingSpy::UniformCalls == uploads + 2);
+
+    empty.Use();
+    CHECK(GlBindingSpy::Values.at(vectorLocation) == std::array<f32, 4>{4, 5, 6, 0});
+    CHECK(GlBindingSpy::Matrices.at(matrixLocation) == defaults);
 }
 
 TEST_CASE("Shader batches restore bindings across nested shaders and exceptions", "[material][material-binding][uniform-batch]")

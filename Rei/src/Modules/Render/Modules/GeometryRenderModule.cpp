@@ -44,6 +44,7 @@ namespace rei::render
     void GeometryRenderModule::RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const
     {
         REI_PROFILE_SCOPE(profiling::markers::DEPTH_PREVIEW_GEOMETRY.Id);
+        if (!material.IsLoaded()) return;
 
         ModelUniformLocations modelLocations;
         RenderMeshesWithOverrideMaterial(material, modelLocations);
@@ -60,7 +61,8 @@ namespace rei::render
             if (sortingOrder < minSortingOrder || sortingOrder > maxSortingOrder) return;
 
             SetObjectShaderData(material.GetShader(), renderer.GetTransform(), renderer.GetModel(), entity, modelLocations);
-            renderer.Render();
+            if constexpr (std::is_same_v<TRenderer, MeshRenderer>) renderer.Render(material);
+            else renderer.Render();
         });
     }
 
@@ -68,11 +70,9 @@ namespace rei::render
     {
         ForEachEnabledRenderer<MeshRenderer>([&](MeshRenderer& renderer, const ecs::Entity entity)
         {
-            const auto originalMaterial = renderer.GetMaterial();
-            renderer.SetMaterial(material);
-            SetObjectShaderData(renderer.GetRenderMaterial().GetShader(), renderer.GetTransform(), renderer.GetModel(), entity, modelLocations);
-            renderer.Render();
-            renderer.SetMaterial(originalMaterial);
+            if (!renderer.GetModel().IsLoaded()) return;
+            SetObjectShaderData(material->GetShader(), renderer.GetTransform(), renderer.GetModel(), entity, modelLocations);
+            renderer.Render(*material.Get());
         });
     }
 

@@ -102,6 +102,6 @@ namespace rei::editor
         auto& meshRenderer = GET(e, render::MeshRenderer);
 
         const auto isPointerInside = GET(e, physics::PointerCollisionListener).IsInside;
-        meshRenderer.GetMaterial()->GetShader().SetColor("_Color", isPointerInside ? highlightColor : defaultColor);
+        meshRenderer.GetSharedMaterial()->SetColor("_Color", isPointerInside ? highlightColor : defaultColor);
     }
 }

@@ -309,7 +309,7 @@ TEST_CASE("SPOT_PIPE01 real renderer reacts to spot direction disable range and 
             material->SetColor("_Color", render::Color::White());
             material->SetFloat("_Shininess", 0);
             auto registry = GetInternalWorld()->GetRegistry();
-            registry->Get<render::MeshRenderer>(mesh).SetMaterial(material);
+            registry->Get<render::MeshRenderer>(mesh).SetSharedMaterial(material);
             lightEntity = CreateEntity("pipeline spot");
             GetEntityManager().AddBehaviour(lightEntity, 7311, nlohmann::json(), false);
             registry->Get<render::SpotLight>(lightEntity).SetStrength(1);

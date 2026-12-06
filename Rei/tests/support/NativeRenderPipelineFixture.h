@@ -86,7 +86,7 @@ namespace rei::tests
         material->SetColor("_Color", color);
         material->SetDepth(true);
         mesh.SetModel(model);
-        mesh.SetMaterial(material);
+        mesh.SetSharedMaterial(material);
         return entity;
     }
 
@@ -118,7 +118,7 @@ namespace rei::tests
         auto material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
         material->SetColor("_Color", render::Color::White());
         material->SetFloat("_Shininess", 0);
-        GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).SetMaterial(material);
+        GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).SetSharedMaterial(material);
         for (i32 i = 0; i < count; ++i) CreatePointLight();
     }
 

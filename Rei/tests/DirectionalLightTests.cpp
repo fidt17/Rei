@@ -54,7 +54,7 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
             material->SetColor("_Color", render::Color::White());
             material->SetFloat("_Shininess", 100000);
             material->SetDepth(true);
-            registry->Get<render::MeshRenderer>(receiver).SetMaterial(material);
+            registry->Get<render::MeshRenderer>(receiver).SetSharedMaterial(material);
 
             light = CreateEntity("sun");
             GetEntityManager().AddBehaviour(light, 7320, nlohmann::json(), false);
@@ -82,7 +82,7 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
         engine.OnEngineThread([&]
         {
             auto registry = GetInternalWorld()->GetRegistry();
-            registry->Get<render::MeshRenderer>(receiver).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
+            registry->Get<render::MeshRenderer>(receiver).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
             registry->Get<render::DirectionalLight>(light).SetCastShadows(false);
         });
         const auto lateLit = center(Capture(engine));
@@ -94,7 +94,7 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
         REQUIRE(center(Capture(engine)) < lateLit / 2);
         engine.OnEngineThread([&]
         {
-            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(receiver).GetMaterial()->SetSortingOrder(SORTING_ORDER_DEFAULT);
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(receiver).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_DEFAULT);
         });
 
         const auto shadowAtDepth = [&](const f32 depth)
@@ -200,7 +200,7 @@ TEST_CASE("The cascade debug color follows project settings and shadow distance"
             auto material = GetAssetManager().CreateAsset<render::Material>(
                 GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
             material->SetDepth(true);
-            registry->Get<render::MeshRenderer>(receiver).SetMaterial(material);
+            registry->Get<render::MeshRenderer>(receiver).SetSharedMaterial(material);
             const auto light = CreateEntity("sun");
             GetEntityManager().AddBehaviour(light, 7320, nlohmann::json(), false);
             registry->Get<render::DirectionalLight>(light).SetCastShadows(true);

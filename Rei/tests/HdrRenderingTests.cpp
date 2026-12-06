@@ -183,7 +183,7 @@ TEST_CASE("HDR04 real engine tone maps scene highlights and leaves UI display co
             auto material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_LIGHT_SOURCE_ASSET_ID));
             material->SetColor("_Color", render::Color::White());
             material->SetFloat("_Strength", 8);
-            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(mesh).SetMaterial(material);
+            GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(mesh).SetSharedMaterial(material);
             Refresh();
         });
         auto frame = Capture(engine);

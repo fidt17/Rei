@@ -47,7 +47,7 @@ TEST_CASE("Selected BoxCollider draws a green frame in the editor viewport", "[n
             material->SetColor("_Color", render::Color(0.37f, 0.43f, 0.53f));
             material->SetDepth(true);
             renderer.SetModel(model);
-            renderer.SetMaterial(material);
+            renderer.SetSharedMaterial(material);
             registry->Get<editor::SelectedTag>(box);
             Refresh();
         });

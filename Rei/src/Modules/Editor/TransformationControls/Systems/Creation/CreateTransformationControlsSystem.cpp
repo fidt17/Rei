@@ -95,8 +95,8 @@ namespace rei::editor
         auto arrowMaterial = render::Material::CreateInstanceFrom(*_colorMaterial.Get());
         arrowMaterial->SetDepth(false);
         arrowMaterial->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
-        arrowMaterial->GetShader().SetColor("_Color", render::Color::White());
-        meshRenderer.SetMaterial(arrowMaterial);
+        arrowMaterial->SetColor("_Color", render::Color::White());
+        meshRenderer.SetSharedMaterial(arrowMaterial);
 
     }
 
@@ -111,8 +111,8 @@ namespace rei::editor
         auto planeMaterial = render::Material::CreateInstanceFrom(*_colorMaterial.Get());
         planeMaterial->SetDepth(false);
         planeMaterial->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
-        planeMaterial->GetShader().SetColor("_Color", render::Color(1.0f, 1.0f, 1.0f, 0.25f));
-        meshRenderer.SetMaterial(planeMaterial);
+        planeMaterial->SetColor("_Color", render::Color(1.0f, 1.0f, 1.0f, 0.25f));
+        meshRenderer.SetSharedMaterial(planeMaterial);
 
     }
 
@@ -126,8 +126,8 @@ namespace rei::editor
         auto arrowMaterial = render::Material::CreateInstanceFrom(*_colorMaterial.Get());
         arrowMaterial->SetDepth(false);
         arrowMaterial->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
-        arrowMaterial->GetShader().SetColor("_Color", render::Color::White());
-        meshRenderer.SetMaterial(arrowMaterial);
+        arrowMaterial->SetColor("_Color", render::Color::White());
+        meshRenderer.SetSharedMaterial(arrowMaterial);
 
     }
 
@@ -141,8 +141,8 @@ namespace rei::editor
         auto ringMaterial = render::Material::CreateInstanceFrom(*_colorMaterial.Get());
         ringMaterial->SetDepth(false);
         ringMaterial->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
-        ringMaterial->GetShader().SetColor("_Color", render::Color::White());
-        meshRenderer.SetMaterial(ringMaterial);
+        ringMaterial->SetColor("_Color", render::Color::White());
+        meshRenderer.SetSharedMaterial(ringMaterial);
 
     }
 
@@ -156,8 +156,8 @@ namespace rei::editor
         auto arrowMaterial = render::Material::CreateInstanceFrom(*_colorMaterial.Get());
         arrowMaterial->SetDepth(false);
         arrowMaterial->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
-        arrowMaterial->GetShader().SetColor("_Color", render::Color::White());
-        meshRenderer.SetMaterial(arrowMaterial);
+        arrowMaterial->SetColor("_Color", render::Color::White());
+        meshRenderer.SetSharedMaterial(arrowMaterial);
 
     }
 
@@ -172,8 +172,8 @@ namespace rei::editor
         auto handleMaterial = render::Material::CreateInstanceFrom(*_colorMaterial.Get());
         handleMaterial->SetDepth(false);
         handleMaterial->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
-        handleMaterial->GetShader().SetColor("_Color", render::Color::White());
-        meshRenderer.SetMaterial(handleMaterial);
+        handleMaterial->SetColor("_Color", render::Color::White());
+        meshRenderer.SetSharedMaterial(handleMaterial);
 
     }
 }

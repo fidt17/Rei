@@ -14,6 +14,7 @@ namespace
 {
     thread_local const rei::render::Shader* uniformBatchShader = nullptr;
     thread_local const rei::render::Shader* cachedUniformWriter = nullptr;
+    thread_local const rei::render::Shader* materialUniformWriter = nullptr;
     thread_local u64 uniformEpoch = 0;
     thread_local const rei::render::Shader* boundShader = nullptr;
     thread_local const void* boundContext = nullptr;
@@ -35,7 +36,12 @@ namespace rei::render
     }
 
     Shader::Shader(Shader&& other) noexcept
-        : _id(other._id),
+        : _materialUse(other._materialUse),
+          _firstMaterialUniform(std::exchange(other._firstMaterialUniform, std::numeric_limits<i32>::max())),
+          _lastMaterialUniform(std::exchange(other._lastMaterialUniform, -1)),
+          _materialUniformIndices(std::move(other._materialUniformIndices)),
+          _materialUniforms(std::move(other._materialUniforms)),
+          _id(other._id),
           _programRevision(other._programRevision),
           _locations(std::move(other._locations)),
           _uniformNamesByType(std::move(other._uniformNamesByType)),
@@ -56,6 +62,11 @@ namespace rei::render
         }
 
         Delete();
+        _materialUse = other._materialUse;
+        _firstMaterialUniform = std::exchange(other._firstMaterialUniform, std::numeric_limits<i32>::max());
+        _lastMaterialUniform = std::exchange(other._lastMaterialUniform, -1);
+        _materialUniformIndices = std::move(other._materialUniformIndices);
+        _materialUniforms = std::move(other._materialUniforms);
         _id = other._id;
         _programRevision = other._programRevision;
         _vertexSource = std::move(other._vertexSource);
@@ -117,10 +128,12 @@ namespace rei::render
         : UniformBatch(shader, bindProgram, UploadPolicy::Always) {}
 
     Shader::UniformBatch::UniformBatch(const Shader& shader, const bool bindProgram, const UploadPolicy policy)
-        : _previous(uniformBatchShader), _previousCachedWriter(cachedUniformWriter)
+        : _previous(uniformBatchShader), _previousCachedWriter(cachedUniformWriter), _previousMaterialWriter(materialUniformWriter)
     {
         uniformBatchShader = &shader;
         cachedUniformWriter = policy == UploadPolicy::Changed ? &shader : nullptr;
+        materialUniformWriter = policy == UploadPolicy::Material ? &shader : nullptr;
+        if (materialUniformWriter) ++shader._materialUse;
         if (bindProgram && (shader._id == 0 || !IsProgramBound(shader))) shader.Bind();
     }
 
@@ -128,6 +141,7 @@ namespace rei::render
     {
         uniformBatchShader = _previous;
         cachedUniformWriter = _previousCachedWriter;
+        materialUniformWriter = _previousMaterialWriter;
     }
 
     void Shader::InvalidateProgramBinding()
@@ -160,6 +174,8 @@ namespace rei::render
     bool Shader::PrepareUniform(const i32 location, const UniformValueCache::Kind kind, const void* value, const size_t bytes) const
     {
         if (_id == 0 || location < 0) return false;
+        if (materialUniformWriter == this) TrackMaterialUniform(location, kind);
+        else if (location >= _firstMaterialUniform && location <= _lastMaterialUniform) ReleaseMaterialUniform(location);
         if (cachedUniformWriter == this)
         {
             RefreshUniformCache();
@@ -172,6 +188,61 @@ namespace rei::render
         return PrepareUniform(location);
     }
 
+    void Shader::TrackMaterialUniform(const i32 location, const UniformValueCache::Kind kind) const
+    {
+        const auto index = static_cast<size_t>(location);
+        if (index >= _materialUniformIndices.size()) _materialUniformIndices.resize(index + 1, -1);
+        auto& entry = _materialUniformIndices[index];
+        if (entry < 0)
+        {
+            MaterialUniform uniform{location, kind, _materialUse};
+            if (kind == UniformValueCache::Kind::Int)
+            {
+                std::array<i32, 16> values{};
+                glGetUniformiv(_id, location, values.data());
+                uniform.IntDefault = values[0];
+            }
+            else
+            {
+                glGetUniformfv(_id, location, uniform.FloatDefault.data());
+            }
+            _firstMaterialUniform = std::min(location, _firstMaterialUniform);
+            _lastMaterialUniform = std::max(location, _lastMaterialUniform);
+            _materialUniforms.push_back(uniform);
+            entry = static_cast<i32>(_materialUniforms.size() - 1);
+        }
+        else
+        {
+            _materialUniforms[entry].LastUse = _materialUse;
+        }
+    }
+
+    void Shader::ReleaseMaterialUniform(const i32 location) const
+    {
+        const auto entry = _materialUniformIndices[location];
+        if (entry >= 0) _materialUniforms[entry].LastUse = 0;
+    }
+
+    void Shader::RestoreUnusedMaterialUniforms() const
+    {
+        using Kind = UniformValueCache::Kind;
+        for (auto& uniform : _materialUniforms)
+        {
+            if (uniform.LastUse == 0 || uniform.LastUse == _materialUse) continue;
+            const auto& values = uniform.FloatDefault;
+            switch (uniform.Kind)
+            {
+            case Kind::Int: SetInt(uniform.Location, uniform.IntDefault); break;
+            case Kind::Float: SetFloat(uniform.Location, values[0]); break;
+            case Kind::Vector3: SetVector3(uniform.Location, {values[0], values[1], values[2]}); break;
+            case Kind::Color: SetLinearColor(uniform.Location, {values[0], values[1], values[2], values[3]}); break;
+            case Kind::Matrix4: SetMatrix4f(uniform.Location, glm::make_mat4(values.data())); break;
+            case Kind::Unknown: break;
+            }
+            uniform.LastUse = 0;
+        }
+    }
+
     void Shader::Delete() const
     {
         if (_id != 0) glDeleteProgram(_id);
@@ -179,6 +250,10 @@ namespace rei::render
         _programRevision = 0;
         _locations.clear();
         _uniformValues.Clear();
+        _firstMaterialUniform = std::numeric_limits<i32>::max();
+        _lastMaterialUniform = -1;
+        _materialUniformIndices.clear();
+        _materialUniforms.clear();
         if (boundShader == this) boundShader = nullptr;
         _uniformNamesByType.clear();
     }
@@ -252,10 +327,11 @@ namespace rei::render
 
     void Shader::SetMatrix4f(const i32 location, const glm::mat4& value) const
     {
-        const auto data = value_ptr(value);
         if (!PrepareUniform(location)) return;
+        if (materialUniformWriter == this) TrackMaterialUniform(location, UniformValueCache::Kind::Matrix4);
+        else if (location >= _firstMaterialUniform && location <= _lastMaterialUniform) ReleaseMaterialUniform(location);
         _uniformValues.Invalidate(location);
-        glUniformMatrix4fv(location, 1, GL_FALSE, data);
+        glUniformMatrix4fv(location, 1, GL_FALSE, value_ptr(value));
         profiling::RecordUniformUpload();
     }
 

@@ -9,7 +9,7 @@ namespace rei::render
     class UniformValueCache
     {
     public:
-        enum class Kind : u8 { Unknown, Int, Float, Vector3, Color };
+        enum class Kind : u8 { Unknown, Int, Float, Vector3, Color, Matrix4 };
 
         u64 GetRevision() const { return _revision; }
 
