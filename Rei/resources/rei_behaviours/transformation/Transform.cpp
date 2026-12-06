@@ -1,8 +1,10 @@
 #include "pch.h"
 
+#include <atomic>
 #include <cmath>
 
 #include "Transform.h"
+#include "Common/Profiling/ProfileMarkers.h"
 #include "Common/Transform/TransformChangedTag.h"
 #include "Common/Transform/TransformHierarchyUtility.h"
 
@@ -119,6 +121,7 @@ namespace rei
 
     void Transform::MarkChanged() const
     {
+        _worldMatrixVersion = 0;
         const auto entity = GetEntity();
         if (entity == ecs::NULL_ENTITY) return;
         const auto world = GetInternalWorld();
@@ -143,7 +146,7 @@ namespace rei
         }
 
         const auto& parentTransform = GET(_parentEntity, Transform);
-        SetLocalPosition(ToLocalPosition(parentTransform.CalculateWorldModelMatrix(), worldPosition));
+        SetLocalPosition(ToLocalPosition(parentTransform.GetWorldModelMatrix(), worldPosition));
     }
 
     void Transform::SetWorldRotation(const glm::quat& worldRotation)
@@ -179,7 +182,7 @@ namespace rei
                 REI_THROW("Parent entity is missing Transform")
             }
 
-            const auto parentMatrix = GET(_parentEntity, Transform).CalculateWorldModelMatrix();
+            const auto& parentMatrix = GET(_parentEntity, Transform).GetWorldModelMatrix();
             const auto determinant = glm::determinant(parentMatrix);
             if (!std::isfinite(determinant) || determinant == 0.0f) return false;
 
@@ -219,18 +222,17 @@ namespace rei
 
     math::Vector3 Transform::GetWorldPosition() const
     {
-        const auto worldMatrix = CalculateWorldModelMatrix();
-        return math::Vector3(worldMatrix[3]);
+        return math::Vector3(GetWorldModelMatrix()[3]);
     }
 
     math::Vector3 Transform::GetWorldScale() const
     {
-        return ExtractScale(CalculateWorldModelMatrix());
+        return ExtractScale(GetWorldModelMatrix());
     }
 
     glm::quat Transform::GetWorldRotation() const
     {
-        return ExtractRotation(CalculateWorldModelMatrix());
+        return ExtractRotation(GetWorldModelMatrix());
     }
 
     ecs::Entity Transform::GetParent() const
@@ -368,20 +370,43 @@ namespace rei
 
     glm::mat4 Transform::CalculateWorldModelMatrix() const
     {
-        ECS_WORLD(GetInternalWorld())
+        return GetWorldModelMatrix();
+    }
 
-        if (IS_DEAD(_parentEntity))
+    const glm::mat4& Transform::GetWorldModelMatrix() const
+    {
+        if (_parentEntity != ecs::NULL_ENTITY)
         {
-            return CalculateModelMatrix();
+            ECS_WORLD(GetInternalWorld())
+            if (IS_ALIVE(_parentEntity))
+            {
+                if (!HAS(_parentEntity, Transform))
+                {
+                    REI_THROW("Parent entity is missing Transform")
+                }
+
+                const auto& parent = GET(_parentEntity, Transform);
+                const auto& parentMatrix = parent.GetWorldModelMatrix();
+                const auto parentVersion = parent._worldMatrixVersion;
+                if (_worldMatrixVersion == 0 || _parentWorldMatrixVersion != parentVersion)
+                    CacheWorldModelMatrix(parentMatrix * CalculateModelMatrix(), parentVersion);
+                return _worldModelMatrix;
+            }
         }
 
-        if (!HAS(_parentEntity, Transform))
-        {
-            REI_THROW("Parent entity is missing Transform")
-        }
+        if (_worldMatrixVersion == 0 || _parentWorldMatrixVersion != 0)
+            CacheWorldModelMatrix(CalculateModelMatrix(), 0);
+        return _worldModelMatrix;
+    }
 
-        const auto& parentTransform = GET(_parentEntity, Transform);
-        return parentTransform.CalculateWorldModelMatrix() * CalculateModelMatrix();
+    void Transform::CacheWorldModelMatrix(const glm::mat4& matrix, const u64 parentVersion) const
+    {
+        // Versions also distinguish replacement Transform components on the same entity.
+        static std::atomic<u64> nextVersion{1};
+        _worldModelMatrix = matrix;
+        _parentWorldMatrixVersion = parentVersion;
+        _worldMatrixVersion = nextVersion.fetch_add(1, std::memory_order_relaxed);
+        profiling::Count(profiling::markers::WORLD_MATRIX_BUILDS.Id);
     }
 
     math::Vector3 Transform::GetForward() const

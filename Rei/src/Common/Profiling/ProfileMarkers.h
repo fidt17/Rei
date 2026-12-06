@@ -95,6 +95,7 @@ namespace rei::profiling::markers
     inline constexpr auto GPU_CASCADE_4_SAMPLES = MakeCounter("Rei.Gpu.Shadows.Directional.Cascade4.Samples");
     inline constexpr auto GPU_UNSUPPORTED = MakeCounter("Rei.Gpu.Unsupported");
     inline constexpr auto GPU_SKIPPED = MakeCounter("Rei.Gpu.Skipped");
+    inline constexpr auto WORLD_MATRIX_BUILDS = MakeCounter("Rei.Transform.WorldMatrix.Builds");
     inline constexpr auto DRAW_CALLS = MakeCounter("Rei.Draw.Calls");
     inline constexpr auto VERTICES = MakeCounter("Rei.Draw.SubmittedVertices");
     inline constexpr auto TRIANGLES = MakeCounter("Rei.Draw.Triangles");
@@ -131,7 +132,7 @@ namespace rei::profiling::markers
         GPU_DIRECTIONAL_SHADOWS_NS, GPU_DIRECTIONAL_SHADOWS_SAMPLES, GPU_SPOT_SHADOWS_NS, GPU_SPOT_SHADOWS_SAMPLES,
         GPU_CASCADE_1_NS, GPU_CASCADE_1_SAMPLES, GPU_CASCADE_2_NS, GPU_CASCADE_2_SAMPLES,
         GPU_CASCADE_3_NS, GPU_CASCADE_3_SAMPLES, GPU_CASCADE_4_NS, GPU_CASCADE_4_SAMPLES,
-        DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
+        WORLD_MATRIX_BUILDS, DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
         UNIFORMS_LIGHTING, UNIFORMS_CAMERA, UNIFORMS_OBJECT, UNIFORMS_MATERIAL, UNIFORMS_OTHER, TEXTURES, GLYPHS,
         UI_TEXT_DRAWS, UI_ITEMS, PICK_CANDIDATES, PICK_SELECTION_CANDIDATES, TASK_COUNT};
     static_assert(ALL.size() <= MAX_METRICS, "Built-in markers must fit the profiler registry.");

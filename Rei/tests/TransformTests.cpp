@@ -109,6 +109,7 @@ TEST_CASE("Engine clears the transform change tag after a serialized edit", "[na
             entity = GetEntityManager().CreateNewEntity("Transform change");
             const auto registry = GetInternalWorld()->GetRegistry();
             registry->Del<TransformChangedTag>(entity);
+            CheckVector(registry->Get<Transform>(entity).GetWorldPosition(), {0, 0, 0});
             const nlohmann::json position = {{"x", {{"Value", 3}}}, {"y", {{"Value", 4}}}, {"z", {{"Value", 5}}}};
             auto& behaviours = GetEntityManager().GetBehaviourRegistry();
             behaviours.SetBehaviourData(entity, behaviours.GetId<Transform>(), SerializedField("_position", position));
@@ -121,7 +122,7 @@ TEST_CASE("Engine clears the transform change tag after a serialized edit", "[na
         {
             const auto registry = GetInternalWorld()->GetRegistry();
             CHECK_FALSE(registry->Has<TransformChangedTag>(entity));
-            CheckVector(registry->Get<Transform>(entity).GetLocalPosition(), {3, 4, 5});
+            CheckVector(registry->Get<Transform>(entity).GetWorldPosition(), {3, 4, 5});
         });
         fixture.Stop();
     }, 15000, 1024);
@@ -274,6 +275,59 @@ TEST_CASE("Combined world pose handles roots and scaled parents and marks actual
     });
 }
 
+TEST_CASE("World matrix follows ancestor edits after transform change tags are cleared", "[native][transform][transform-cache][isolated]")
+{
+    Isolated([]
+    {
+        TransformFixture fixture;
+        const auto root = fixture.Add(1);
+        const auto parent = fixture.Add(2);
+        const auto child = fixture.Add(3);
+        fixture.At(root).SetLocalPosition({10, 0, 0});
+        fixture.At(parent).SetParent(root);
+        fixture.At(parent).SetLocalPosition({2, 0, 0});
+        fixture.At(child).SetParent(parent);
+        fixture.At(child).SetLocalPosition({1, 0, 0});
+        CheckVector(fixture.At(child).GetWorldPosition(), {13, 0, 0});
+
+        for (const auto entity : {root, parent, child}) fixture.Registry->Del<TransformChangedTag>(entity);
+        fixture.At(root).SetLocalPosition({20, 0, 0});
+        fixture.At(root).SetLocalScale({2, 2, 2});
+        fixture.At(root).SetRotation(Vector3(0, 0, 90));
+        fixture.Registry->Del<TransformChangedTag>(root);
+
+        const auto matrix = fixture.At(child).CalculateWorldModelMatrix();
+        CheckVector(Vector3(matrix[3]), {20, 6, 0});
+        CheckVector(fixture.At(child).GetWorldPosition(), {20, 6, 0});
+        CheckVector(fixture.At(child).GetWorldScale(), {2, 2, 2});
+        CheckRotation(fixture.At(child).GetWorldRotation(), glm::angleAxis(glm::radians(90.0f), glm::vec3(0, 0, 1)));
+
+        fixture.At(child).SetLocalPosition({2, 0, 0});
+        CheckVector(fixture.At(child).GetWorldPosition(), {20, 8, 0});
+    });
+}
+
+TEST_CASE("World matrix follows a replacement Transform on the same parent entity", "[native][transform][transform-cache][isolated]")
+{
+    Isolated([]
+    {
+        TransformFixture fixture;
+        const auto parent = fixture.Add(1);
+        const auto child = fixture.Add(2);
+        fixture.At(parent).SetLocalPosition({10, 0, 0});
+        fixture.At(child).SetLocalPosition({1, 2, 3});
+        fixture.At(child).SetParent(parent);
+        CheckVector(fixture.At(child).GetWorldPosition(), {11, 2, 3});
+
+        fixture.Registry->Del<Transform>(parent);
+        CHECK_THROWS(fixture.At(child).CalculateWorldModelMatrix());
+        fixture.At(parent) = Transform(1, parent);
+        fixture.At(parent).Reset();
+        fixture.At(parent).SetLocalPosition({20, 0, 0});
+        CheckVector(fixture.At(child).GetWorldPosition(), {21, 2, 3});
+    });
+}
+
 TEST_CASE("TRF-02 Direct reparent and detach preserve local transform", "[native][transform][coverage][coverage-next][isolated]")
 {
     Isolated([]
@@ -326,6 +380,7 @@ TEST_CASE("TRF-02 Destroyed parent becomes root without binding reused slot", "[
         fixture.At(parent).SetLocalPosition({10, 0, 0});
         fixture.At(child).SetLocalPosition({1, 2, 3});
         fixture.At(child).SetParent(parent);
+        CheckVector(fixture.At(child).GetWorldPosition(), {11, 2, 3});
         fixture.Registry->DestroyEntity(parent);
         fixture.WorldState->Refresh();
         const auto replacement = fixture.Add(3);

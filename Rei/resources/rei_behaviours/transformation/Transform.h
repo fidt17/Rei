@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "glm/detail/type_quat.hpp"
+#include "glm/mat4x4.hpp"
 
 namespace rei
 {
@@ -18,8 +19,14 @@ namespace rei
         glm::quat _quaternion{1.0f, 0.0f, 0.0f, 0.0f};
         ecs::Entity _parentEntity = ecs::NULL_ENTITY;
 
+        mutable glm::mat4 _worldModelMatrix{1};
+        mutable u64 _worldMatrixVersion = 0;
+        mutable u64 _parentWorldMatrixVersion = 0;
+
         bool UpdateLocalRotation(const glm::quat& rotation);
         void MarkChanged() const;
+        const glm::mat4& GetWorldModelMatrix() const;
+        void CacheWorldModelMatrix(const glm::mat4& matrix, u64 parentVersion) const;
 
     public:
         REI_API void Reset();
