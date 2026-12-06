@@ -11,7 +11,7 @@ namespace rei::render
     public:
         static constexpr i32 MAX_CASCADES = RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES;
 
-        explicit DirectionalLightDepthMap(FrameModelMatrices& modelMatrices) : _depthPass(1024, MAX_CASCADES, modelMatrices) {}
+        explicit DirectionalLightDepthMap(ShadowCasterList& casters) : _depthPass(1024, MAX_CASCADES, casters) {}
 
         bool Render(const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings);
         void Dispose();

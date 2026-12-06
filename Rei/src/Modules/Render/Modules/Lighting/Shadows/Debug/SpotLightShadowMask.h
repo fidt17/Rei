@@ -2,15 +2,17 @@
 
 #include "Common/Primitives.h"
 #include "glm/mat4x4.hpp"
+#include <span>
 
 namespace rei::render
 {
     class SpotLightDepthMap;
+    struct ShadowCaster;
 
     class SpotLightShadowMask
     {
     public:
-        void Render(const SpotLightDepthMap& map, const glm::mat4& worldToCameraClip);
+        void Render(const SpotLightDepthMap& map, const glm::mat4& worldToCameraClip, std::span<const ShadowCaster> casters);
         void Dispose();
 
     private:

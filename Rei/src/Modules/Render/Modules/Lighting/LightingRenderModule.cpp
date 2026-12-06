@@ -16,7 +16,7 @@ namespace rei::render
     }
 
     LightingRenderModule::LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule, FrameModelMatrices& modelMatrices)
-        : _cameraModule(cameraModule), _directionalDepthMap(modelMatrices), _spotDepthMap(modelMatrices)
+        : _cameraModule(cameraModule), _shadowCasters(modelMatrices), _directionalDepthMap(_shadowCasters), _spotDepthMap(_shadowCasters)
     {
     }
 
@@ -53,13 +53,14 @@ namespace rei::render
         if (!_spotDepthMap.RenderPreview(_snapshot.SpotLights, _snapshot.Settings.SpotShadows.Resolution)) return;
 
         if (mode == RenderMode::SpotLightDepth) _spotDepthPreview.Render(_spotDepthMap);
-        else _spotShadowMask.Render(_spotDepthMap, _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix());
+        else _spotShadowMask.Render(_spotDepthMap, _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix(), _shadowCasters.GetOrCollect());
     }
 
     void LightingRenderModule::OnAfterRender()
     {
         LightShaderBindings::UnbindShadowMaps(_shadowMaps);
         _shadowMaps = {};
+        _shadowCasters.Clear();
         _bindings.EndFrame();
         _selector.EndFrame();
     }

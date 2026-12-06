@@ -81,6 +81,19 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
 
         engine.OnEngineThread([&]
         {
+            ECS_WORLD(GetInternalWorld());
+            GET(caster, render::MeshRenderer).Disable();
+        });
+        REQUIRE(center(Capture(engine)) == lit);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(caster, render::MeshRenderer).Enable();
+        });
+        REQUIRE(center(Capture(engine)) == shadowed);
+
+        engine.OnEngineThread([&]
+        {
             auto registry = GetInternalWorld()->GetRegistry();
             registry->Get<render::MeshRenderer>(receiver).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
             registry->Get<render::DirectionalLight>(light).SetCastShadows(false);

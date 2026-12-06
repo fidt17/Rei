@@ -6,7 +6,8 @@
 
 namespace rei::render
 {
-    class FrameModelMatrices;
+    struct ShadowCaster;
+    class ShadowCasterList;
 
     class ShadowDepthPass
     {
@@ -17,8 +18,8 @@ namespace rei::render
             profiling::GpuTimer Timer;
         };
 
-        ShadowDepthPass(i32 resolution, i32 layerCapacity, FrameModelMatrices& modelMatrices)
-            : _modelMatrices(modelMatrices), _resolution(resolution), _layerCapacity(layerCapacity) {}
+        ShadowDepthPass(i32 resolution, i32 layerCapacity, ShadowCasterList& casters)
+            : _casters(casters), _resolution(resolution), _layerCapacity(layerCapacity) {}
 
         void SetResolution(i32 resolution);
         bool Render(std::span<const glm::mat4> worldToLight, std::span<LayerProfile> layerProfiles = {});
@@ -31,9 +32,9 @@ namespace rei::render
 
     private:
         bool Initialize();
-        void RenderLayer(i32 layer, const glm::mat4& worldToLight) const;
+        void RenderLayer(i32 layer, const glm::mat4& worldToLight, std::span<const ShadowCaster> casters) const;
 
-        FrameModelMatrices& _modelMatrices;
+        ShadowCasterList& _casters;
         i32 _resolution;
         i32 _layerCapacity;
         u32 _framebuffer = 0;

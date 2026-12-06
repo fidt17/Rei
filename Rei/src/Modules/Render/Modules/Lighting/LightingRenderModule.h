@@ -6,6 +6,7 @@
 #include "Modules/Render/RenderScenario/RenderMode.h"
 #include "Shadows/Debug/SpotLightDepthPreview.h"
 #include "Shadows/Debug/SpotLightShadowMask.h"
+#include "Shadows/Depth/ShadowCasterList.h"
 #include "Shadows/Maps/DirectionalLightDepthMap.h"
 #include "Shadows/Maps/SpotLightDepthMap.h"
 #include "rei_data_assets/render/RendererSettings.h"
@@ -34,6 +35,7 @@ namespace rei::render
         std::shared_ptr<CameraModule> _cameraModule;
 
         LightSnapshot _snapshot;
+        ShadowCasterList _shadowCasters;
         DirectionalLightDepthMap _directionalDepthMap;
         SpotLightDepthMap _spotDepthMap;
         SpotLightDepthPreview _spotDepthPreview;

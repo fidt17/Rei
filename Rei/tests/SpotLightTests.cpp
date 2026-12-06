@@ -8,6 +8,7 @@
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
+#include "Modules/Render/Modules/Lighting/Shadows/Depth/ShadowCasterList.h"
 #include "Modules/Render/Modules/Lighting/Shadows/Maps/SpotLightDepthMap.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
 #include "rei_behaviours/render/light/SpotLight.h"
@@ -400,7 +401,8 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             Refresh();
 
             render::FrameModelMatrices modelMatrices;
-            render::SpotLightDepthMap map(modelMatrices);
+            render::ShadowCasterList casters(modelMatrices);
+            render::SpotLightDepthMap map(casters);
             render::RendererSettings::SpotShadows shadows;
             render::LightSnapshot snapshot;
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
@@ -467,6 +469,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             registry->Get<render::SpotLight>(secondLight).SetCastShadows(true);
             Refresh();
             registry->Get<Transform>(mesh).SetRotation({0, 55, 0});
+            casters.Clear();
             glEnable(GL_POLYGON_OFFSET_FILL);
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
             REQUIRE(map.Render(snapshot.SpotLights, shadows));

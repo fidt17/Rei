@@ -1,8 +1,9 @@
 #include "pch.h"
 #include "ShadowDepthPass.h"
 #include "Common/Profiling/ProfileMarkers.h"
-#include "DepthPassMeshes.h"
-#include "Modules/Render/FrameModelMatrices.h"
+#include "ShadowCasterList.h"
+#include "Modules/Render/Mesh/Mesh.h"
+#include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 
 namespace
@@ -131,6 +132,7 @@ bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> world
 {
     if (worldToLight.empty() || worldToLight.size() > static_cast<size_t>(_layerCapacity) || !Initialize()) return false;
 
+    const auto casters = _casters.GetOrCollect();
     const ShadowRasterScope rasterScope(_framebuffer, _resolution, _program);
     for (i32 layer = 0; layer < static_cast<i32>(worldToLight.size()); ++layer)
     {
@@ -138,26 +140,28 @@ bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> world
         {
             auto& profile = layerProfiles[layer];
             REI_PROFILE_SCOPE(profile.Marker, profile.Timer);
-            RenderLayer(layer, worldToLight[layer]);
+            RenderLayer(layer, worldToLight[layer], casters);
         }
         else
         {
-            RenderLayer(layer, worldToLight[layer]);
+            RenderLayer(layer, worldToLight[layer], casters);
         }
     }
     return true;
 }
 
-void rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4& worldToLight) const
+void rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4& worldToLight, const std::span<const ShadowCaster> casters) const
 {
     glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
     constexpr f32 emptyDepth = 1.0f;
     glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
-    DrawDepthPassMeshes([&](const Transform& transform)
+    for (const auto& caster : casters)
     {
-        const auto modelToLightClip = worldToLight * _modelMatrices.Get(transform);
+        const auto modelToLightClip = worldToLight * caster.ModelMatrix;
         glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
-    });
+        for (const auto& mesh : caster.Meshes) mesh.Render();
+    }
+    profiling::Count(profiling::markers::SHADOW_CASTER_SUBMISSIONS.Id, casters.size());
 }
 
 void rei::render::ShadowDepthPass::Bind(const i32 unit)

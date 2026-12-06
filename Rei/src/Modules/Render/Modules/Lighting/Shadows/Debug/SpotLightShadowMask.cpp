@@ -2,9 +2,10 @@
 #include "SpotLightShadowMask.h"
 
 #include "Common/Profiling/ProfileMarkers.h"
-#include "../Depth/DepthPassMeshes.h"
+#include "../Depth/ShadowCasterList.h"
 #include "../Maps/SpotLightDepthMap.h"
-#include "Modules/Render/RenderTransform.h"
+#include "Modules/Render/Mesh/Mesh.h"
+#include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Shaders/ShaderGenerator.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
 
@@ -64,7 +65,7 @@ bool rei::render::SpotLightShadowMask::Initialize()
     return true;
 }
 
-void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, const glm::mat4& worldToCameraClip)
+void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, const glm::mat4& worldToCameraClip, const std::span<const ShadowCaster> casters)
 {
     if (!Initialize()) return;
 
@@ -92,14 +93,14 @@ void rei::render::SpotLightShadowMask::Render(const SpotLightDepthMap& map, cons
     glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
     glBindSampler(0, map.GetComparisonSampler());
 
-    DrawDepthPassMeshes([&](const Transform& transform)
+    for (const auto& caster : casters)
     {
-        const auto model = GetRenderModelMatrix(transform);
-        const auto modelToCameraClip = worldToCameraClip * model;
-        const auto modelToLightClip = map.GetWorldToLightClip() * model;
+        const auto modelToCameraClip = worldToCameraClip * caster.ModelMatrix;
+        const auto modelToLightClip = map.GetWorldToLightClip() * caster.ModelMatrix;
         glUniformMatrix4fv(_cameraMatrixLocation, 1, GL_FALSE, &modelToCameraClip[0][0]);
         glUniformMatrix4fv(_lightMatrixLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
-    });
+        for (const auto& mesh : caster.Meshes) mesh.Render();
+    }
 
     if (!depthTest) glDisable(GL_DEPTH_TEST);
     if (stencilTest) glEnable(GL_STENCIL_TEST);
