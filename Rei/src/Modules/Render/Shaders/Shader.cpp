@@ -17,6 +17,11 @@ namespace
     thread_local u64 uniformEpoch = 0;
     thread_local const rei::render::Shader* boundShader = nullptr;
     thread_local const void* boundContext = nullptr;
+
+    bool IsProgramBound(const rei::render::Shader& shader)
+    {
+        return boundShader == &shader && boundContext == glfwGetCurrentContext();
+    }
 }
 
 namespace rei::render
@@ -116,7 +121,7 @@ namespace rei::render
     {
         uniformBatchShader = &shader;
         cachedUniformWriter = policy == UploadPolicy::Changed ? &shader : nullptr;
-        if (bindProgram) shader.Bind();
+        if (bindProgram && (shader._id == 0 || !IsProgramBound(shader))) shader.Bind();
     }
 
     Shader::UniformBatch::~UniformBatch()
@@ -148,8 +153,7 @@ namespace rei::render
     bool Shader::PrepareUniform(const i32 location) const
     {
         if (_id == 0 || location < 0) return false;
-        const auto context = glfwGetCurrentContext();
-        if (uniformBatchShader != this || boundShader != this || boundContext != context) Bind();
+        if (uniformBatchShader != this || !IsProgramBound(*this)) Bind();
         return true;
     }
 

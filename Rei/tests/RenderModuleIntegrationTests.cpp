@@ -720,9 +720,24 @@ TEST_CASE("SHADER_CONTEXT01 shader batch rebinds shared programs when GL context
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         render::Shader::UniformBatch batch(*shader.Get());
         shader->SetFloat("_Shininess", 3);
+        i32 program = 0;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+        REQUIRE(program != 0);
         auto* second = glfwCreateWindow(32, 32, "shared uniform test", nullptr, fixture.Gl.Window());
         REQUIRE(second != nullptr);
         const auto other = std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)>(second, glfwDestroyWindow);
+        glfwMakeContextCurrent(second);
+        i32 currentProgram = -1;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgram);
+        REQUIRE(currentProgram == 0);
+        {
+            const render::Shader::UniformBatch secondContextBatch(*shader.Get());
+            glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgram);
+            REQUIRE(currentProgram == program);
+        }
+
+        glfwMakeContextCurrent(fixture.Gl.Window());
+        shader->SetFloat("_Shininess", 3);
         glfwMakeContextCurrent(second);
         glUseProgram(0);
         shader->SetFloat("_Shininess", 3);

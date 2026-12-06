@@ -358,10 +358,30 @@ TEST_CASE("Shader profiling counts issued GL calls and restores upload phases", 
     CHECK(value(markers::UNIFORMS_OTHER) == 5);
     CHECK(value(markers::UNIFORMS_LIGHTING) + value(markers::UNIFORMS_CAMERA) + value(markers::UNIFORMS_OBJECT) +
         value(markers::UNIFORMS_MATERIAL) + value(markers::UNIFORMS_OTHER) == value(markers::UNIFORMS));
-    CHECK(GlBindingSpy::UseCalls == 12);
+    CHECK(GlBindingSpy::UseCalls == 9);
     CHECK(value(markers::SHADER_USE_CALLS) == GlBindingSpy::UseCalls);
     CHECK(GlBindingSpy::ProgramSwitches == 1);
     profiler.Shutdown();
+}
+
+TEST_CASE("Shader batches reuse the current program and rebind after raw GL invalidation", "[material][material-binding][uniform-batch]")
+{
+    using rei::render::Shader;
+    GlBindingSpy spy;
+    auto shader = MakeBindingShader();
+    shader->SetViewMatrices(glm::mat4(1), glm::mat4(1), glm::mat4(1));
+    const auto program = GlBindingSpy::Program;
+    REQUIRE(program != 0);
+
+    Material material(shader);
+    material.Use();
+    REQUIRE(GlBindingSpy::UseCalls == 1);
+
+    glUseProgram(0);
+    Shader::InvalidateProgramBinding();
+    const Shader::UniformBatch batch(*shader.Get());
+    CHECK(GlBindingSpy::Program == program);
+    CHECK(GlBindingSpy::UseCalls == 3);
 }
 
 TEST_CASE("Shader batches upload repeated values and preserve tiny changes and signed zero", "[material][material-binding][uniform-batch]")
