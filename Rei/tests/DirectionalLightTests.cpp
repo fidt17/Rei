@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
+#include "Common/Math/ClipVolume.h"
+#include "glm/gtc/matrix_transform.hpp"
 #include "support/NativeRenderPipelineFixture.h"
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
 #include "rei_behaviours/render/light/DirectionalLight.h"
@@ -28,6 +30,30 @@ TEST_CASE("Directional gizmo draws parallel rays in the light's world direction"
             CHECK(glm::dot(shape.Inner[fin + 1] - tip, forward) < 0);
         }
     }
+}
+
+TEST_CASE("Directional shadow clip volume retains boxes touching orthographic planes", "[native][directional-light]")
+{
+    const auto projection = glm::ortho(-4.0f, 4.0f, -4.0f, 4.0f, 1.0f, 10.0f);
+    math::Bounds box;
+    box.Include({-0.5f, -0.5f, -0.5f});
+    box.Include({0.5f, 0.5f, 0.5f});
+    const auto intersects = [&](const glm::vec3& position)
+    {
+        return math::IntersectsClipVolume(box, projection * glm::translate(glm::mat4(1), position));
+    };
+
+    CHECK(intersects({4.5f, 0, -3}));
+    CHECK(intersects({0, -4.25f, -3}));
+    CHECK(intersects({0, 0, -10.5f}));
+    CHECK(intersects({0, 0, -0.5f}));
+    CHECK_FALSE(intersects({4.6f, 0, -3}));
+    CHECK_FALSE(intersects({0, -4.6f, -3}));
+    CHECK_FALSE(intersects({0, 0, -10.6f}));
+    CHECK_FALSE(intersects({0, 0, -0.4f}));
+
+    const auto mirrored = glm::scale(glm::translate(glm::mat4(1), {5, 0, -3}), {-2, 1, 1});
+    CHECK(math::IntersectsClipVolume(box, projection * mirrored));
 }
 
 TEST_CASE("Directional light casts an orthographic shadow and ignores light position", "[native][gl][lighting][directional-light][engine-integration][isolated]")
@@ -126,8 +152,22 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
             auto& perspective = registry->Get<render::Camera>(camera);
             perspective.SetPerspective(render::Perspective);
             perspective.REI_SET(SerializedField("_fov", 10.0f));
-            registry->Get<Transform>(caster).SetLocalScale({0.5f, 0.5f, 0.26f});
+            auto& casterTransform = registry->Get<Transform>(caster);
+            casterTransform.SetLocalScale({0.5f, 0.5f, 0.26f});
+            const auto casterToCamera = perspective.GetProjectionMatrix() * perspective.GetViewMatrix()
+                * casterTransform.CalculateWorldModelMatrix();
+            const auto firstCorner = casterToCamera * glm::vec4(-2, -2, 0, 1);
+            const auto side = firstCorner.x > 0 ? 1.0f : -1.0f;
+            for (const auto x : {-2.0f, 2.0f})
+            {
+                for (const auto y : {-2.0f, 2.0f})
+                {
+                    const auto corner = casterToCamera * glm::vec4(x, y, 0, 1);
+                    REQUIRE(side * corner.x > corner.w);
+                }
+            }
         });
+        REQUIRE(center(Capture(engine)) < lit / 2);
         const auto fullShadow = shadowAtDepth(87);
         const auto partialShadow = shadowAtDepth(95);
         const auto outsideShadowDistance = shadowAtDepth(101);

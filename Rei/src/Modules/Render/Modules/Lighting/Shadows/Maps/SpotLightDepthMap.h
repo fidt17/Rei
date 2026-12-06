@@ -13,7 +13,7 @@ namespace rei::render
     class SpotLightDepthMap
     {
     public:
-        explicit SpotLightDepthMap(ShadowCasterList& casters) : _depthPass(1024, MAX_LIGHTS, casters, ShadowDepthPass::CasterCulling::Projection) {}
+        explicit SpotLightDepthMap(ShadowCasterList& casters) : _depthPass(1024, MAX_LIGHTS, casters) {}
 
         bool Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings);
         bool RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution);

@@ -12,16 +12,15 @@ namespace rei::render
     class ShadowDepthPass
     {
     public:
-        enum class CasterCulling { Disabled, Projection };
-
         struct LayerProfile
         {
             u64 Marker;
+            u64 CasterSubmissions;
             profiling::GpuTimer Timer;
         };
 
-        ShadowDepthPass(i32 resolution, i32 layerCapacity, ShadowCasterList& casters, CasterCulling culling = CasterCulling::Disabled)
-            : _casters(casters), _culling(culling), _resolution(resolution), _layerCapacity(layerCapacity) {}
+        ShadowDepthPass(i32 resolution, i32 layerCapacity, ShadowCasterList& casters)
+            : _casters(casters), _resolution(resolution), _layerCapacity(layerCapacity) {}
 
         void SetResolution(i32 resolution);
         bool Render(std::span<const glm::mat4> worldToLight, std::span<LayerProfile> layerProfiles = {});
@@ -34,10 +33,9 @@ namespace rei::render
 
     private:
         bool Initialize();
-        void RenderLayer(i32 layer, const glm::mat4& worldToLight, std::span<const ShadowCaster> casters) const;
+        u64 RenderLayer(i32 layer, const glm::mat4& worldToLight, std::span<const ShadowCaster> casters) const;
 
         ShadowCasterList& _casters;
-        const CasterCulling _culling;
         i32 _resolution;
         i32 _layerCapacity;
         u32 _framebuffer = 0;

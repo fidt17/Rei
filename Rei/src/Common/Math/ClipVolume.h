@@ -25,12 +25,42 @@ namespace rei::math
             const auto padding = (std::max)(1.0f, magnitude) * (8 * std::numeric_limits<f32>::epsilon());
             return furthest < -padding;
         }
+
+        inline bool IntersectsOrthographic(const Bounds& bounds, const f32* clip)
+        {
+            for (u32 axis = 0; axis < 3; ++axis)
+            {
+                const auto x = clip[axis];
+                const auto y = clip[4 + axis];
+                const auto z = clip[8 + axis];
+                const auto offset = clip[12 + axis];
+                const auto low = x * (x < 0 ? bounds.Max.x : bounds.Min.x)
+                    + y * (y < 0 ? bounds.Max.y : bounds.Min.y)
+                    + z * (z < 0 ? bounds.Max.z : bounds.Min.z) + offset;
+                const auto high = x * (x < 0 ? bounds.Min.x : bounds.Max.x)
+                    + y * (y < 0 ? bounds.Min.y : bounds.Max.y)
+                    + z * (z < 0 ? bounds.Min.z : bounds.Max.z) + offset;
+                if (!(high < -1.0f || low > 1.0f)) continue;
+
+                const auto magnitude = std::abs(x) * (std::max)(std::abs(bounds.Min.x), std::abs(bounds.Max.x))
+                    + std::abs(y) * (std::max)(std::abs(bounds.Min.y), std::abs(bounds.Max.y))
+                    + std::abs(z) * (std::max)(std::abs(bounds.Min.z), std::abs(bounds.Max.z))
+                    + std::abs(offset) + 1.0f;
+                const auto padding = magnitude * (8 * std::numeric_limits<f32>::epsilon());
+                if (high < -1.0f - padding || low > 1.0f + padding) return false;
+            }
+            return true;
+        }
     }
 
     inline bool IntersectsClipVolume(const Bounds& bounds, const glm::mat4& localToClip)
     {
         if (!bounds.IsValid()) return true;
         const auto clip = glm::value_ptr(localToClip);
+        // With constant w = 1, one interval test covers both planes on an axis.
+        if (clip[3] == 0 && clip[7] == 0 && clip[11] == 0 && clip[15] == 1)
+            return clip_volume::IntersectsOrthographic(bounds, clip);
+
         // OpenGL clips against w +/- x, y, z before dividing by w.
         for (const u32 axis : {2u, 0u, 1u})
         {
