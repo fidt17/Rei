@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
+#include "Common/Profiling/ProfileMarkers.h"
 #include "support/NativeRenderPipelineFixture.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
@@ -305,6 +306,60 @@ TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overla
 
         engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Shaded); });
         expectCenter({255, 0, 0, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("GEOMETRY02 camera matrices upload once per shader and pass and follow camera motion", "[native][gl][engine-integration][renderer][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "renderer", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity camera = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            camera = CreateCamera();
+            CreateMesh(4, render::Color::Red());
+            const auto middle = CreateMesh(3, render::Color::Green());
+            const auto sharedShader = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_ASSET_ID);
+            const auto secondShader = GetAssetManager().CreateAsset<render::Shader>(render::Shader::CreateInstanceFrom(*sharedShader.Get()));
+            GET(middle, render::MeshRenderer).GetMaterial()->GetShaderAsset() = secondShader;
+            const auto nearMesh = CreateMesh(2, render::Color::Blue());
+            GET(nearMesh, Transform).SetLocalPosition({0, 0, 0.5f});
+
+            const auto overlay = CreateMesh(1, render::Color::White());
+            GET(overlay, Transform).SetLocalPosition({30, 0, 0});
+            GET(overlay, render::MeshRenderer).GetMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
+            Refresh();
+        });
+
+        const auto before = Capture(engine);
+        RequirePixel(Pixel(*before, before->Width / 2, before->Height / 2), {0, 0, 255, 255});
+
+        engine.OnEngineThread([] { REQUIRE(std::string_view(GetProfiler().RequestCapture(1).Status) == "queued"); });
+        engine.WaitForNextFrames(3);
+        const auto snapshot = GetProfiler().CopySnapshot(profiling::SnapshotView::LastCapture);
+        REQUIRE(snapshot.State == profiling::CaptureState::Complete);
+        REQUIRE(snapshot.SampleFrames == 1);
+        REQUIRE(snapshot.InvalidFrames == 0);
+        const auto metricValue = [&](const profiling::Descriptor& marker)
+        {
+            for (u32 i = 0; i < snapshot.MetricCount; ++i)
+                if (snapshot.Metrics[i].Id == marker.Id) return snapshot.Metrics[i].Value;
+            throw std::runtime_error("Missing geometry uniform counter");
+        };
+        CHECK(metricValue(profiling::markers::UNIFORMS_CAMERA) == 6);
+        CHECK(metricValue(profiling::markers::UNIFORMS_OBJECT) == 4);
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(camera, Transform).SetLocalPosition({100, 0, 0});
+        });
+        const auto after = Capture(engine);
+        RequirePixel(Pixel(*after, after->Width / 2, after->Height / 2), {0, 0, 0, 255});
         engine.Stop();
     }, 30000, 1024);
 }
