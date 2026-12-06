@@ -21,6 +21,7 @@ namespace rei::render
         REI_API void REI_SET(const nlohmann::json& data);
 
         REI_API void Use() const;
+        bool SupportsMeshInstancing() const;
 
         REI_API assets::AssetRef<Shader>& GetShaderAsset();
         REI_API const assets::AssetRef<Shader>& GetShaderAsset() const;
@@ -56,11 +57,13 @@ namespace rei::render
             return current != nullptr && std::memcmp(current, &value, sizeof(T)) == 0;
         }
 
-        void SyncShaderBindings() const;
+        friend class GeometryRenderModule;
+        void Use(const Shader& shader) const;
+        void SyncShaderBindings(const Shader& shader) const;
         const assets::AssetRef<Texture>& GetWhiteFallbackTexture() const;
-        std::unordered_set<std::string> BindTextures() const;
-        void ApplyShaderProperties(std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const;
-        void BindMissingTextureUniforms(const std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const;
+        std::unordered_set<std::string> BindTextures(const Shader& shader) const;
+        void ApplyShaderProperties(const Shader& shader, std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const;
+        void BindMissingTextureUniforms(const Shader& shader, const std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const;
         void LoadSerializableFields(const nlohmann::json& data);
         void UpdatePropertyBinding(const std::string& name, const nlohmann::json& value);
 

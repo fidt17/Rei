@@ -41,7 +41,7 @@ rei::render::DefaultRenderScenario::DefaultRenderScenario(
       _cameraModule(std::make_shared<CameraModule>()),
       _gizmos(std::make_shared<Gizmos>(_cameraModule)),
       _bvh(std::make_shared<BVHRenderModule>(_gizmos)),
-      _lighting(std::make_shared<LightingRenderModule>(_cameraModule, _modelMatrices)),
+      _lighting(std::make_shared<LightingRenderModule>(_cameraModule)),
       _geometry(*_cameraModule, *_lighting, _modelMatrices),
       _outline(std::make_shared<OutlineRenderModule>(_cameraModule)),
       _postProcessingModule(std::make_shared<PostProcessingModule>(_cameraModule)),
@@ -152,14 +152,16 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
     _outline->RenderPass();
     {
         const FrameModelMatrices::Scope matrices(_modelMatrices);
-        _lighting->RenderShadowMaps();
-        RenderHdrScene();
+        const auto meshes = _frameMeshes.Collect(_modelMatrices);
+        _lighting->RenderShadowMaps(meshes);
+        RenderHdrScene(meshes);
+        _frameMeshes.Clear();
     }
     RenderSceneHelpers();
     RenderToScreen();
 }
 
-void rei::render::DefaultRenderScenario::RenderHdrScene()
+void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const FrameMesh> meshes)
 {
     _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight());
     SetBackgroundColor(_cameraModule->GetBackgroundColor());
@@ -171,7 +173,8 @@ void rei::render::DefaultRenderScenario::RenderHdrScene()
         _gridRenderModule->DrawGrids();
     }
 
-    RenderSceneGeometry();
+    REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
+    _geometry.RenderScene(meshes, (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
 }
 
 void rei::render::DefaultRenderScenario::RenderSceneHelpers()
@@ -245,7 +248,8 @@ void rei::render::DefaultRenderScenario::RenderSpotLightPreview(const RenderMode
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     constexpr f32 background[] = {0.025f, 0.025f, 0.025f, 1.0f};
     glClearBufferfv(GL_COLOR, 0, background);
-    _lighting->RenderSpotLightPreview(mode);
+    _lighting->RenderSpotLightPreview(mode, _frameMeshes.Collect(_modelMatrices));
+    _frameMeshes.Clear();
 }
 
 void rei::render::DefaultRenderScenario::Dispose()

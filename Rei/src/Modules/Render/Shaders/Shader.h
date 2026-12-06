@@ -3,6 +3,7 @@
 #include "UniformValueCache.h"
 #include <array>
 #include <limits>
+#include <memory>
 #include <vector>
 #include <unordered_map>
 
@@ -64,6 +65,8 @@ namespace rei::render
         // References expire when the program is deleted, moved or recreated.
         REI_API const std::vector<std::string>& GetUniformNamesByType(u32 uniformType) const;
         
+        const Shader* GetMeshInstancedVariant() const;
+
         static REI_API Shader CreateInstanceFrom(const Shader& source);
         
     private:
@@ -103,5 +106,7 @@ namespace rei::render
 
         std::string _vertexSource;
         std::string _fragmentSource;
+        mutable std::unique_ptr<Shader> _meshInstancedVariant;
+        mutable bool _meshInstancingChecked = false;
     };
 }

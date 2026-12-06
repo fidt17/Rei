@@ -13,10 +13,10 @@ namespace rei::render
     class SpotLightDepthMap
     {
     public:
-        explicit SpotLightDepthMap(ShadowCasterList& casters) : _depthPass(1024, MAX_LIGHTS, casters) {}
+        SpotLightDepthMap() : _depthPass(1024, MAX_LIGHTS) {}
 
-        bool Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings);
-        bool RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution);
+        bool Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings, std::span<const ShadowCaster> casters);
+        bool RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution, std::span<const ShadowCaster> casters);
         void Dispose();
 
         static constexpr i32 MAX_LIGHTS = RendererSettings::MAX_SPOT_SHADOW_CASTERS;
@@ -41,7 +41,7 @@ namespace rei::render
             f32 ConeSlope = 0;
         };
 
-        bool Render(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution, i32 limit, bool requireShadowCaster);
+        bool Render(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution, i32 limit, bool requireShadowCaster, std::span<const ShadowCaster> casters);
         void UpdateProjections(std::span<const LightSnapshot::SpotLightData> lights, i32 limit, bool requireShadowCaster);
 
         static constexpr f32 NEAR_CLIP = 0.10f;

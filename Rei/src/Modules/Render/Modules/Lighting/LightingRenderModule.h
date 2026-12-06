@@ -14,24 +14,31 @@
 namespace rei::render
 {
     class CameraModule;
-    class FrameModelMatrices;
+    struct FrameMesh;
     class Shader;
 
     class LightingRenderModule
     {
     public:
-        LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule, FrameModelMatrices& modelMatrices);
+        explicit LightingRenderModule(const std::shared_ptr<CameraModule>& cameraModule);
 
         void OnBeforeRender(const RendererSettings& settings = RendererSettings::Fallback());
-        void RenderShadowMaps();
-        void RenderSpotLightPreview(RenderMode mode);
+        void RenderShadowMaps(std::span<const FrameMesh> meshes);
+        void RenderSpotLightPreview(RenderMode mode, std::span<const FrameMesh> meshes);
         void OnAfterRender();
         void Dispose();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {},
             const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
 
+        LightShaderBindings::ObjectLights SelectLights(const Shader& shader, const math::Bounds& bounds,
+            const glm::mat4& modelMatrix, ecs::Entity object) const;
+        void ApplyLights(const Shader& shader, const LightShaderBindings::ObjectLights& selected) const;
+
     private:
+        LightShaderBindings::ObjectLights SelectLights(const LightShaderBindings::Program& program, const math::Bounds& bounds,
+            const glm::mat4& modelMatrix, ecs::Entity object) const;
+
         std::shared_ptr<CameraModule> _cameraModule;
 
         LightSnapshot _snapshot;

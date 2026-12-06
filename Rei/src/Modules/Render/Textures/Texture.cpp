@@ -33,7 +33,8 @@ rei::render::Texture::Texture(Texture&& other) noexcept
       _colorSpace(other._colorSpace),
       _rawData(std::move(other._rawData)),
       _textureTag(std::move(other._textureTag)),
-      _type(other._type)
+      _type(other._type),
+      _opaque(other._opaque)
 {
 }
 
@@ -49,6 +50,7 @@ rei::render::Texture& rei::render::Texture::operator=(Texture&& other) noexcept
     _rawData = std::move(other._rawData);
     _textureTag = std::move(other._textureTag);
     _type = other._type;
+    _opaque = other._opaque;
     return *this;
 }
 
@@ -86,6 +88,17 @@ void rei::render::Texture::PostLoad()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
+    _opaque = format == GL_RGB;
+    if (format == GL_RGBA && !_rawData.empty())
+    {
+        _opaque = true;
+        for (size_t alpha = 3; alpha < _rawData.size(); alpha += 4)
+        {
+            if (_rawData[alpha] == 255) continue;
+            _opaque = false;
+            break;
+        }
+    }
     _rawData.clear();
     _rawData.shrink_to_fit();
 }

@@ -88,18 +88,22 @@ namespace rei::render
 
     void Material::Use() const
     {
-        REI_PROFILE_SCOPE(profiling::markers::MATERIAL.Id);
         if (!_shader.IsLoaded())
         {
             LOG_ERROR("Shader {} is not loaded. Cannot use this material", _shader.Id);
             return;
         }
 
+        Use(GetShader());
+    }
+
+    void Material::Use(const Shader& shader) const
+    {
+        REI_PROFILE_SCOPE(profiling::markers::MATERIAL.Id);
         profiling::Count(profiling::markers::MATERIAL_BINDS.Id);
-        const auto& shader = GetShader();
         Shader::UniformBatch uniforms(shader, true, Shader::UniformBatch::UploadPolicy::Material);
         profiling::UniformPhaseScope phase(profiling::UniformPhase::Material);
-        SyncShaderBindings();
+        SyncShaderBindings(shader);
         shader.RestoreUnusedMaterialUniforms();
 
         if (UseDepth())
@@ -239,14 +243,12 @@ namespace rei::render
         return material;
     }
 
-    void Material::SyncShaderBindings() const
+    void Material::SyncShaderBindings(const Shader& shader) const
     {
-        if (!_shader.IsLoaded()) return;
-
-        auto boundTextureUniforms = BindTextures();
+        auto boundTextureUniforms = BindTextures(shader);
         auto textureSlot = static_cast<i32>(_textures.size());
-        ApplyShaderProperties(boundTextureUniforms, textureSlot);
-        BindMissingTextureUniforms(boundTextureUniforms, textureSlot);
+        ApplyShaderProperties(shader, boundTextureUniforms, textureSlot);
+        BindMissingTextureUniforms(shader, boundTextureUniforms, textureSlot);
     }
 
     const assets::AssetRef<Texture>& Material::GetWhiteFallbackTexture() const
@@ -260,7 +262,7 @@ namespace rei::render
         return _whiteFallback;
     }
 
-    std::unordered_set<std::string> Material::BindTextures() const
+    std::unordered_set<std::string> Material::BindTextures(const Shader& shader) const
     {
         REI_PROFILE_SCOPE(profiling::markers::MATERIAL_TEXTURES.Id);
         std::unordered_set<std::string> boundTextureUniforms;
@@ -304,7 +306,7 @@ namespace rei::render
             }
 
             const auto uniformName = textureName + number;
-            _shader->SetInt(uniformName, i);
+            shader.SetInt(uniformName, i);
             texturePtr->Use(i);
             boundTextureUniforms.insert(uniformName);
         }
@@ -312,10 +314,9 @@ namespace rei::render
         return boundTextureUniforms;
     }
 
-    void Material::ApplyShaderProperties(std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
+    void Material::ApplyShaderProperties(const Shader& shader, std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
     {
         REI_PROFILE_SCOPE(profiling::markers::MATERIAL_PROPERTIES.Id);
-        const auto& shader = GetShader();
         for (const auto& [uniformName, binding] : _propertyBindings)
         {
             const auto location = shader.GetLocation(uniformName);
@@ -357,16 +358,16 @@ namespace rei::render
         }
     }
 
-    void Material::BindMissingTextureUniforms(const std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
+    void Material::BindMissingTextureUniforms(const Shader& shader, const std::unordered_set<std::string>& boundTextureUniforms, i32& textureSlot) const
     {
         REI_PROFILE_SCOPE(profiling::markers::MATERIAL_FALLBACK_TEXTURES.Id);
-        const auto& samplerUniformNames = _shader->GetUniformNamesByType(GL_SAMPLER_2D);
+        const auto& samplerUniformNames = shader.GetUniformNamesByType(GL_SAMPLER_2D);
         for (const auto& uniformName : samplerUniformNames)
         {
             if (uniformName.empty() || boundTextureUniforms.contains(uniformName)) continue;
             const auto& fallbackTexture = GetWhiteFallbackTexture();
             if (!fallbackTexture.IsLoaded()) return;
-            _shader->SetInt(uniformName, textureSlot);
+            shader.SetInt(uniformName, textureSlot);
             fallbackTexture->Use(textureSlot++);
         }
     }

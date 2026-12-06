@@ -8,7 +8,7 @@ namespace rei::math { class Bounds; }
 
 namespace rei::render
 {
-    class FrameModelMatrices;
+    struct FrameMesh;
     class Mesh;
 
     struct ShadowCaster
@@ -21,14 +21,10 @@ namespace rei::render
     class ShadowCasterList
     {
     public:
-        explicit ShadowCasterList(FrameModelMatrices& modelMatrices) : _modelMatrices(modelMatrices) {}
-
-        std::span<const ShadowCaster> GetOrCollect();
-        void Clear();
+        std::span<const ShadowCaster> Collect(std::span<const FrameMesh> meshes);
+        void Clear() { _casters.clear(); }
 
     private:
-        FrameModelMatrices& _modelMatrices;
         std::vector<ShadowCaster> _casters;
-        bool _collected = false;
     };
 }

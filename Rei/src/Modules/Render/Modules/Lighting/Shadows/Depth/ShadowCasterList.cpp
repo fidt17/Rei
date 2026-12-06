@@ -2,39 +2,22 @@
 #include "ShadowCasterList.h"
 
 #include "Common/Profiling/ProfileMarkers.h"
-#include "Ecs/Ecs.h"
-#include "Ecs/World.h"
-#include "Engine/Services.h"
-#include "Modules/Components/ActiveTag.h"
-#include "Modules/Render/FrameModelMatrices.h"
-#include "rei_behaviours/render/MeshRenderer.h"
+#include "Modules/Render/FrameMeshCollector.h"
+#include "Modules/Render/Material/Material.h"
+#include "Modules/Render/Model/Model.h"
 
 namespace rei::render
 {
-    std::span<const ShadowCaster> ShadowCasterList::GetOrCollect()
+    std::span<const ShadowCaster> ShadowCasterList::Collect(const std::span<const FrameMesh> meshes)
     {
-        if (_collected) return _casters;
-
         REI_PROFILE_SCOPE(profiling::markers::SHADOW_COLLECT_CASTERS.Id);
-        ECS_WORLD(GetInternalWorld());
-        const auto renderers = FILTER(MeshRenderer, ActiveTag);
-        FOR(entity, renderers)
+        Clear();
+        for (const auto& mesh : meshes)
         {
-            auto& renderer = GET(entity, MeshRenderer);
-            if (!renderer.IsEnabled()) continue;
-            const auto* model = renderer.GetModel().Get();
-            if (model == nullptr || !renderer.GetRenderMaterial().UseDepth()) continue;
-
-            _casters.push_back({model->GetMeshes(), _modelMatrices.Get(renderer.GetTransform()), model->GetBounds()});
+            if (!mesh.DrawMaterial.UseDepth()) continue;
+            _casters.push_back({mesh.ModelAsset.GetMeshes(), mesh.ModelMatrix, mesh.ModelAsset.GetBounds()});
         }
-        _collected = true;
         profiling::Count(profiling::markers::SHADOW_CASTERS.Id, _casters.size());
         return _casters;
-    }
-
-    void ShadowCasterList::Clear()
-    {
-        _casters.clear();
-        _collected = false;
     }
 }

@@ -788,6 +788,9 @@
     <ClInclude Include="src\Modules\Render\CustomRenderModule.h" />
     <ClInclude Include="src\Modules\Render\RenderContext.h" />
     <ClInclude Include="src\Modules\Render\Batching\InstancedQuadBatch.h" />
+    <ClInclude Include="src\Modules\Render\FrameMeshCollector.h" />
+    <ClInclude Include="src\Modules\Render\Batching\MeshDrawBatch.h" />
+    <ClInclude Include="src\Modules\Render\Batching\MeshBatchBuilder.h" />
     <ClInclude Include="src\Modules\Render\Renderer.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\BaseRenderScenario.h" />
     <ClInclude Include="src\Modules\Render\Modules\CameraModule.h" />
@@ -897,6 +900,12 @@
     <ClCompile Include="src\Modules\Render\FrameModelMatrices.cpp" />
     <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
     <ClCompile Include="src\Modules\Render\Batching\InstancedQuadBatch.cpp" />
+    <ClCompile Include="src\Modules\Render\FrameMeshCollector.cpp" />
+    <ClCompile Include="src\Modules\Render\Batching\MeshBatchBuilder.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\GeometryMeshPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Shaders\MeshShaderVariant.cpp" />
+    <ClCompile Include="src\Modules\Render\Material\MaterialInstancing.cpp" />
+    <ClCompile Include="src\Modules\Render\Mesh\MeshInstancing.cpp" />
     <ClCompile Include="src\Common\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">Create</PrecompiledHeader>

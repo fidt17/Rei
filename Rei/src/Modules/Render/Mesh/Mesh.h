@@ -2,6 +2,8 @@
 #include "Face.h"
 #include "MeshBVHNode.h"
 #include "Vertex.h"
+#include "glm/mat4x4.hpp"
+#include <span>
 
 namespace rei::render
 {
@@ -26,8 +28,15 @@ namespace rei::render
         REI_API void Dispose() const;
 
         REI_API void Render() const;
+        void UploadInstances(std::span<const glm::mat4> transforms) const;
+        void RenderUploadedInstances(size_t first, size_t count) const;
 
     private:
+        static void ConfigureVertexAttributes();
+        void InitializeInstancing() const;
+
+        mutable u32 _instanceVao = 0;
+        mutable u32 _instanceBuffer = 0;
         bool _didSetupBvh = false;
         bool _didSetupOpenGlObjects = false;
 

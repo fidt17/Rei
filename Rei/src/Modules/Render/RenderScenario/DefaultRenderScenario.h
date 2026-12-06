@@ -7,6 +7,7 @@
 #include "FrameBuffer.h"
 #include "Modules/Render/CustomRenderModule.h"
 #include "Modules/Render/FrameModelMatrices.h"
+#include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Modules/BVHRenderModule.h"
 #include "Modules/Render/Modules/CameraModule.h"
@@ -39,7 +40,7 @@ namespace rei::render
     private:
         void RenderScene(RenderMode mode);
         void RenderInNormalMode();
-        void RenderHdrScene();
+        void RenderHdrScene(std::span<const FrameMesh> meshes);
         void RenderSceneHelpers();
         void RenderToScreen() const;
         void RenderSceneGeometry() const;
@@ -63,6 +64,7 @@ namespace rei::render
         std::shared_ptr<Gizmos> _gizmos;
         std::shared_ptr<BVHRenderModule> _bvh;
         FrameModelMatrices _modelMatrices;
+        FrameMeshCollector _frameMeshes;
         std::shared_ptr<LightingRenderModule> _lighting;
         GeometryRenderModule _geometry;
         std::shared_ptr<OutlineRenderModule> _outline;

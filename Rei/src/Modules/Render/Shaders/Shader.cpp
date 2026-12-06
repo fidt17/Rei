@@ -46,7 +46,9 @@ namespace rei::render
           _locations(std::move(other._locations)),
           _uniformNamesByType(std::move(other._uniformNamesByType)),
           _vertexSource(std::move(other._vertexSource)),
-          _fragmentSource(std::move(other._fragmentSource))
+          _fragmentSource(std::move(other._fragmentSource)),
+          _meshInstancedVariant(std::move(other._meshInstancedVariant)),
+          _meshInstancingChecked(std::exchange(other._meshInstancingChecked, false))
     {
         other._id = 0;
         other._programRevision = 0;
@@ -71,6 +73,8 @@ namespace rei::render
         _programRevision = other._programRevision;
         _vertexSource = std::move(other._vertexSource);
         _fragmentSource = std::move(other._fragmentSource);
+        _meshInstancedVariant = std::move(other._meshInstancedVariant);
+        _meshInstancingChecked = std::exchange(other._meshInstancingChecked, false);
         _locations = std::move(other._locations);
         _uniformNamesByType = std::move(other._uniformNamesByType);
         other._id = 0;
@@ -245,6 +249,8 @@ namespace rei::render
 
     void Shader::Delete() const
     {
+        _meshInstancedVariant.reset();
+        _meshInstancingChecked = false;
         if (_id != 0) glDeleteProgram(_id);
         _id = 0;
         _programRevision = 0;

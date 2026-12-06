@@ -30,19 +30,19 @@ void rei::render::SpotLightDepthMap::UpdateProjections(std::span<const LightSnap
     }
 }
 
-bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings)
+bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings, const std::span<const ShadowCaster> casters)
 {
     REI_PROFILE_SCOPE(profiling::markers::SPOT_SHADOWS.Id, _gpuShadows);
 
-    return Render(lights, settings.Resolution, std::clamp(settings.MaxCasters, 0, MAX_LIGHTS), true);
+    return Render(lights, settings.Resolution, std::clamp(settings.MaxCasters, 0, MAX_LIGHTS), true, casters);
 }
 
-bool rei::render::SpotLightDepthMap::RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, const i32 resolution)
+bool rei::render::SpotLightDepthMap::RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, const i32 resolution, const std::span<const ShadowCaster> casters)
 {
-    return Render(lights, resolution, 1, false);
+    return Render(lights, resolution, 1, false, casters);
 }
 
-bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotLightData> lights, const i32 resolution, const i32 limit, const bool requireShadowCaster)
+bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotLightData> lights, const i32 resolution, const i32 limit, const bool requireShadowCaster, const std::span<const ShadowCaster> casters)
 {
     UpdateProjections(lights, limit, requireShadowCaster);
     if (_layerCount == 0) return false;
@@ -50,7 +50,7 @@ bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotL
     std::array<glm::mat4, MAX_LIGHTS> matrices;
     for (i32 layer = 0; layer < _layerCount; ++layer)
         matrices[layer] = _projections[layer].WorldToLightClip;
-    return _depthPass.Render({matrices.data(), static_cast<size_t>(_layerCount)});
+    return _depthPass.Render({matrices.data(), static_cast<size_t>(_layerCount)}, casters, {}, profiling::markers::SPOT_SHADOW_MESH_DRAWS.Id);
 }
 
 void rei::render::SpotLightDepthMap::Dispose()

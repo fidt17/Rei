@@ -89,6 +89,12 @@
     <ClCompile Include="resources\rei_behaviours\render\light\SpotLight.cpp" />
     <ClCompile Include="resources\rei_behaviours\render\light\DirectionalLight.cpp" />
     <ClCompile Include="src\Modules\Render\FrameModelMatrices.cpp" />
+    <ClCompile Include="src\Modules\Render\FrameMeshCollector.cpp" />
+    <ClCompile Include="src\Modules\Render\Batching\MeshBatchBuilder.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\GeometryMeshPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Shaders\MeshShaderVariant.cpp" />
+    <ClCompile Include="src\Modules\Render\Material\MaterialInstancing.cpp" />
+    <ClCompile Include="src\Modules\Render\Mesh\MeshInstancing.cpp" />
     <ClCompile Include="src\Modules\Render\RenderTransform.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Frame\LightCollector.cpp">
       <Filter>src\Modules\Render\Modules\Lighting\Frame</Filter>
@@ -245,6 +251,9 @@
     <ClInclude Include="src\Modules\Editor\Actions\EntitySubtreeAction.h" />
     <ClInclude Include="src\Modules\Editor\Actions\EntityRotateAction.h" />
     <ClInclude Include="src\Modules\Render\FrameModelMatrices.h" />
+    <ClInclude Include="src\Modules\Render\FrameMeshCollector.h" />
+    <ClInclude Include="src\Modules\Render\Batching\MeshDrawBatch.h" />
+    <ClInclude Include="src\Modules\Render\Batching\MeshBatchBuilder.h" />
     <ClInclude Include="src\Modules\Render\RenderTransform.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\LightGizmoGeometry.h">
       <Filter>src\Modules\Render\Modules\Lighting</Filter>

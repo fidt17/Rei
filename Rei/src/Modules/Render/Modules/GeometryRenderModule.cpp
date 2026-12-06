@@ -34,6 +34,13 @@ namespace rei::render
     {
     }
 
+    void GeometryRenderModule::RenderScene(const std::span<const FrameMesh> meshes, const i32 minSortingOrder, const i32 maxSortingOrder)
+    {
+        ModelUniformLocations modelLocations;
+        RenderSceneMeshes(meshes, minSortingOrder, maxSortingOrder, modelLocations);
+        RenderComponents<SpriteRenderer>(minSortingOrder, maxSortingOrder, modelLocations);
+    }
+
     void GeometryRenderModule::Render(const i32 minSortingOrder, const i32 maxSortingOrder) const
     {
         ModelUniformLocations modelLocations;
@@ -95,9 +102,18 @@ namespace rei::render
     void GeometryRenderModule::SetObjectShaderData(const Shader& shader, const Transform& transform, const assets::AssetRef<Model>& model,
         const ecs::Entity entity, ModelUniformLocations& modelLocations) const
     {
-        const auto modelMatrix = _modelMatrices.Get(transform);
-        _lighting.SetLightValues(shader, model.IsLoaded() ? model->GetBounds() : math::Bounds{}, modelMatrix, entity);
+        SetObjectShaderData(shader, _modelMatrices.Get(transform), model.Get(), entity, modelLocations);
+    }
 
+    void GeometryRenderModule::SetObjectShaderData(const Shader& shader, const glm::mat4& modelMatrix, const Model* model,
+        const ecs::Entity entity, ModelUniformLocations& modelLocations) const
+    {
+        _lighting.SetLightValues(shader, model != nullptr ? model->GetBounds() : math::Bounds{}, modelMatrix, entity);
+        SetModelMatrices(shader, modelMatrix, modelLocations);
+    }
+
+    void GeometryRenderModule::SetModelMatrices(const Shader& shader, const glm::mat4& modelMatrix, ModelUniformLocations& modelLocations) const
+    {
         REI_PROFILE_SCOPE(profiling::markers::OBJECT_DATA.Id);
         const auto [location, firstUse] = modelLocations.try_emplace(shader.GetProgramRevision(), -1);
         if (firstUse)

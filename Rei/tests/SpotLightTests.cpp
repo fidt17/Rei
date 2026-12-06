@@ -10,6 +10,7 @@
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
 #include "Modules/Render/Modules/Gizmos.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
+#include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/Modules/Lighting/Shadows/Depth/ShadowCasterList.h"
 #include "Modules/Render/Modules/Lighting/Shadows/Maps/SpotLightDepthMap.h"
 #include "Modules/Render/RenderScenario/FrameBuffer.h"
@@ -413,6 +414,61 @@ TEST_CASE("SPOT_PREVIEW01 depth and shadow mask previews produce different pixel
     }, 30000, 1024);
 }
 
+TEST_CASE("MESH_BATCH02 instanced and separate shadow draws produce equal depth", "[native][gl][engine-integration][spotlight][mesh-batching][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "instanced spot casters", PrepareRenderResources);
+        engine.Start();
+        engine.OnEngineThread([]
+        {
+            CreateCamera();
+            const auto left = CreateMesh(6, render::Color::White());
+            const auto right = CreateMesh(6, render::Color::White());
+            ECS_WORLD(GetInternalWorld());
+            GET(left, Transform).SetLocalPosition({-1.7f, 0, 0});
+            GET(right, Transform).SetLocalPosition({1.7f, 0, 0});
+            const auto separateModel = GET(right, render::MeshRenderer).GetModel();
+            GET(right, render::MeshRenderer).SetModel(GET(left, render::MeshRenderer).GetModel());
+            const auto light = CreateEntity("instanced spot");
+            GetEntityManager().AddBehaviour(light, 7311, nlohmann::json(), false);
+            auto& spot = GET(light, render::SpotLight);
+            spot.SetCastShadows(true);
+            Refresh();
+
+            render::FrameModelMatrices matrices;
+            render::FrameMeshCollector meshes;
+            render::ShadowCasterList casters;
+            render::SpotLightDepthMap map;
+            render::RendererSettings::SpotShadows settings;
+            settings.Resolution = 128;
+            render::LightSnapshot snapshot;
+            render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
+            const auto depth = [&]
+            {
+                REQUIRE(map.Render(snapshot.SpotLights, settings, casters.Collect(meshes.Collect(matrices))));
+                std::vector<f32> data(settings.Resolution * settings.Resolution * render::SpotLightDepthMap::MAX_LIGHTS);
+                i32 previousTexture;
+                glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
+                glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());
+                glGetTexImage(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT, GL_FLOAT, data.data());
+                glBindTexture(GL_TEXTURE_2D_ARRAY, previousTexture);
+                REQUIRE(glGetError() == GL_NO_ERROR);
+                data.resize(settings.Resolution * settings.Resolution);
+                return data;
+            };
+            const auto instanced = depth();
+            REQUIRE(std::ranges::any_of(instanced, [](const f32 z) { return z < 1.0f; }));
+            GET(right, render::MeshRenderer).SetModel(separateModel);
+            CHECK(depth() == instanced);
+            GET(right, render::MeshRenderer).Disable();
+            CHECK(depth() != instanced);
+            map.Dispose();
+        });
+        engine.Stop();
+    }, 30000, 1024);
+}
+
 TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygon offset", "[native][gl][engine-integration][spotlight][isolated]")
 {
     Isolated([]
@@ -431,10 +487,15 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             Refresh();
 
             render::FrameModelMatrices modelMatrices;
-            render::ShadowCasterList casters(modelMatrices);
-            render::SpotLightDepthMap map(casters);
+            render::FrameMeshCollector collector;
+            render::ShadowCasterList casters;
+            render::SpotLightDepthMap map;
             render::RendererSettings::SpotShadows shadows;
             render::LightSnapshot snapshot;
+            const auto renderMap = [&]
+            {
+                return map.Render(snapshot.SpotLights, shadows, casters.Collect(collector.Collect(modelMatrices)));
+            };
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
             const auto readCenterDepths = [&](const i32 layer)
             {
@@ -468,7 +529,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             glDepthMask(GL_FALSE);
             glDisable(GL_POLYGON_OFFSET_FILL);
             glPolygonOffset(0.25f, 4.0f);
-            REQUIRE(map.Render(snapshot.SpotLights, shadows));
+            REQUIRE(renderMap());
 
             std::array<i32, 4> restoredViewport;
             glGetIntegerv(GL_VIEWPORT, restoredViewport.data());
@@ -499,10 +560,9 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             registry->Get<render::SpotLight>(secondLight).SetCastShadows(true);
             Refresh();
             registry->Get<Transform>(mesh).SetRotation({0, 55, 0});
-            casters.Clear();
             glEnable(GL_POLYGON_OFFSET_FILL);
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
-            REQUIRE(map.Render(snapshot.SpotLights, shadows));
+            REQUIRE(renderMap());
             REQUIRE(glIsEnabled(GL_POLYGON_OFFSET_FILL) == GL_TRUE);
             REQUIRE(map.GetLayerCount() == 2);
             REQUIRE(map.FindLayer(light) != map.FindLayer(secondLight));
@@ -515,22 +575,22 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             const auto capturedProjection = map.GetWorldToLightClip(lightLayer);
             registry->Get<render::SpotLight>(light).SetCastShadows(false);
             registry->Get<Transform>(light).SetRotation({0, 30, 0});
-            REQUIRE(map.Render(snapshot.SpotLights, shadows));
+            REQUIRE(renderMap());
             REQUIRE(map.GetLayerCount() == 2);
             REQUIRE(map.FindLayer(light) == lightLayer);
             CHECK(map.GetWorldToLightClip(lightLayer) == capturedProjection);
 
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
-            REQUIRE(map.Render(snapshot.SpotLights, shadows));
+            REQUIRE(renderMap());
             REQUIRE(map.GetLayerCount() == 1);
             REQUIRE(map.FindLayer(light) == -1);
             REQUIRE(map.FindLayer(secondLight) == 0);
             shadows.MaxCasters = 0;
-            CHECK_FALSE(map.Render(snapshot.SpotLights, shadows));
+            CHECK_FALSE(renderMap());
             CHECK(map.FindLayer(secondLight) == -1);
             shadows.MaxCasters = 1;
             shadows.Resolution = 512;
-            REQUIRE(map.Render(snapshot.SpotLights, shadows));
+            REQUIRE(renderMap());
             i32 previousTexture;
             glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
             glBindTexture(GL_TEXTURE_2D_ARRAY, map.GetTexture());

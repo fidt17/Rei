@@ -469,6 +469,120 @@ TEST_CASE("MATERIAL_INSTANCE01 real engine mesh material instance isolates draws
     }, 30000, 1024);
 }
 
+TEST_CASE("MESH_BATCH01 mesh batching requires three compatible objects and preserves rendered pixels", "[native][gl][engine-integration][renderer][mesh-batching][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "mesh instances", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity left = ecs::NULL_ENTITY;
+        ecs::Entity right = ecs::NULL_ENTITY;
+        ecs::Entity center = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            CreateCamera();
+            left = CreateMesh(2, render::Color::Red());
+            right = CreateMesh(2, render::Color::Red());
+            ECS_WORLD(GetInternalWorld());
+            GET(left, Transform).SetLocalPosition({-1.7f, 0, 0});
+            GET(right, Transform).SetLocalPosition({1.7f, 0, 0});
+            GET(left, Transform).SetLocalScale({0.5f, 0.5f, 1});
+            GET(right, Transform).SetLocalScale({0.5f, 0.5f, 1});
+            GET(right, render::MeshRenderer).SetModel(GET(left, render::MeshRenderer).GetModel());
+            GET(right, render::MeshRenderer).SetSharedMaterial(GET(left, render::MeshRenderer).GetSharedMaterial());
+            Refresh();
+        });
+        const auto checkCounts = [&](const u64 instances, const u64 draws)
+        {
+            engine.OnEngineThread([] { REQUIRE(std::string_view(GetProfiler().RequestCapture(1).Status) == "queued"); });
+            engine.WaitForNextFrames(3);
+            const auto snapshot = GetProfiler().CopySnapshot(profiling::SnapshotView::LastCapture);
+            REQUIRE(snapshot.State == profiling::CaptureState::Complete);
+            const auto value = [&](const u64 id)
+            {
+                for (u32 index = 0; index < snapshot.MetricCount; ++index)
+                    if (snapshot.Metrics[index].Id == id) return snapshot.Metrics[index].Value;
+                throw std::runtime_error("Missing mesh batching counter");
+            };
+            CHECK(value(profiling::markers::FRAME_MESH_COLLECTED.Id) == instances);
+            CHECK(value(profiling::markers::GEOMETRY_MESH_INSTANCES.Id) == instances);
+            CHECK(value(profiling::markers::GEOMETRY_MESH_DRAWS.Id) == draws);
+        };
+        checkCounts(2, 2);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            center = CreateMesh(2, render::Color::Red());
+            GET(center, Transform).SetLocalScale({0.25f, 0.5f, 1});
+            GET(center, render::MeshRenderer).SetModel(GET(left, render::MeshRenderer).GetModel());
+            GET(center, render::MeshRenderer).SetSharedMaterial(GET(left, render::MeshRenderer).GetSharedMaterial());
+            Refresh();
+        });
+        checkCounts(3, 1);
+        const auto batched = Capture(engine);
+        const auto hasRed = [&](const i32 xStart, const i32 xEnd)
+        {
+            for (i32 x = xStart; x < xEnd; ++x)
+                if (Pixel(*batched, x, batched->Height / 2)[0] == 255) return true;
+            return false;
+        };
+        CHECK(hasRed(0, batched->Width / 3));
+        CHECK(Pixel(*batched, batched->Width / 2, batched->Height / 2)[0] == 255);
+        CHECK(hasRed(batched->Width * 2 / 3, batched->Width));
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            REQUIRE(GET(right, render::MeshRenderer).GetMaterial().IsLoaded());
+        });
+        checkCounts(3, 3);
+        CHECK(Capture(engine)->Pixels == batched->Pixels);
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(right, render::MeshRenderer).ResetMaterialInstance();
+            GET(left, render::MeshRenderer).GetSharedMaterial()->SetColor("_Color", {1, 0, 0, 0.5f});
+        });
+        checkCounts(3, 3);
+        CHECK(Capture(engine)->Pixels != batched->Pixels);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(right, render::MeshRenderer).Disable();
+            GET(center, render::MeshRenderer).Disable();
+        });
+        checkCounts(1, 1);
+
+        ecs::Entity light = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            auto material = GetAssetManager().CreateAsset<render::Material>(
+                GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
+            material->SetColor("_Color", render::Color::White());
+            GET(left, render::MeshRenderer).SetSharedMaterial(material);
+            GET(right, render::MeshRenderer).SetSharedMaterial(material);
+            GET(center, render::MeshRenderer).SetSharedMaterial(material);
+            GET(right, render::MeshRenderer).Enable();
+            GET(center, render::MeshRenderer).Enable();
+            light = CreatePointLight();
+            GET(light, Transform).SetLocalPosition({-1.7f, 0, 1.8f});
+            GET(light, render::PointLight).SetRange(0.5f);
+            CreateAmbientLight(0.2f);
+            Refresh();
+        });
+        checkCounts(3, 3);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(light, Transform).SetLocalPosition({100, 0, 0});
+        });
+        checkCounts(3, 1);
+        engine.Stop();
+    }, 30000, 1024);
+}
+
 TEST_CASE("PIPE08 real engine destroying active camera clears frame to no-camera black", "[native][coverage][coverage-remaining][gl][engine-integration][renderer][isolated]")
 {
     Isolated([]

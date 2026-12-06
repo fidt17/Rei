@@ -68,6 +68,16 @@ namespace
         }
     )";
 
+    constexpr auto INSTANCED_DEPTH_VERTEX = R"(#version 330 core
+        layout(location = 0) in vec3 position;
+        layout(location = 3) in mat4 modelToLightClip;
+
+        void main()
+        {
+            gl_Position = modelToLightClip * vec4(position, 1.0);
+        }
+    )";
+
     constexpr auto DEPTH_FRAGMENT = R"(#version 330 core
         void main() {}
     )";
@@ -88,6 +98,7 @@ bool rei::render::ShadowDepthPass::Initialize()
     _program = ShaderUtility{}.CreateShaderProgram(DEPTH_VERTEX, DEPTH_FRAGMENT);
     if (_program == 0) return false;
     _modelToLightClipLocation = glGetUniformLocation(_program, "modelToLightClip");
+    _instancedProgram = ShaderUtility{}.CreateShaderProgram(INSTANCED_DEPTH_VERTEX, DEPTH_FRAGMENT);
 
     i32 previousTexture;
     glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
@@ -129,11 +140,10 @@ bool rei::render::ShadowDepthPass::Initialize()
     return false;
 }
 
-bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> worldToLight, const std::span<LayerProfile> layerProfiles)
+bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> worldToLight, const std::span<const ShadowCaster> casters, const std::span<LayerProfile> layerProfiles, const u64 drawCounter)
 {
     if (worldToLight.empty() || worldToLight.size() > static_cast<size_t>(_layerCapacity) || !Initialize()) return false;
 
-    const auto casters = _casters.GetOrCollect();
     const ShadowRasterScope rasterScope(_framebuffer, _resolution, _program);
     for (i32 layer = 0; layer < static_cast<i32>(worldToLight.size()); ++layer)
     {
@@ -141,23 +151,40 @@ bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> world
         {
             auto& profile = layerProfiles[layer];
             REI_PROFILE_SCOPE(profile.Marker, profile.Timer);
-            const auto submitted = RenderLayer(layer, worldToLight[layer], casters);
-            profiling::Count(profile.CasterSubmissions, submitted);
+            const auto result = RenderLayer(layer, worldToLight[layer], casters);
+            profiling::Count(profile.CasterSubmissions, result.CasterSubmissions);
+            profiling::Count(profile.MeshDraws, result.Draws);
         }
         else
         {
-            RenderLayer(layer, worldToLight[layer], casters);
+            const auto result = RenderLayer(layer, worldToLight[layer], casters);
+            if (drawCounter != 0) profiling::Count(drawCounter, result.Draws);
         }
     }
     return true;
 }
 
-u64 rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4& worldToLight, const std::span<const ShadowCaster> casters) const
+rei::render::ShadowDepthPass::LayerResult rei::render::ShadowDepthPass::RenderLayer(const i32 layer,
+    const glm::mat4& worldToLight, const std::span<const ShadowCaster> casters)
 {
     glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
     constexpr f32 emptyDepth = 1.0f;
     glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
+    const auto culled = BuildBatches(worldToLight, casters);
+    const auto draws = DrawBatches();
+    _batches.Clear();
+
+    const auto submitted = casters.size() - culled;
+    profiling::Count(profiling::markers::SHADOW_CASTER_SUBMISSIONS.Id, submitted);
+    if (culled > 0) profiling::Count(profiling::markers::SHADOW_CULLED_CASTERS.Id, culled);
+    return {submitted, draws};
+}
+
+u64 rei::render::ShadowDepthPass::BuildBatches(const glm::mat4& worldToLight, const std::span<const ShadowCaster> casters)
+{
+    REI_PROFILE_SCOPE(profiling::markers::SHADOW_MESH_BATCHING.Id);
     u64 culled = 0;
+    u64 instances = 0;
     for (const auto& caster : casters)
     {
         const auto modelToLightClip = worldToLight * caster.ModelMatrix;
@@ -166,13 +193,46 @@ u64 rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4& 
             ++culled;
             continue;
         }
-        glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
-        for (const auto& mesh : caster.Meshes) mesh.Render();
+        for (const auto& mesh : caster.Meshes) _batches.Add(mesh, modelToLightClip);
+        instances += caster.Meshes.size();
     }
-    const auto submitted = casters.size() - culled;
-    profiling::Count(profiling::markers::SHADOW_CASTER_SUBMISSIONS.Id, submitted);
-    if (culled > 0) profiling::Count(profiling::markers::SHADOW_CULLED_CASTERS.Id, culled);
-    return submitted;
+    profiling::Count(profiling::markers::SHADOW_MESH_INSTANCES.Id, instances);
+    return culled;
+}
+
+u64 rei::render::ShadowDepthPass::DrawBatches() const
+{
+    REI_PROFILE_SCOPE(profiling::markers::SHADOW_MESH_SUBMIT.Id);
+    u32 program = 0;
+    u64 draws = 0;
+    for (size_t index = 0; index < _batches.Size(); ++index)
+    {
+        const auto batch = _batches.Get(index);
+        const bool instanced = _instancedProgram != 0 && batch.Transforms.size() > 1;
+        const auto nextProgram = instanced ? _instancedProgram : _program;
+        if (program != nextProgram)
+        {
+            program = nextProgram;
+            glUseProgram(program);
+        }
+        if (instanced)
+        {
+            batch.Geometry.UploadInstances(batch.Transforms);
+            batch.Geometry.RenderUploadedInstances(0, batch.Transforms.size());
+            ++draws;
+        }
+        else
+        {
+            for (const auto& matrix : batch.Transforms)
+            {
+                glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &matrix[0][0]);
+                batch.Geometry.Render();
+                ++draws;
+            }
+        }
+    }
+    profiling::Count(profiling::markers::SHADOW_MESH_DRAWS.Id, draws);
+    return draws;
 }
 
 void rei::render::ShadowDepthPass::Bind(const i32 unit)
@@ -207,6 +267,8 @@ void rei::render::ShadowDepthPass::Dispose()
     glDeleteFramebuffers(1, &_framebuffer);
     glDeleteTextures(1, &_texture);
     glDeleteProgram(_program);
+    glDeleteProgram(_instancedProgram);
+    _instancedProgram = 0;
     glDeleteSamplers(1, &_comparisonSampler);
     _framebuffer = _texture = _program = _comparisonSampler = 0;
 }

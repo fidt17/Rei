@@ -36,6 +36,7 @@ namespace rei::render
         REI_API u32 GetId() const;
         REI_API i32 GetWidth() const;
         REI_API i32 GetHeight() const;
+        bool IsOpaque() const { return _opaque; }
         
         REI_API TextureType GetType() const;
         REI_API void SetType(TextureType type);
@@ -53,5 +54,6 @@ namespace rei::render
         std::vector<u8> _rawData{};
         std::string _textureTag;
         TextureType _type = Diffuse;
+        bool _opaque = false;
     };
 }

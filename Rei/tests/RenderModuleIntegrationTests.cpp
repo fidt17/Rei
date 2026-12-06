@@ -3,7 +3,6 @@
 #include "support/NativeRenderFixture.h"
 #include "Common/Profiling/GpuTimer.h"
 #include "Modules/Components/ActiveTag.h"
-#include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
@@ -272,8 +271,7 @@ TEST_CASE("RENDER07 removed point lights reset stale shader strengths on next re
         NativeRenderFixture fixture;
         auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(camera, modelMatrices);
+        render::LightingRenderModule lighting(camera);
         const auto entity = fixture.Scene.Entity(101);
         fixture.Scene.Add(entity, 7306, false);
         fixture.Scene.Registry->Get<ActiveTag>(entity);
@@ -299,8 +297,7 @@ TEST_CASE("RENDER08 all eight point-light shader slots receive distinct native s
         projectSettings.SetMaxPointLights(8);
         auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(camera, modelMatrices);
+        render::LightingRenderModule lighting(camera);
         for (i32 i = 0; i < REI_MAX_POINT_LIGHTS_COUNT; ++i)
         {
             const auto entity = fixture.Scene.Entity(101 + i);
@@ -324,8 +321,7 @@ TEST_CASE("RENDER12 removed ambient light resets native shader strength", "[nati
         NativeRenderFixture fixture;
         auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(camera, modelMatrices);
+        render::LightingRenderModule lighting(camera);
         const auto entity = fixture.Scene.Entity(101);
         fixture.Scene.Add(entity, 7307, false);
         fixture.Scene.Registry->Get<ActiveTag>(entity);
@@ -349,8 +345,7 @@ TEST_CASE("RENDER13 disabled point light contributes zero native shader strength
         NativeRenderFixture fixture;
         auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(camera, modelMatrices);
+        render::LightingRenderModule lighting(camera);
         const auto entity = fixture.Scene.Entity(101);
         fixture.Scene.Add(entity, 7306, false);
         fixture.Scene.Registry->Get<ActiveTag>(entity);
@@ -370,8 +365,7 @@ TEST_CASE("RENDER14 point light count caps at eight and clears every unused nati
         NativeRenderFixture fixture;
         render::RendererSettings projectSettings;
         projectSettings.SetMaxPointLights(8);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(MakeCamera(fixture), modelMatrices);
+        render::LightingRenderModule lighting(MakeCamera(fixture));
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         std::vector<ecs::Entity> lights(9, ecs::NULL_ENTITY);
         const auto verify = [&](const i32 expected)
@@ -436,8 +430,7 @@ TEST_CASE("RENDER15 point light component and object activity clear and restore 
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(MakeCamera(fixture), modelMatrices);
+        render::LightingRenderModule lighting(MakeCamera(fixture));
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         const auto entity = fixture.Scene.Entity(101);
         fixture.Scene.Add(entity, 7306, false);
@@ -477,8 +470,7 @@ TEST_CASE("RENDER16 ambient selects first enabled active source and clears previ
     IsolatedGl([]
     {
         NativeRenderFixture fixture;
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule lighting(MakeCamera(fixture), modelMatrices);
+        render::LightingRenderModule lighting(MakeCamera(fixture));
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
         const auto first = fixture.Scene.Entity(101);
         const auto second = fixture.Scene.Entity(102);
@@ -650,8 +642,7 @@ TEST_CASE("LIGHT_SNAPSHOT01 snapshot survives repeated draws and updates parent 
         fixture.Scene.Registry->Get<ActiveTag>(entity);
         fixture.Scene.World->Refresh();
         fixture.Scene.World->RefreshAll();
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         module.OnBeforeRender();
         module.SetLightValues(*shader.Get());
         light.SetStrength(8);
@@ -683,8 +674,7 @@ TEST_CASE("LIGHT_SNAPSHOT02 snapshot restores native light values after material
         NativeRenderFixture fixture;
         auto camera = MakeCamera(fixture);
         auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         module.OnBeforeRender();
         module.SetLightValues(*shader.Get());
         render::Material overrideMaterial(shader);
@@ -727,8 +717,7 @@ TEST_CASE("LIGHT_SNAPSHOT03 sun direction uses the camera orientation prepared f
         fixture.Scene.World->RefreshAll();
 
         const auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         const auto requireDirection = [&](const glm::vec3& expected)
         {
             module.SetLightValues(*shader.Get());
@@ -1207,8 +1196,7 @@ TEST_CASE("LIGHT_CULL01 per-object selection reaches later lights and clears sha
         math::Bounds bounds;
         bounds.Include({-1, -1, -1});
         bounds.Include({1, 1, 1});
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         module.OnBeforeRender(projectSettings);
         module.SetLightValues(*shader.Get(), bounds);
         REQUIRE(ReadPointLightCount(*shader.Get()) == 2);
@@ -1266,8 +1254,7 @@ void main() { FragColor = vec4(_PointLights[0].Position, 1); }
         fixture.Scene.Registry->Get<ActiveTag>(entity);
         fixture.Scene.World->Refresh();
         fixture.Scene.World->RefreshAll();
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         module.OnBeforeRender();
         module.SetLightValues(shader);
         shader.Use();
@@ -1306,8 +1293,7 @@ void main() { FragColor = vec4(_SpotLights[0].Strength, 0, 0, 1); }
         fixture.Scene.Registry->Get<ActiveTag>(entity);
         fixture.Scene.World->Refresh();
 
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         module.OnBeforeRender();
         profiling::ProfilingService profiler;
         REQUIRE(profiler.Register(profiling::markers::ALL));
@@ -1356,8 +1342,7 @@ TEST_CASE("LIGHT_BUDGET01 project settings change budget without relinking shade
             fixture.Scene.Registry->Get<render::PointLight>(entity).SetStrength(static_cast<f32>(i + 1));
         }
         fixture.Scene.World->Refresh();
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         const auto verify = [&](const i32 expected, const render::RendererSettings& settings = render::RendererSettings::Fallback())
         {
             module.OnBeforeRender(settings);
@@ -1407,8 +1392,7 @@ TEST_CASE("LIGHT_CACHE01 unchanged objects skip intersections while all selectio
         math::Bounds bounds;
         bounds.Include({-1, -1, -1});
         bounds.Include({1, 1, 1});
-        render::FrameModelMatrices modelMatrices;
-        render::LightingRenderModule module(camera, modelMatrices);
+        render::LightingRenderModule module(camera);
         profiling::ProfilingService profiler;
         REQUIRE(profiler.Register(profiling::markers::ALL));
         const auto verify = [&](const i32 count, const bool expectTests)

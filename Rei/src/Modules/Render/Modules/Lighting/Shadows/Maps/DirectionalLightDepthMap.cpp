@@ -58,7 +58,8 @@ namespace
 }
 
 bool rei::render::DirectionalLightDepthMap::Render(
-    const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings)
+    const glm::vec3& direction, const glm::mat4& cameraView, const glm::mat4& cameraProjection, const RendererSettings::DirectionalShadows& settings,
+    const std::span<const ShadowCaster> casters)
 {
     REI_PROFILE_SCOPE(profiling::markers::DIRECTIONAL_SHADOWS.Id, _gpuShadows);
 
@@ -94,7 +95,7 @@ bool rei::render::DirectionalLightDepthMap::Render(
         previousEnd = end;
         previousBlendStart = blendStart;
     }
-    if (!_depthPass.Render({_worldToLightClip.data(), static_cast<size_t>(count)}, _cascadeProfiles)) return false;
+    if (!_depthPass.Render({_worldToLightClip.data(), static_cast<size_t>(count)}, casters, _cascadeProfiles)) return false;
 
     _cascadeCount = count;
     return true;

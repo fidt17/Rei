@@ -94,6 +94,13 @@ void rei::render::Mesh::SetupOpenGlObjects()
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, Indices.size() * sizeof(u32), Indices.data(), GL_STATIC_DRAW);
 
+    ConfigureVertexAttributes();
+    glBindVertexArray(0);
+    _didSetupOpenGlObjects = true;
+}
+
+void rei::render::Mesh::ConfigureVertexAttributes()
+{
     // vertex positions
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void*>(0));
@@ -106,8 +113,6 @@ void rei::render::Mesh::SetupOpenGlObjects()
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, TexCoords)));
 
-    glBindVertexArray(0);
-    _didSetupOpenGlObjects = true;
 }
 
 void rei::render::Mesh::SetupBVH()
@@ -128,6 +133,12 @@ void rei::render::Mesh::Dispose() const
 {
     if (!_didSetupOpenGlObjects) return;
 
+    if (_instanceVao != 0)
+    {
+        glDeleteVertexArrays(1, &_instanceVao);
+        glDeleteBuffers(1, &_instanceBuffer);
+        _instanceVao = _instanceBuffer = 0;
+    }
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO);
     glDeleteBuffers(1, &EBO);
