@@ -21,10 +21,11 @@ namespace rei::render
         FOR(entity, renderers)
         {
             auto& renderer = GET(entity, MeshRenderer);
-            const auto& model = renderer.GetModel();
-            if (!renderer.IsEnabled() || !model.IsLoaded() || !renderer.GetRenderMaterial().UseDepth()) continue;
+            if (!renderer.IsEnabled()) continue;
+            const auto* model = renderer.GetModel().Get();
+            if (model == nullptr || !renderer.GetRenderMaterial().UseDepth()) continue;
 
-            _casters.push_back({model->GetMeshes(), _modelMatrices.Get(renderer.GetTransform())});
+            _casters.push_back({model->GetMeshes(), _modelMatrices.Get(renderer.GetTransform()), model->GetBounds()});
         }
         _collected = true;
         profiling::Count(profiling::markers::SHADOW_CASTERS.Id, _casters.size());

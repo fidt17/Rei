@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
+#include "Common/Math/ClipVolume.h"
+#include "glm/gtc/matrix_transform.hpp"
 #include "support/NativeRenderPipelineFixture.h"
 #include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/Modules/Lighting/Frame/LightCollector.h"
@@ -109,6 +111,34 @@ TEST_CASE("SPOT03 conservative cone culling retains boundary surfaces and reject
     REQUIRE(intersects(crossing));
     REQUIRE(intersects({}));
     REQUIRE_FALSE(render::light_utility::IntersectsSpot({}, {0, 0, 0}, {0, 0, 1}, 0, 0.9f));
+}
+
+TEST_CASE("SPOT05 shadow clip volume rejects outside boxes and retains the projection boundary", "[native][spotlight]")
+{
+    const auto projection = glm::perspective(glm::radians(90.0f), 1.0f, 0.1f, 10.0f);
+    math::Bounds box;
+    box.Include({-0.25f, -0.25f, -0.25f});
+    box.Include({0.25f, 0.25f, 0.25f});
+    const auto intersects = [&](const glm::vec3& position)
+    {
+        return math::IntersectsClipVolume(box, projection * glm::translate(glm::mat4(1), position));
+    };
+
+    CHECK(intersects({0, 0, -2}));
+    CHECK(intersects({2.5f, 0, -2}));
+    CHECK(intersects({1.8f, 1.8f, -2}));
+    CHECK(intersects({0, 0, -10.25f}));
+    CHECK(intersects({0, 0, 0.15f}));
+    CHECK_FALSE(intersects({3, 0, -2}));
+    CHECK_FALSE(intersects({-3, 0, -2}));
+    CHECK_FALSE(intersects({0, 3, -2}));
+    CHECK_FALSE(intersects({0, -3, -2}));
+    CHECK_FALSE(intersects({0, 0, -11}));
+    CHECK_FALSE(intersects({0, 0, 1}));
+    CHECK(math::IntersectsClipVolume({}, projection));
+
+    const auto model = glm::scale(glm::translate(glm::mat4(1), {3, 0, -2}), {-4, 1, 1});
+    CHECK(math::IntersectsClipVolume(box, projection * model));
 }
 
 TEST_CASE("SPOT04 gizmo contours match radial range and full angles without scaling", "[native][spotlight][light-gizmos]")

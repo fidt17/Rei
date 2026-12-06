@@ -1,7 +1,10 @@
 #pragma once
 #include "glm/mat4x4.hpp"
+#include <functional>
 #include <span>
 #include <vector>
+
+namespace rei::math { class Bounds; }
 
 namespace rei::render
 {
@@ -12,6 +15,7 @@ namespace rei::render
     {
         std::span<const Mesh> Meshes;
         glm::mat4 ModelMatrix;
+        std::reference_wrapper<const math::Bounds> LocalBounds;
     };
 
     class ShadowCasterList

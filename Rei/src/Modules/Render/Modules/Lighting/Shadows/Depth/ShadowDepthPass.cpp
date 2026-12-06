@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ShadowDepthPass.h"
+#include "Common/Math/ClipVolume.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "ShadowCasterList.h"
 #include "Modules/Render/Mesh/Mesh.h"
@@ -155,13 +156,20 @@ void rei::render::ShadowDepthPass::RenderLayer(const i32 layer, const glm::mat4&
     glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
     constexpr f32 emptyDepth = 1.0f;
     glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
+    u64 culled = 0;
     for (const auto& caster : casters)
     {
         const auto modelToLightClip = worldToLight * caster.ModelMatrix;
+        if (_culling == CasterCulling::Projection && !math::IntersectsClipVolume(caster.LocalBounds.get(), modelToLightClip))
+        {
+            ++culled;
+            continue;
+        }
         glUniformMatrix4fv(_modelToLightClipLocation, 1, GL_FALSE, &modelToLightClip[0][0]);
         for (const auto& mesh : caster.Meshes) mesh.Render();
     }
-    profiling::Count(profiling::markers::SHADOW_CASTER_SUBMISSIONS.Id, casters.size());
+    profiling::Count(profiling::markers::SHADOW_CASTER_SUBMISSIONS.Id, casters.size() - culled);
+    if (culled > 0) profiling::Count(profiling::markers::SHADOW_CULLED_CASTERS.Id, culled);
 }
 
 void rei::render::ShadowDepthPass::Bind(const i32 unit)

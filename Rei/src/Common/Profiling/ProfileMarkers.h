@@ -97,6 +97,7 @@ namespace rei::profiling::markers
     inline constexpr auto GPU_UNSUPPORTED = MakeCounter("Rei.Gpu.Unsupported");
     inline constexpr auto GPU_SKIPPED = MakeCounter("Rei.Gpu.Skipped");
     inline constexpr auto SHADOW_CASTERS = MakeCounter("Rei.Render.Shadows.Casters");
+    inline constexpr auto SHADOW_CULLED_CASTERS = MakeCounter("Rei.Render.Shadows.CulledCasters");
     inline constexpr auto SHADOW_CASTER_SUBMISSIONS = MakeCounter("Rei.Render.Shadows.CasterSubmissions");
     inline constexpr auto WORLD_MATRIX_BUILDS = MakeCounter("Rei.Transform.WorldMatrix.Builds");
     inline constexpr auto DRAW_CALLS = MakeCounter("Rei.Draw.Calls");
@@ -135,7 +136,7 @@ namespace rei::profiling::markers
         GPU_DIRECTIONAL_SHADOWS_NS, GPU_DIRECTIONAL_SHADOWS_SAMPLES, GPU_SPOT_SHADOWS_NS, GPU_SPOT_SHADOWS_SAMPLES,
         GPU_CASCADE_1_NS, GPU_CASCADE_1_SAMPLES, GPU_CASCADE_2_NS, GPU_CASCADE_2_SAMPLES,
         GPU_CASCADE_3_NS, GPU_CASCADE_3_SAMPLES, GPU_CASCADE_4_NS, GPU_CASCADE_4_SAMPLES,
-        SHADOW_CASTERS, SHADOW_CASTER_SUBMISSIONS, WORLD_MATRIX_BUILDS, DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
+        SHADOW_CASTERS, SHADOW_CULLED_CASTERS, SHADOW_CASTER_SUBMISSIONS, WORLD_MATRIX_BUILDS, DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,
         UNIFORMS_LIGHTING, UNIFORMS_CAMERA, UNIFORMS_OBJECT, UNIFORMS_MATERIAL, UNIFORMS_OTHER, TEXTURES, GLYPHS,
         UI_TEXT_DRAWS, UI_ITEMS, PICK_CANDIDATES, PICK_SELECTION_CANDIDATES, TASK_COUNT};
     static_assert(ALL.size() <= MAX_METRICS, "Built-in markers must fit the profiler registry.");
