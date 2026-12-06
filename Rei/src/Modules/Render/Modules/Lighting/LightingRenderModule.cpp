@@ -23,6 +23,9 @@ namespace rei::render
     void LightingRenderModule::OnBeforeRender(const RendererSettings& settings)
     {
         LightCollector::Collect(settings, _snapshot);
+        auto& directional = _snapshot.Directional;
+        const auto& view = _cameraModule->GetViewMatrix();
+        directional.ViewDirection = glm::vec3(view * glm::vec4(static_cast<glm::vec3>(directional.WorldDirection), 0.0f));
         _selector.BeginFrame();
     }
 
@@ -31,7 +34,7 @@ namespace rei::render
         REI_PROFILE_SCOPE(profiling::markers::SHADOWS.Id);
 
         const auto& directional = _snapshot.Directional;
-        if (directional.CastShadows && _directionalDepthMap.Render(directional.Direction, _cameraModule->GetViewMatrix(),
+        if (directional.CastShadows && _directionalDepthMap.Render(directional.WorldDirection, _cameraModule->GetViewMatrix(),
             _cameraModule->GetProjectionMatrix(), _snapshot.Settings.DirectionalShadows))
         {
             _shadowMaps.Directional = &_directionalDepthMap;

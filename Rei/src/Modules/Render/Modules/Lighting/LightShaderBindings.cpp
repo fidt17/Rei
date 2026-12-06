@@ -53,10 +53,9 @@ namespace rei::render
         if (locations[DIRECTIONAL_STRENGTH_SLOT] < 0) return;
 
         const auto& light = frame.Snapshot.Directional;
-        const auto direction = glm::vec3(frame.Camera.GetViewMatrix() * glm::vec4(static_cast<glm::vec3>(light.Direction), 0));
         shader.SetFloat(locations[DIRECTIONAL_STRENGTH_SLOT], light.Strength);
         shader.SetLinearColor(locations[DIRECTIONAL_COLOR_SLOT], light.LinearColor);
-        shader.SetVector3(locations[DIRECTIONAL_DIRECTION_SLOT], direction);
+        shader.SetVector3(locations[DIRECTIONAL_DIRECTION_SLOT], light.ViewDirection);
         const auto& camera = frame.Camera.GetCamera();
         const bool debug = !camera.IsNull() && camera.Get().GetRenderMode() == DirectionalShadowCascades;
         shader.SetInt(locations[DIRECTIONAL_CASCADE_DEBUG_SLOT], debug);

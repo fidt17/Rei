@@ -55,7 +55,8 @@ namespace rei::render
 
             const auto& light = first.Get();
             const auto strength = light.GetStrength();
-            return {light.GetWorldDirection(), light.GetColor().ToLinear(), strength, strength > 0 && light.GetCastShadows()};
+            return {.WorldDirection = light.GetWorldDirection(), .LinearColor = light.GetColor().ToLinear(),
+                .Strength = strength, .CastShadows = strength > 0 && light.GetCastShadows()};
         }
 
         template <typename TLight>

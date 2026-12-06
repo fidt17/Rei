@@ -18,7 +18,8 @@ namespace rei::render
 
         struct DirectionalLightData
         {
-            math::Vector3 Direction{0, 0, 1};
+            math::Vector3 WorldDirection{0, 0, 1};
+            math::Vector3 ViewDirection{0, 0, 1};
             Color LinearColor{0, 0, 0, 1};
             f32 Strength = 0;
             bool CastShadows = false;

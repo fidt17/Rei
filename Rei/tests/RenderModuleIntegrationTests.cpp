@@ -10,6 +10,7 @@
 #include "Modules/Render/RenderScenario/DefaultRenderScenario.h"
 #include "Modules/Render/Renderer.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
+#include "rei_behaviours/render/light/DirectionalLight.h"
 #include "rei_behaviours/render/light/PointLight.h"
 #include "rei_behaviours/render/light/SpotLight.h"
 #include "rei_behaviours/ui/Canvas.h"
@@ -709,6 +710,58 @@ TEST_CASE("LIGHT_SNAPSHOT02 snapshot restores native light values after material
         REQUIRE(ReadFloatUniform(*shader.Get(), "_AmbientLight.Strength") == 0);
         RequireEmptyLightSlots(*shader.Get(), 0);
         REQUIRE(glGetError() == GL_NO_ERROR);
+    });
+}
+
+TEST_CASE("LIGHT_SNAPSHOT03 sun direction uses the camera orientation prepared for the frame", "[native][gl][lighting][directional-light][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        auto camera = MakeCamera(fixture);
+        const auto sun = fixture.Scene.Entity(905);
+        fixture.Scene.Add(sun, 7320, false);
+        fixture.Scene.Registry->Get<render::DirectionalLight>(sun).SetStrength(1);
+        fixture.Scene.Registry->Get<ActiveTag>(sun);
+        fixture.Scene.World->Refresh();
+        fixture.Scene.World->RefreshAll();
+
+        const auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
+        render::FrameModelMatrices modelMatrices;
+        render::LightingRenderModule module(camera, modelMatrices);
+        const auto requireDirection = [&](const glm::vec3& expected)
+        {
+            module.SetLightValues(*shader.Get());
+            const render::Shader::UniformBatch uniforms(*shader.Get());
+            const auto location = shader->GetLocation("_DirectionalLightDirection");
+            REQUIRE(location >= 0);
+            i32 program = 0;
+            glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+            std::array<f32, 3> value{};
+            glGetUniformfv(program, location, value.data());
+            CHECK(glm::distance(glm::vec3(value[0], value[1], value[2]), expected) < 0.00001f);
+            CHECK(ReadBoundFloatUniform(*shader.Get(), "_DirectionalLightStrength") == 1);
+            REQUIRE(glGetError() == GL_NO_ERROR);
+        };
+
+        module.OnBeforeRender();
+        requireDirection({0, 0, -1});
+        module.OnAfterRender();
+
+        auto& cameraTransform = camera->GetCamera().Get().GetTransform();
+        cameraTransform.SetLocalPosition({10, 2, -4});
+        camera->OnBeforeRender();
+        module.OnBeforeRender();
+        requireDirection({0, 0, -1});
+
+        cameraTransform.SetRotation(math::Vector3(0, 90, 0));
+        camera->OnBeforeRender();
+        requireDirection({0, 0, -1});
+        module.OnAfterRender();
+
+        module.OnBeforeRender();
+        requireDirection({1, 0, 0});
+        module.OnAfterRender();
     });
 }
 
