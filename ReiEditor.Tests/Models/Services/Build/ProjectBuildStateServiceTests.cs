@@ -36,7 +36,7 @@ public sealed class ProjectBuildStateServiceTests : IDisposable
     public async Task StaleRuntimeWithNewerTimestampCannotBeSavedAsSuccessfulBuild(string fileName)
     {
         await PrepareCompleteBuildFiles();
-        var runtime = Path.Combine(_output.GetLiveOutput().ClientOutputDirectoryPath, fileName);
+        var runtime = Path.Combine(_output.GetLiveOutput(BuildConfigurationEnum.EditorDebug).ClientOutputDirectoryPath, fileName);
         await File.WriteAllTextAsync(runtime, "stale runtime from another build");
         File.SetLastWriteTimeUtc(runtime, DateTime.UtcNow.AddDays(1));
 
@@ -54,7 +54,7 @@ public sealed class ProjectBuildStateServiceTests : IDisposable
     {
         await PrepareCompleteBuildFiles();
         await _service.SaveSuccessfulBuild(BuildConfigurationEnum.EditorDebug, _liveContext, true, true);
-        var runtime = Path.Combine(_output.GetLiveOutput().ClientOutputDirectoryPath, fileName);
+        var runtime = Path.Combine(_output.GetLiveOutput(BuildConfigurationEnum.EditorDebug).ClientOutputDirectoryPath, fileName);
         await File.WriteAllTextAsync(runtime, "stale runtime from another build");
         File.SetLastWriteTimeUtc(runtime, DateTime.UtcNow.AddDays(1));
         var document = JObject.Parse(await File.ReadAllTextAsync(GetStatePath()));
@@ -125,7 +125,7 @@ public sealed class ProjectBuildStateServiceTests : IDisposable
             _project.Directory.GetPath("Engine", "Debug"),
             _project.Directory.GetPath("Engine", "Release"));
         _service = new ProjectBuildStateService(_project.Resources, _assets, _engine, _output, _logger);
-        var live = _output.GetLiveOutput();
+        var live = _output.GetLiveOutput(BuildConfigurationEnum.EditorDebug);
         _liveContext = new BuildExecutionContext(live.BinDirectoryPath, ClientDllPath: live.ClientDllPath);
     }
 
@@ -341,13 +341,13 @@ public sealed class ProjectBuildStateServiceTests : IDisposable
     {
         await PrepareCompleteBuildFiles();
         await _service.SaveSuccessfulBuild(BuildConfigurationEnum.EditorDebug, _liveContext, true, true);
-        File.Delete(_output.GetLiveOutput().ClientDllPath);
+        File.Delete(_output.GetLiveOutput(BuildConfigurationEnum.EditorDebug).ClientDllPath);
 
         var missingClient = await _service.CalculateState(BuildConfigurationEnum.EditorDebug, _liveContext, true, true);
         Assert.True(missingClient.ShouldBuildSolution);
         Assert.False(missingClient.ShouldBuildAssets);
 
-        await File.WriteAllTextAsync(_output.GetLiveOutput().ClientDllPath, "client");
+        await File.WriteAllTextAsync(_output.GetLiveOutput(BuildConfigurationEnum.EditorDebug).ClientDllPath, "client");
         File.Delete(Path.Combine(_liveContext.ResourcesDirectoryPath, "assets.bin"));
         var missingAssets = await _service.CalculateState(BuildConfigurationEnum.EditorDebug, _liveContext, true, true);
         Assert.False(missingAssets.ShouldBuildSolution);
@@ -370,6 +370,30 @@ public sealed class ProjectBuildStateServiceTests : IDisposable
         Assert.Contains("disabled", state.Reason);
     }
 
+    [Fact]
+    public async Task EditorReleaseSnapshotValidatesAgainstReleaseEngine()
+    {
+        await PrepareCompleteBuildFiles();
+        var releaseOutput = _output.GetLiveOutput(BuildConfigurationEnum.EditorRelease);
+        Directory.CreateDirectory(releaseOutput.ClientOutputDirectoryPath);
+        await File.WriteAllTextAsync(releaseOutput.ClientDllPath, "release client");
+        foreach (var file in new[] { "Rei.dll", "assimp-vc143-mt.dll" })
+            File.Copy(Path.Combine(_engine.GetEngineReleaseIncludeDir(), file), Path.Combine(releaseOutput.ClientOutputDirectoryPath, file));
+
+        var releaseContext = new BuildExecutionContext(releaseOutput.BinDirectoryPath, ClientDllPath: releaseOutput.ClientDllPath);
+        await _service.SaveSuccessfulBuild(BuildConfigurationEnum.EditorRelease, releaseContext, true, true);
+        var state = await _service.CalculateState(BuildConfigurationEnum.EditorRelease, releaseContext, true, true);
+
+        Assert.False(state.ShouldBuildSolution);
+        Assert.False(state.ShouldBuildAssets);
+
+        File.Copy(Path.Combine(_engine.GetEngineDebugIncludeDir(), "Rei.dll"),
+            Path.Combine(releaseOutput.ClientOutputDirectoryPath, "Rei.dll"), overwrite: true);
+        var staleState = await _service.CalculateState(BuildConfigurationEnum.EditorRelease, releaseContext, true, true);
+        Assert.True(staleState.ShouldBuildSolution);
+        Assert.False(staleState.ShouldBuildAssets);
+    }
+
     /// <summary>Creates all source, engine, client, and asset files required by complete snapshot.</summary>
     private async Task<string> PrepareCompleteBuildFiles()
     {
@@ -386,7 +410,7 @@ public sealed class ProjectBuildStateServiceTests : IDisposable
             }
         }
 
-        var live = _output.GetLiveOutput();
+        var live = _output.GetLiveOutput(BuildConfigurationEnum.EditorDebug);
         Directory.CreateDirectory(live.ClientOutputDirectoryPath);
         await File.WriteAllTextAsync(live.ClientDllPath, "client");
         foreach (var fileName in new[] { "Rei.dll", "assimp-vc143-mt.dll" })

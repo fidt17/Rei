@@ -60,12 +60,12 @@ public class PlaymodeStartWorkflow : IPlaymodeStartWorkflow, IDisposable
             cancellationToken.ThrowIfCancellationRequested();
 
             var didBuild = await _buildStarter.BuildProject(
-                BuildConfigurationEnum.EditorDebug,
+                EditorBuildConfiguration.Current,
                 cancellationToken: cancellationToken);
             if (!didBuild)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                _logger.LogError("Cannot start play mode because EditorDebug build failed.");
+                _logger.LogError($"Cannot start play mode because {EditorBuildConfiguration.Current} build failed.");
                 return false;
             }
 

@@ -28,6 +28,7 @@ public class BuildService : IBuildService, IAsyncDisposable
     private readonly IAssetImporter _assetImporter;
     private readonly IAssetBuilder _assetBuilder;
     private readonly IBuildPreparationService _buildPreparationService;
+    private readonly IEditorBuildOutputService _editorBuildOutputService;
     private readonly ISolutionBuilder _solutionBuilder;
     private readonly IProjectBuildStateService _projectBuildStateService;
     private readonly SourceFilesUtility _sourceFilesUtility;
@@ -40,6 +41,7 @@ public class BuildService : IBuildService, IAsyncDisposable
         IBuildPreparationService buildPreparationService,
         ISolutionBuilder solutionBuilder,
         IProjectBuildStateService projectBuildStateService,
+        IEditorBuildOutputService editorBuildOutputService,
         ILogger<BuildService> logger,
         IAssetImporter assetImporter,
         SourceFilesUtility sourceFilesUtility,
@@ -50,6 +52,7 @@ public class BuildService : IBuildService, IAsyncDisposable
         _buildPreparationService = buildPreparationService;
         _solutionBuilder = solutionBuilder;
         _projectBuildStateService = projectBuildStateService;
+        _editorBuildOutputService = editorBuildOutputService;
         _logger = logger;
         _assetImporter = assetImporter;
         _sourceFilesUtility = sourceFilesUtility;
@@ -91,7 +94,7 @@ public class BuildService : IBuildService, IAsyncDisposable
         var stopwatch = new Stopwatch();
         stopwatch.Start();
         
-        var executionContext = buildContext ?? BuildExecutionContext.CreateLive(_resourceService.GetRootPath());
+        var executionContext = buildContext ?? CreateLiveBuildContext(configuration);
         _discardBuild = false;
         _buildInProgress.Value = true;
         _isBuildReady.Value = false;
@@ -178,5 +181,14 @@ public class BuildService : IBuildService, IAsyncDisposable
         _logger.Log($"Build Complete in {stopwatch.Elapsed.TotalSeconds:.00} seconds.");
         _isBuildReady.Value = true;
         return true;
+    }
+
+    private BuildExecutionContext CreateLiveBuildContext(BuildConfigurationEnum configuration)
+    {
+        if (!EditorBuildConfiguration.IsEditor(configuration) || configuration == EditorBuildConfiguration.Current)
+            return BuildExecutionContext.CreateLive(_resourceService.GetRootPath());
+
+        var output = _editorBuildOutputService.GetLiveOutput(configuration);
+        return new BuildExecutionContext(output.BinDirectoryPath, ClientDllPath: output.ClientDllPath);
     }
 }

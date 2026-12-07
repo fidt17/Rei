@@ -95,7 +95,7 @@ public class ProjectBuildStateService : IProjectBuildStateService
         bool buildSolution,
         bool buildAssets)
     {
-        if (!IsLiveOutputContext(buildContext))
+        if (!IsLiveOutputContext(configuration, buildContext))
         {
             return new Build.ProjectBuildState(buildSolution, buildAssets, "Build state persistence is disabled for non-live outputs.");
         }
@@ -123,7 +123,7 @@ public class ProjectBuildStateService : IProjectBuildStateService
             return new Build.ProjectBuildState(buildSolution, buildAssets, "Engine version changed.");
         }
 
-        var expectedClientDllPath = ResolveClientDllPath(buildContext);
+        var expectedClientDllPath = ResolveClientDllPath(configuration, buildContext);
         if (!string.Equals(Path.GetFullPath(state.ClientDllPath), expectedClientDllPath, StringComparison.OrdinalIgnoreCase))
         {
             return new Build.ProjectBuildState(buildSolution, buildAssets, "Client dll output path changed.");
@@ -138,12 +138,12 @@ public class ProjectBuildStateService : IProjectBuildStateService
 
     private async Task<string?> GetSolutionRebuildReason(BuildConfigurationEnum configuration, BuildExecutionContext buildContext, ProjectBuildState state)
     {
-        if (!File.Exists(ResolveClientDllPath(buildContext))) return "Client dll is missing.";
+        if (!File.Exists(ResolveClientDllPath(configuration, buildContext))) return "Client dll is missing.";
 
         var engineInputFiles = await GetTrackedEngineInputFiles(configuration);
         if (!TrackedFileListsMatch(engineInputFiles, state.EngineInputFiles)) return "Engine input artifacts changed.";
 
-        var engineOutputFiles = await GetTrackedEngineOutputFiles(buildContext);
+        var engineOutputFiles = await GetTrackedEngineOutputFiles(configuration, buildContext);
         if (!EngineOutputsMatchInputs(engineInputFiles, engineOutputFiles)) return "Live engine binaries do not match configured engine.";
         if (!TrackedFileListsMatch(engineOutputFiles, state.EngineOutputFiles)) return "Live engine artifacts changed or are stale.";
 
@@ -178,34 +178,34 @@ public class ProjectBuildStateService : IProjectBuildStateService
 
     public void MarkBuildStarted(BuildConfigurationEnum configuration, BuildExecutionContext buildContext)
     {
-        if (!IsLiveOutputContext(buildContext)) return;
+        if (!IsLiveOutputContext(configuration, buildContext)) return;
 
         var statePath = GetStateFilePath(buildContext, configuration);
         var state = TryLoadStateSync(statePath) ?? new ProjectBuildState
         {
             Configuration = configuration,
             EngineVersion = _engineSettingsProvider.GetEngineVersion(),
-            ClientDllPath = ResolveClientDllPath(buildContext)
+            ClientDllPath = ResolveClientDllPath(configuration, buildContext)
         };
 
         state.Configuration = configuration;
         state.Status = BuildStateStatus.IN_PROGRESS;
         state.EngineVersion = _engineSettingsProvider.GetEngineVersion();
-        state.ClientDllPath = ResolveClientDllPath(buildContext);
+        state.ClientDllPath = ResolveClientDllPath(configuration, buildContext);
 
         SaveState(statePath, state);
     }
 
     public void MarkBuildFailed(BuildConfigurationEnum configuration, BuildExecutionContext buildContext)
     {
-        if (!IsLiveOutputContext(buildContext)) return;
+        if (!IsLiveOutputContext(configuration, buildContext)) return;
 
         var statePath = GetStateFilePath(buildContext, configuration);
         var state = TryLoadStateSync(statePath) ?? new ProjectBuildState
         {
             Configuration = configuration,
             EngineVersion = _engineSettingsProvider.GetEngineVersion(),
-            ClientDllPath = ResolveClientDllPath(buildContext)
+            ClientDllPath = ResolveClientDllPath(configuration, buildContext)
         };
 
         state.Status = BuildStateStatus.FAILED;
@@ -218,22 +218,22 @@ public class ProjectBuildStateService : IProjectBuildStateService
         bool buildSolution,
         bool buildAssets)
     {
-        if (!IsLiveOutputContext(buildContext)) return;
+        if (!IsLiveOutputContext(configuration, buildContext)) return;
 
         var state = new ProjectBuildState
         {
             Configuration = configuration,
             Status = BuildStateStatus.READY,
             EngineVersion = _engineSettingsProvider.GetEngineVersion(),
-            ClientDllPath = ResolveClientDllPath(buildContext),
-            OutputFiles = GetExpectedOutputFiles(buildContext, buildSolution, buildAssets)
+            ClientDllPath = ResolveClientDllPath(configuration, buildContext),
+            OutputFiles = GetExpectedOutputFiles(configuration, buildContext, buildSolution, buildAssets)
         };
 
         if (buildSolution)
         {
             state.SourceFiles = await GetTrackedSourceFiles();
             state.EngineInputFiles = await GetTrackedEngineInputFiles(configuration);
-            state.EngineOutputFiles = await GetTrackedEngineOutputFiles(buildContext);
+            state.EngineOutputFiles = await GetTrackedEngineOutputFiles(configuration, buildContext);
             if (!EngineOutputsMatchInputs(state.EngineInputFiles, state.EngineOutputFiles))
                 throw new InvalidOperationException("Built project contains engine binaries that do not match configured engine.");
         }
@@ -260,14 +260,16 @@ public class ProjectBuildStateService : IProjectBuildStateService
         SaveState(GetStateFilePath(buildContext, configuration), state);
     }
 
-    private bool IsLiveOutputContext(BuildExecutionContext buildContext)
+    private bool IsLiveOutputContext(BuildConfigurationEnum configuration, BuildExecutionContext buildContext)
     {
-        var liveOutput = _editorBuildOutputService.GetLiveOutput();
+        if (!EditorBuildConfiguration.IsEditor(configuration)) return false;
+
+        var liveOutput = _editorBuildOutputService.GetLiveOutput(configuration);
         var liveBuildFolder = Path.GetFullPath(liveOutput.BinDirectoryPath);
         var contextBuildFolder = Path.GetFullPath(buildContext.BuildFolder);
         if (!string.Equals(liveBuildFolder, contextBuildFolder, StringComparison.OrdinalIgnoreCase)) return false;
 
-        var contextClientDllPath = ResolveClientDllPath(buildContext);
+        var contextClientDllPath = ResolveClientDllPath(configuration, buildContext);
         var liveClientDllPath = Path.GetFullPath(liveOutput.ClientDllPath);
         return string.Equals(contextClientDllPath, liveClientDllPath, StringComparison.OrdinalIgnoreCase);
     }
@@ -277,14 +279,14 @@ public class ProjectBuildStateService : IProjectBuildStateService
         return Path.Combine(buildContext.BuildFolder, STATE_DIRECTORY_NAME, $"{configuration}.json");
     }
 
-    private string ResolveClientDllPath(BuildExecutionContext buildContext)
+    private string ResolveClientDllPath(BuildConfigurationEnum configuration, BuildExecutionContext buildContext)
     {
         if (!string.IsNullOrWhiteSpace(buildContext.ClientDllPath))
         {
             return Path.GetFullPath(buildContext.ClientDllPath);
         }
 
-        return Path.GetFullPath(_editorBuildOutputService.GetLiveOutput().ClientDllPath);
+        return Path.GetFullPath(_editorBuildOutputService.GetLiveOutput(configuration).ClientDllPath);
     }
 
     private static bool AssetOutputsPresent(BuildExecutionContext buildContext)
@@ -292,10 +294,10 @@ public class ProjectBuildStateService : IProjectBuildStateService
         return GetAssetOutputFiles(buildContext).All(File.Exists);
     }
 
-    private List<string> GetExpectedOutputFiles(BuildExecutionContext buildContext, bool buildSolution, bool buildAssets)
+    private List<string> GetExpectedOutputFiles(BuildConfigurationEnum configuration, BuildExecutionContext buildContext, bool buildSolution, bool buildAssets)
     {
         var outputFiles = new List<string>();
-        if (buildSolution) outputFiles.Add(ResolveClientDllPath(buildContext));
+        if (buildSolution) outputFiles.Add(ResolveClientDllPath(configuration, buildContext));
 
         if (buildAssets)
         {
@@ -386,9 +388,9 @@ public class ProjectBuildStateService : IProjectBuildStateService
         return trackedFiles;
     }
 
-    private async Task<List<TrackedFileState>> GetTrackedEngineOutputFiles(BuildExecutionContext buildContext)
+    private async Task<List<TrackedFileState>> GetTrackedEngineOutputFiles(BuildConfigurationEnum configuration, BuildExecutionContext buildContext)
     {
-        var clientDllPath = ResolveClientDllPath(buildContext);
+        var clientDllPath = ResolveClientDllPath(configuration, buildContext);
         var clientOutputDir = Path.GetDirectoryName(clientDllPath);
         if (string.IsNullOrWhiteSpace(clientOutputDir))
         {
@@ -414,7 +416,7 @@ public class ProjectBuildStateService : IProjectBuildStateService
 
     private string GetEngineIncludeDir(BuildConfigurationEnum configuration)
     {
-        return configuration == BuildConfigurationEnum.Release
+        return configuration is BuildConfigurationEnum.Release or BuildConfigurationEnum.EditorRelease
             ? _engineSettingsProvider.GetEngineReleaseIncludeDir()
             : _engineSettingsProvider.GetEngineDebugIncludeDir();
     }

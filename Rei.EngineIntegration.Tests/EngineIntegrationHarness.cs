@@ -13,6 +13,7 @@ public sealed class EngineIntegrationHarness : IAsyncDisposable
     private readonly string _fixtureName;
     private readonly string? _sourceProjectDirectory;
     private readonly bool _keepBuildOutputs;
+    private readonly bool _useDebugEditorBuild;
     private bool _prepared;
     private readonly SemaphoreSlim _diagnosticWriteLock = new(1, 1);
     public int LaunchCount { get; private set; }
@@ -28,11 +29,12 @@ public sealed class EngineIntegrationHarness : IAsyncDisposable
     public string RunDirectory { get; } = Path.Combine(RunsDirectory, Guid.NewGuid().ToString("N"));
     public string ProjectDirectory => Path.Combine(RunDirectory, "project");
 
-    public EngineIntegrationHarness(string fixtureName = "DataAssets", bool? keepBuildOutputs = null, string? sourceProjectDirectory = null, TimeSpan? startupTimeout = null, string? preparedRunDirectory = null)
+    public EngineIntegrationHarness(string fixtureName = "DataAssets", bool? keepBuildOutputs = null, string? sourceProjectDirectory = null, TimeSpan? startupTimeout = null, string? preparedRunDirectory = null, bool useDebugEditorBuild = true)
     {
         if (string.IsNullOrWhiteSpace(fixtureName) || Path.GetFileName(fixtureName) != fixtureName || fixtureName is "." or "..")
             throw new ArgumentException("Fixture name must be a single directory name.", nameof(fixtureName));
         _fixtureName = fixtureName;
+        _useDebugEditorBuild = useDebugEditorBuild;
         _sourceProjectDirectory = sourceProjectDirectory == null ? null : Path.GetFullPath(sourceProjectDirectory).TrimEnd(Path.DirectorySeparatorChar);
         StartupTimeout = startupTimeout ?? TimeSpan.FromMinutes(sourceProjectDirectory == null ? 4 : 15);
         if (StartupTimeout <= TimeSpan.Zero || StartupTimeout > TimeSpan.FromMinutes(30))
@@ -85,6 +87,8 @@ public sealed class EngineIntegrationHarness : IAsyncDisposable
         };
         start.Environment["REI_EDITOR_STORAGE"] = storage;
         start.Environment["REI_STARTUP_PROJECT"] = startupProject;
+        if (_useDebugEditorBuild) start.Environment["REI_EDITOR_BUILD_CONFIGURATION"] = "Debug";
+        else start.Environment.Remove("REI_EDITOR_BUILD_CONFIGURATION");
         start.Environment["REI_MCP_ENABLED"] = "true";
         start.Environment["REI_MCP_PORT"] = port.ToString();
         _editor = Process.Start(start) ?? throw new InvalidOperationException("Editor failed to start.");

@@ -31,8 +31,8 @@ public sealed class EditorBuildOutputServiceTests : IDisposable
 
         Assert.Equal(_directory.RootPath, output.StagingRootPath);
         Assert.Equal(_directory.GetPath(ResourceConstants.BIN_DIR_NAME), output.BinDirectoryPath);
-        Assert.Equal(_directory.GetPath(ResourceConstants.BIN_DIR_NAME, "x64EditorDebug", "Space Game"), output.ClientOutputDirectoryPath);
-        Assert.Equal(_directory.GetPath(ResourceConstants.BIN_DIR_NAME, "x64EditorDebug", "Space Game", "Space Game.dll"), output.ClientDllPath);
+        Assert.Equal(_directory.GetPath(ResourceConstants.BIN_DIR_NAME, "x64EditorRelease", "Space Game"), output.ClientOutputDirectoryPath);
+        Assert.Equal(_directory.GetPath(ResourceConstants.BIN_DIR_NAME, "x64EditorRelease", "Space Game", "Space Game.dll"), output.ClientDllPath);
         Assert.Equal(_directory.GetPath(ResourceConstants.BIN_DIR_NAME, ResourceConstants.RESOURCES_DIR_NAME), output.ResourcesDirectoryPath);
     }
 
@@ -50,7 +50,7 @@ public sealed class EditorBuildOutputServiceTests : IDisposable
         Assert.False(File.Exists(stale));
         Assert.True(Directory.Exists(output.ClientOutputDirectoryPath));
         Assert.True(Directory.Exists(output.ResourcesDirectoryPath));
-        Assert.StartsWith(_directory.GetPath(".rei_tmp", "editor_build_staging"), output.BinDirectoryPath);
+        Assert.Equal(_directory.GetPath(".rei_tmp", "editor_build_staging", "bin", "x64EditorRelease", "Game", "Game.dll"), output.ClientDllPath);
     }
 
     /// <summary>Seed recursively copies live client files into staging and overwrites prior bytes.</summary>

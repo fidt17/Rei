@@ -81,7 +81,7 @@ public sealed class AssetImportEditorRefreshServiceTests
         public Task StopEngine() { EngineStartFailedEvent?.Invoke(); return Task.CompletedTask; }
     }
 
-    /// <summary>A successful eligible import rebuilds EditorDebug and starts editor mode.</summary>
+    /// <summary>A successful eligible import rebuilds EditorRelease and starts editor mode.</summary>
     [Fact]
     public async Task SuccessfulImportRebuildStartsEditorMode()
     {
@@ -93,7 +93,7 @@ public sealed class AssetImportEditorRefreshServiceTests
         importer.PublishImported();
         await editorStarter.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.Equal(new[] { BuildConfigurationEnum.EditorDebug }, buildStarter.Requests);
+        Assert.Equal(new[] { BuildConfigurationEnum.EditorRelease }, buildStarter.Requests);
         Assert.Equal(1, editorStarter.Starts);
     }
 

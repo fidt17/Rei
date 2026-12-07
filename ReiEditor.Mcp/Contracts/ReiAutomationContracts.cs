@@ -54,7 +54,7 @@ public sealed record ReiOperationError(
     string Message);
 
 public sealed record ReiBuildOptions(
-    string Configuration,
+    string? Configuration,
     bool ForceSolutionRebuild,
     bool ForceCleanSolutionBuild,
     bool ForceAssetRebuild,

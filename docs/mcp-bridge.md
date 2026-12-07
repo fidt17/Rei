@@ -91,7 +91,7 @@ Deletion reports `behaviour_required` when another component requires the target
 | `rei_editor_save_project` | — | Synchronizes scene from engine and saves dirty project assets. |
 | `rei_editor_refresh_assets` | — | Starts asset reimport, metadata and behaviour/shader registry refresh; returns operation. |
 | `rei_editor_start_build` | Build options below | Starts project solution and/or asset build; returns operation. |
-| `rei_editor_start_playmode` | — | Saves, performs incremental `EditorDebug` build and starts Play; returns operation. |
+| `rei_editor_start_playmode` | — | Saves, performs an incremental build using the active editor configuration and starts Play; returns operation. |
 | `rei_editor_stop_playmode` | — | Stops Play and restores Editor mode through existing lifecycle; returns operation. |
 | `rei_editor_get_operation` | `operationId` | Status, progress, message, timestamps, log count and safe error. |
 | `rei_editor_cancel_operation` | `operationId` | Requests cooperative cancellation. |
@@ -136,7 +136,7 @@ Snapshots represent memory, not disk. Native snapshots are limited to 16 MiB. Da
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `configuration` | `"editor_debug"` | `debug`, `editor_debug`, `release` or `editor_release`. |
+| `configuration` | `null` (active editor configuration, EditorRelease by default) | `debug`, `editor_debug`, `release` or `editor_release`. |
 | `forceSolutionRebuild` | `false` | Ignore solution build cache. |
 | `forceCleanSolutionBuild` | `false` | Clean solution outputs; implies forced rebuild. |
 | `forceAssetRebuild` | `false` | Ignore asset build cache. |

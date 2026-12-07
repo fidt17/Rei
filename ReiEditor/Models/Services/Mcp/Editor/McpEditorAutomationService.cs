@@ -141,7 +141,8 @@ internal sealed class McpEditorAutomationService : IMcpEditorAutomationService
     public ReiOperationInfo StartBuild(ReiBuildOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        var configuration = ParseBuildConfiguration(options.Configuration);
+        var configuration = options.Configuration == null ? EditorBuildConfiguration.Current : ParseBuildConfiguration(options.Configuration);
+        var configurationName = options.Configuration ?? configuration.ToString();
         if (!options.BuildSolution && !options.BuildAssets)
         {
             throw new ReiMcpOperationException("invalid_build_options", "Build must include solution, assets, or both.");
@@ -159,7 +160,7 @@ internal sealed class McpEditorAutomationService : IMcpEditorAutomationService
 
         return _operationCoordinator.Start(ReiOperationKinds.BUILD_PROJECT, async context =>
         {
-            context.Report(0.02, $"Starting {options.Configuration} build.");
+            context.Report(0.02, $"Starting {configurationName} build.");
             var didBuild = await _buildStarter.BuildProject(
                 configuration,
                 options.ForceSolutionRebuild || options.ForceCleanSolutionBuild,
@@ -181,7 +182,7 @@ internal sealed class McpEditorAutomationService : IMcpEditorAutomationService
             }
 
             context.Report(1, "Project build complete.");
-            return $"{options.Configuration} project build complete.";
+            return $"{configurationName} project build complete.";
         });
     }
 
@@ -191,7 +192,7 @@ internal sealed class McpEditorAutomationService : IMcpEditorAutomationService
         {
             if (_engineRunner.IsPlaymodeActive.Value) return "Play mode already active.";
 
-            context.Report(0.05, "Saving project and preparing EditorDebug build.");
+            context.Report(0.05, $"Saving project and preparing {EditorBuildConfiguration.Current} build.");
             var didStart = await _playmodeStartWorkflow.StartAsync(context.CancellationToken);
             context.CancellationToken.ThrowIfCancellationRequested();
             if (!didStart)

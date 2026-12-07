@@ -62,7 +62,7 @@ public sealed class AssetImportEditorRefreshService : IDisposable
             if (_buildService.BuildInProgress.Value) return;
             if (!_buildStarter.CanStartBuild.IsTrue.Value) return;
 
-            if (await _buildStarter.BuildProject(BuildConfigurationEnum.EditorDebug))
+            if (await _buildStarter.BuildProject(EditorBuildConfiguration.Current))
             {
                 _editorModeStarter.Start();
             }

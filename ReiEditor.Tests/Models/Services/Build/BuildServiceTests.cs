@@ -92,11 +92,11 @@ public sealed class BuildServiceTests
                 OnImport = async () => { await Pipeline.Stage("import"); return new List<AssetInfo>(); }
             };
             IProjectBuildStateService stateService = Pipeline;
+            var active = new ActiveProjectService(new TestLogger<ActiveProjectService>());
+            active.OpenProject(Project.Project);
+            var output = new EditorBuildOutputService(active);
             if (persistBuildState)
             {
-                var active = new ActiveProjectService(new TestLogger<ActiveProjectService>());
-                active.OpenProject(Project.Project);
-                var output = new EditorBuildOutputService(active);
                 var live = output.GetLiveOutput();
                 Directory.CreateDirectory(live.ClientOutputDirectoryPath);
                 Directory.CreateDirectory(live.ResourcesDirectoryPath);
@@ -114,7 +114,7 @@ public sealed class BuildServiceTests
                 assets.RegisterNewAssets(new[] { new AssetInfo(new AssetMeta("tracked"), assetPath) });
                 stateService = new ProjectBuildStateService(Project.Resources, assets, new TestEngineSettingsProvider(engine), output, new TestLogger<ProjectBuildStateService>());
             }
-            Service = new(Project.Resources, Pipeline, Pipeline, Pipeline, stateService, Logger, importer, sources, Procedures);
+            Service = new(Project.Resources, Pipeline, Pipeline, Pipeline, stateService, output, Logger, importer, sources, Procedures);
         }
 
         public async ValueTask DisposeAsync()
@@ -133,16 +133,16 @@ public sealed class BuildServiceTests
     public async Task PersistedInputsSelectActualStages(bool changeSource, bool changeAsset)
     {
         await using var context = new TestContext(persistBuildState: true);
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         if (changeSource) await File.WriteAllTextAsync(context.Project.Resources.GetScriptsPath("State.cpp"), "BBBB");
         if (changeAsset) await File.WriteAllTextAsync(context.Project.Resources.GetProjectPath("tracked.mat"), "BBBB");
         context.Pipeline.Calls.Clear();
 
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         Assert.Equal(changeSource, context.Pipeline.Calls.Contains("solution"));
         Assert.Equal(changeAsset, context.Pipeline.Calls.Contains("assets"));
         context.Pipeline.Calls.Clear();
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         Assert.DoesNotContain("solution", context.Pipeline.Calls);
         Assert.DoesNotContain("assets", context.Pipeline.Calls);
     }
@@ -152,18 +152,18 @@ public sealed class BuildServiceTests
     public async Task SourceOnlyBuildPreservesPendingAssetChange()
     {
         await using var context = new TestContext(persistBuildState: true);
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         await File.WriteAllTextAsync(context.Project.Resources.GetScriptsPath("State.cpp"), "BBBB");
         context.Pipeline.OnStage = stage => stage == "solution"
             ? File.WriteAllTextAsync(context.Project.Resources.GetProjectPath("tracked.mat"), "BBBB")
             : Task.CompletedTask;
         context.Pipeline.Calls.Clear();
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         Assert.Contains("solution", context.Pipeline.Calls);
         Assert.DoesNotContain("assets", context.Pipeline.Calls);
 
         context.Pipeline.Calls.Clear();
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         Assert.DoesNotContain("solution", context.Pipeline.Calls);
         Assert.Contains("assets", context.Pipeline.Calls);
     }
@@ -179,15 +179,15 @@ public sealed class BuildServiceTests
         var changes = new List<bool>();
         context.Service.BuildInProgress.Subscribe(changes.Add, invoke: false);
 
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, true, true, true, execution, true, true, progress, cancellation.Token));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, true, true, true, execution, true, true, progress, cancellation.Token));
 
         Assert.Equal(new[] { "import", "prepare", "evaluate", "started", "solution", "assets", "persist" }, context.Pipeline.Calls);
         var solution = context.Pipeline.SolutionRequest!.Value;
-        Assert.Equal((BuildConfigurationEnum.EditorDebug, true, execution.SolutionOutputDirectory, cancellation.Token), solution);
+        Assert.Equal((BuildConfigurationEnum.EditorRelease, true, execution.SolutionOutputDirectory, cancellation.Token), solution);
         var assets = context.Pipeline.AssetRequest!.Value;
         Assert.Same(execution, assets.Context);
         Assert.True(assets.Force);
-        Assert.Equal((BuildConfigurationEnum.EditorDebug, execution, true, true), Assert.Single(context.Pipeline.Saves));
+        Assert.Equal((BuildConfigurationEnum.EditorRelease, execution, true, true), Assert.Single(context.Pipeline.Saves));
         Assert.True(context.Service.IsBuildReady.Value);
         Assert.False(context.Service.BuildInProgress.Value);
         Assert.Empty(context.Procedures.ActiveProcedures);
@@ -207,7 +207,7 @@ public sealed class BuildServiceTests
         await using var context = new TestContext();
         context.Pipeline.Evaluation = new(dirtySolution, dirtyAssets, "test selection");
 
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, forceSolutionRebuild: force, forceAssetRebuild: force, buildSolution: buildSolution, buildAssets: buildAssets));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, forceSolutionRebuild: force, forceAssetRebuild: force, buildSolution: buildSolution, buildAssets: buildAssets));
 
         Assert.Equal(expectedSolution, context.Pipeline.Calls.Contains("solution"));
         Assert.Equal(expectedAssets, context.Pipeline.Calls.Contains("assets"));
@@ -235,7 +235,7 @@ public sealed class BuildServiceTests
         await using var context = new TestContext();
         context.Pipeline.Evaluation = new(false, false, "unchanged");
 
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
 
         Assert.Equal(new[] { "import", "prepare", "evaluate" }, context.Pipeline.Calls);
         Assert.True(context.Service.IsBuildReady.Value);
@@ -249,7 +249,7 @@ public sealed class BuildServiceTests
     {
         await using var context = new TestContext(validSources: false);
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
 
         Assert.Equal(new[] { "import", "failed" }, context.Pipeline.Calls);
         Assert.False(context.Service.IsBuildReady.Value);
@@ -270,7 +270,7 @@ public sealed class BuildServiceTests
         var failure = new IOException("controlled " + failedStage + " failure");
         context.Pipeline.OnStage = stage => stage == failedStage ? Task.FromException(failure) : Task.CompletedTask;
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
 
         Assert.Equal(failedStage, context.Pipeline.Calls[^2]);
         Assert.Equal("failed", context.Pipeline.Calls[^1]);
@@ -280,7 +280,7 @@ public sealed class BuildServiceTests
         Assert.False(context.Service.BuildInProgress.Value);
         Assert.Empty(context.Procedures.ActiveProcedures);
         context.Pipeline.OnStage = _ => Task.CompletedTask;
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
     }
 
     /// <summary>A pre-canceled build does not import assets or invoke build stages and releases its procedure.</summary>
@@ -291,7 +291,7 @@ public sealed class BuildServiceTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, cancellationToken: cancellation.Token));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, cancellationToken: cancellation.Token));
 
         Assert.Equal(new[] { "failed" }, context.Pipeline.Calls);
         Assert.False(context.Service.BuildInProgress.Value);
@@ -313,7 +313,7 @@ public sealed class BuildServiceTests
         var finishes = 0;
         context.Procedures.ProcedureFinishedEvent += _ => finishes++;
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, cancellationToken: cancellation.Token));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, cancellationToken: cancellation.Token));
 
         Assert.Empty(context.Pipeline.Saves);
         Assert.Equal(canceledStage, context.Pipeline.Calls[^2]);
@@ -336,7 +336,7 @@ public sealed class BuildServiceTests
         context.Pipeline.Evaluation = new(false, false, "unchanged");
         context.Pipeline.OnStage = stage => { if (stage == canceledStage) cancellation.Cancel(); return Task.CompletedTask; };
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, cancellationToken: cancellation.Token));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, cancellationToken: cancellation.Token));
 
         Assert.Equal(canceledStage, context.Pipeline.Calls[^2]);
         Assert.Equal("failed", context.Pipeline.Calls[^1]);
@@ -355,7 +355,7 @@ public sealed class BuildServiceTests
         using var cancellation = new CancellationTokenSource();
         context.Pipeline.OnStage = stage => { if (stage == "solution") cancellation.Cancel(); return Task.CompletedTask; };
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, buildAssets: false, cancellationToken: cancellation.Token));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, buildAssets: false, cancellationToken: cancellation.Token));
 
         Assert.DoesNotContain("assets", context.Pipeline.Calls);
         Assert.Empty(context.Pipeline.Saves);
@@ -373,7 +373,7 @@ public sealed class BuildServiceTests
         using var cancellation = new CancellationTokenSource();
         context.Pipeline.OnStage = stage => { if (stage == "persist") cancellation.Cancel(); return Task.CompletedTask; };
 
-        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, cancellationToken: cancellation.Token));
+        Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, cancellationToken: cancellation.Token));
 
         var save = Assert.Single(context.Pipeline.Saves);
         var failure = Assert.Single(context.Pipeline.Failures);
@@ -385,7 +385,7 @@ public sealed class BuildServiceTests
         Assert.Empty(context.Procedures.ActiveProcedures);
 
         context.Pipeline.OnStage = _ => Task.CompletedTask;
-        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+        Assert.True(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
         Assert.True(context.Service.IsBuildReady.Value);
         Assert.Equal(2, context.Pipeline.Saves.Count);
         Assert.Single(context.Pipeline.Failures);
@@ -399,7 +399,7 @@ public sealed class BuildServiceTests
         using var cancellation = new CancellationTokenSource();
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         context.Pipeline.OnStage = stage => stage == "assets" ? gate.Task : Task.CompletedTask;
-        var pending = context.Service.BuildProject(BuildConfigurationEnum.EditorDebug, cancellationToken: cancellation.Token);
+        var pending = context.Service.BuildProject(BuildConfigurationEnum.EditorRelease, cancellationToken: cancellation.Token);
         try
         {
             Assert.Equal("assets", context.Pipeline.Calls.Last());
@@ -430,14 +430,14 @@ public sealed class BuildServiceTests
         await using var context = new TestContext();
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         context.Pipeline.OnStage = stage => stage == "solution" ? gate.Task : Task.CompletedTask;
-        var build = context.Service.BuildProject(BuildConfigurationEnum.EditorDebug);
+        var build = context.Service.BuildProject(BuildConfigurationEnum.EditorRelease);
         try
         {
             Assert.False(build.IsCompleted);
             Assert.True(context.Service.BuildInProgress.Value);
             Assert.Equal(ProcedureTags.BUILD_PROJECT, Assert.Single(context.Procedures.ActiveProcedures).Name);
             var calls = context.Pipeline.Calls.ToArray();
-            Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug));
+            Assert.False(await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease));
             Assert.Equal(calls, context.Pipeline.Calls);
             gate.SetResult();
             Assert.True(await build.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -456,7 +456,7 @@ public sealed class BuildServiceTests
         await using var context = new TestContext();
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         context.Pipeline.OnStage = stage => stage == "solution" ? gate.Task : Task.CompletedTask;
-        var build = context.Service.BuildProject(BuildConfigurationEnum.EditorDebug);
+        var build = context.Service.BuildProject(BuildConfigurationEnum.EditorRelease);
         var disposal = context.Service.DisposeAsync().AsTask();
         try
         {
@@ -502,7 +502,7 @@ public sealed class BuildServiceTests
             if (stage == "persist" && failPersistence) throw new InvalidOperationException("persist failed");
             return Task.CompletedTask;
         };
-        var success = await context.Service.BuildProject(BuildConfigurationEnum.EditorDebug,
+        var success = await context.Service.BuildProject(BuildConfigurationEnum.EditorRelease,
             onAssetBuilding: progress => callers.Add(progress.CurrentAssetIndex));
         Assert.Equal(!failPersistence, success);
         Assert.Equal(new[] { 1, 3 }, callers);

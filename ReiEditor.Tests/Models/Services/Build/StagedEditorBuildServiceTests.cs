@@ -53,7 +53,7 @@ public sealed class StagedEditorBuildServiceTests
         public EditorBuildOutput Staged { get; } = CreateOutput(directory.GetPath("staging"));
         public Action? OnPromote { get; set; }
 
-        public EditorBuildOutput GetLiveOutput() { calls.Add("live"); return Live; }
+        public EditorBuildOutput GetLiveOutput(BuildConfigurationEnum? configuration = null) { calls.Add("live"); return Live; }
         public EditorBuildOutput PrepareStagingOutput() { calls.Add("prepare"); return Staged; }
         public void SeedStagingClientOutputFromLive(EditorBuildOutput stagingOutput) { Assert.Same(Staged, stagingOutput); calls.Add("seed"); }
         public void PromoteStagingOutput(EditorBuildOutput stagingOutput) { Assert.Same(Staged, stagingOutput); calls.Add("promote"); OnPromote?.Invoke(); }
@@ -108,7 +108,7 @@ public sealed class StagedEditorBuildServiceTests
             Assert.True(request.BuildAssets);
             return Task.FromResult(true);
         };
-        Assert.True(await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorDebug, false, false, false, true, true, null, CancellationToken.None));
+        Assert.True(await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorRelease, false, false, false, true, true, null, CancellationToken.None));
         Assert.Single(context.Build.Requests);
     }
 
@@ -118,19 +118,20 @@ public sealed class StagedEditorBuildServiceTests
         using var context = new TestContext();
         context.Importer.OnImport = () => throw new IOException("import failure");
         await Assert.ThrowsAsync<IOException>(() => context.Service.BuildAndPromote(
-            BuildConfigurationEnum.EditorDebug, false, false, false, true, true, null, CancellationToken.None));
+            BuildConfigurationEnum.EditorRelease, false, false, false, true, true, null, CancellationToken.None));
         Assert.Empty(context.Build.Requests);
         Assert.Empty(context.Calls);
     }
 
-    /// <summary>Only an active non-playmode editor debug build without a custom context uses staging.</summary>
+    /// <summary>Only an active non-playmode editor release build without a custom context uses staging.</summary>
     [Theory]
-    [InlineData(BuildConfigurationEnum.EditorDebug, true, false, false, true)]
+    [InlineData(BuildConfigurationEnum.EditorRelease, true, false, false, true)]
     [InlineData(BuildConfigurationEnum.Debug, true, false, false, false)]
-    [InlineData(BuildConfigurationEnum.EditorDebug, false, false, false, false)]
-    [InlineData(BuildConfigurationEnum.EditorDebug, true, true, false, false)]
-    [InlineData(BuildConfigurationEnum.EditorDebug, true, false, true, false)]
-    public void EligibilityRequiresActiveEditorDebugWithoutPlaymodeOrContext(BuildConfigurationEnum configuration, bool editorActive, bool playmodeActive, bool customContext, bool expected)
+    [InlineData(BuildConfigurationEnum.EditorDebug, true, false, false, false)]
+    [InlineData(BuildConfigurationEnum.EditorRelease, false, false, false, false)]
+    [InlineData(BuildConfigurationEnum.EditorRelease, true, true, false, false)]
+    [InlineData(BuildConfigurationEnum.EditorRelease, true, false, true, false)]
+    public void EligibilityRequiresActiveEditorReleaseWithoutPlaymodeOrContext(BuildConfigurationEnum configuration, bool editorActive, bool playmodeActive, bool customContext, bool expected)
     {
         using var context = new TestContext();
         context.Runner.EditorActive.Value = editorActive;
@@ -147,7 +148,7 @@ public sealed class StagedEditorBuildServiceTests
         using var context = new TestContext();
         context.State.State = new(false, false, "current");
 
-        var result = await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorDebug, false, false, false, true, true, null, CancellationToken.None);
+        var result = await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorRelease, false, false, false, true, true, null, CancellationToken.None);
 
         Assert.True(result);
         Assert.Equal(new[] { "import", "live", "calculate" }, context.Calls);
@@ -169,7 +170,7 @@ public sealed class StagedEditorBuildServiceTests
         };
         context.Gate.OnStop = _ => { Assert.Equal("build", context.Calls[^2]); return Task.CompletedTask; };
 
-        var result = await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorDebug, false, true, false, true, true, p => forwarded = p, CancellationToken.None);
+        var result = await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorRelease, false, true, false, true, true, p => forwarded = p, CancellationToken.None);
 
         Assert.True(result);
         Assert.Equal(new[] { "import", "live", "calculate", "prepare", "seed", "started", "build", "stop", "promote", "save", "cleanup" }, context.Calls);
@@ -195,7 +196,7 @@ public sealed class StagedEditorBuildServiceTests
         using var context = new TestContext();
         context.Build.OnBuild = _ => { context.Calls.Add("build"); return Task.FromResult(false); };
 
-        var result = await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorDebug, false, false, false, true, true, null, CancellationToken.None);
+        var result = await context.Service.BuildAndPromote(BuildConfigurationEnum.EditorRelease, false, false, false, true, true, null, CancellationToken.None);
 
         Assert.False(result);
         Assert.Equal(new[] { "import", "live", "calculate", "prepare", "started", "build", "failed", "cleanup" }, context.Calls);
@@ -211,7 +212,7 @@ public sealed class StagedEditorBuildServiceTests
         context.Gate.OnStop = _ => Task.FromCanceled(new CancellationToken(canceled: true));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => context.Service.BuildAndPromote(
-            BuildConfigurationEnum.EditorDebug, false, false, false, true, true, null, CancellationToken.None));
+            BuildConfigurationEnum.EditorRelease, false, false, false, true, true, null, CancellationToken.None));
 
         Assert.Equal(new[] { "import", "live", "calculate", "prepare", "started", "build", "stop", "failed", "cleanup" }, context.Calls);
         Assert.Empty(context.State.Saves);
@@ -230,7 +231,7 @@ public sealed class StagedEditorBuildServiceTests
         else context.State.OnSave = () => Task.FromException(failure);
 
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => context.Service.BuildAndPromote(
-            BuildConfigurationEnum.EditorDebug, true, false, true, true, true, null, CancellationToken.None)));
+            BuildConfigurationEnum.EditorRelease, true, false, true, true, true, null, CancellationToken.None)));
 
         var expected = stage == "promote"
             ? new[] { "import", "live", "calculate", "prepare", "started", "build", "stop", "promote", "failed", "cleanup" }

@@ -1,10 +1,9 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
-using ReiEditor.Models.ProjectManagement.Active;
+using ReiEditor.Models.Services.Build;
 using ReiEditor.Models.Services.Engine.Api;
 using ReiEditor.Models.Services.Logging.Loggers;
-using ReiEditor.Models.Resources;
 using ReiEditor.Utils.Common;
 
 namespace ReiEditor.Models.Services.Engine.Dll;
@@ -18,13 +17,13 @@ public class ClientDllManager : IClientDllManager, IDisposable
     private readonly Observable<bool> _dllLoaded = new(false);
 
     private readonly ILogger<ClientDllManager> _logger;
-    private readonly IActiveProjectService _activeProjectService;
+    private readonly IEditorBuildOutputService _buildOutputService;
     private readonly IEngineApi _engineApi;
 
-    public ClientDllManager(ILogger<ClientDllManager> logger, IActiveProjectService activeProjectService, IEngineApi engineApi)
+    public ClientDllManager(ILogger<ClientDllManager> logger, IEditorBuildOutputService buildOutputService, IEngineApi engineApi)
     {
         _logger = logger;
-        _activeProjectService = activeProjectService;
+        _buildOutputService = buildOutputService;
         _engineApi = engineApi;
     }
 
@@ -72,19 +71,11 @@ public class ClientDllManager : IClientDllManager, IDisposable
         }
     }
     
-    private string GetLiveDllPath()
-    {
-        var project = _activeProjectService.GetActiveProject();
-        var root = project.GetDirectoryPath();
-        var buildDllPath = Path.Combine(root, ResourceConstants.BIN_DIR_NAME, "x64EditorDebug", project.ProjectName, $"{project.ProjectName}.dll");
-        return buildDllPath;
-    }
-
     private string ResolveDllPath(string? dllPath)
     {
         if (string.IsNullOrWhiteSpace(dllPath))
         {
-            return GetLiveDllPath();
+            return _buildOutputService.GetLiveOutput().ClientDllPath;
         }
 
         return Path.GetFullPath(dllPath);

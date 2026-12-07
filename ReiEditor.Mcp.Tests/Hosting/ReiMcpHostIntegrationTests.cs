@@ -563,6 +563,10 @@ public sealed class ReiMcpHostIntegrationTests
         Assert.True(gateway.BuildOptions?.ForceSolutionRebuild);
         Assert.False(gateway.BuildOptions?.BuildAssets);
 
+        var defaultBuild = await client.CallToolAsync("rei_editor_start_build", cancellationToken: CancellationToken.None);
+        Assert.NotEqual(true, defaultBuild.IsError);
+        Assert.Null(Assert.IsType<ReiBuildOptions>(gateway.BuildOptions).Configuration);
+
         var logsResult = await client.CallToolAsync(
             "rei_editor_get_logs",
             new Dictionary<string, object?> { ["operationId"] = "build-1" },

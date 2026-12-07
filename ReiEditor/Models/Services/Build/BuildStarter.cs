@@ -82,6 +82,12 @@ public class BuildStarter : IBuildStarter, IDisposable
                     cancellationToken);
             }
 
+            if (buildContext == null && buildAssets && _engineRunner.IsEditorActive.Value &&
+                EditorBuildConfiguration.IsEditor(configuration) && configuration != EditorBuildConfiguration.Current)
+            {
+                await _engineRunner.StopEngine();
+            }
+
             return await _buildService.BuildProject(
                 configuration,
                 forceSolutionRebuild,

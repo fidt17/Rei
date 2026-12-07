@@ -35,7 +35,7 @@ public class StagedEditorBuildService : IStagedEditorBuildService
 
     public bool ShouldUseStagedEditorBuild(BuildConfigurationEnum configuration, BuildExecutionContext? context)
     {
-        if (configuration != BuildConfigurationEnum.EditorDebug) return false;
+        if (configuration != EditorBuildConfiguration.Current) return false;
         if (context != null) return false;
         if (_engineRunner.IsPlaymodeActive.Value) return false;
         return _engineRunner.IsEditorActive.Value;

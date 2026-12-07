@@ -80,7 +80,7 @@ public class ProjectSetupService : IProjectSetupService
                 await OpenLastScene();
             }
 
-            await _buildStarter.BuildProject(BuildConfigurationEnum.EditorDebug);
+            await _buildStarter.BuildProject(EditorBuildConfiguration.Current);
         }
         finally
         {

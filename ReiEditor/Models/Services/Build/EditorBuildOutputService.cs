@@ -9,7 +9,6 @@ public class EditorBuildOutputService : IEditorBuildOutputService
 {
     private const string STAGING_FOLDER_NAME = ".rei_tmp";
     private const string STAGING_BUILD_FOLDER_NAME = "editor_build_staging";
-    private const string EDITOR_CONFIGURATION_FOLDER_NAME = "x64EditorDebug";
 
     private readonly IActiveProjectService _activeProjectService;
 
@@ -18,12 +17,12 @@ public class EditorBuildOutputService : IEditorBuildOutputService
         _activeProjectService = activeProjectService;
     }
 
-    public EditorBuildOutput GetLiveOutput()
+    public EditorBuildOutput GetLiveOutput(BuildConfigurationEnum? configuration = null)
     {
         var project = _activeProjectService.GetActiveProject();
         var projectRoot = project.GetDirectoryPath();
         var binDirectory = Path.Combine(projectRoot, ResourceConstants.BIN_DIR_NAME);
-        var clientOutputDirectory = Path.Combine(binDirectory, EDITOR_CONFIGURATION_FOLDER_NAME, project.ProjectName);
+        var clientOutputDirectory = Path.Combine(binDirectory, $"x64{configuration ?? EditorBuildConfiguration.Current}", project.ProjectName);
         return new EditorBuildOutput(
             projectRoot,
             binDirectory,
@@ -39,7 +38,7 @@ public class EditorBuildOutputService : IEditorBuildOutputService
 
         var stagingRoot = Path.Combine(liveOutput.StagingRootPath, STAGING_FOLDER_NAME, STAGING_BUILD_FOLDER_NAME);
         var binDirectory = Path.Combine(stagingRoot, ResourceConstants.BIN_DIR_NAME);
-        var clientOutputDirectory = Path.Combine(binDirectory, EDITOR_CONFIGURATION_FOLDER_NAME, Path.GetFileName(liveOutput.ClientOutputDirectoryPath));
+        var clientOutputDirectory = Path.Combine(binDirectory, Path.GetRelativePath(liveOutput.BinDirectoryPath, liveOutput.ClientOutputDirectoryPath));
         var resourcesDirectory = Path.Combine(binDirectory, ResourceConstants.RESOURCES_DIR_NAME);
 
         Directory.CreateDirectory(clientOutputDirectory);

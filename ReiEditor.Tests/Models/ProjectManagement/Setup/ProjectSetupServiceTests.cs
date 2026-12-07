@@ -101,7 +101,7 @@ public sealed class ProjectSetupServiceTests
         public Func<Task<bool>> OnBuild { get; set; } = () => Task.FromResult(true);
         public Task<bool> BuildProject(BuildConfigurationEnum configurationEnum, bool forceSolutionRebuild = false, bool forceCleanSolutionBuild = false, bool forceAssetRebuild = false, BuildExecutionContext? buildContext = null, bool buildSolution = true, bool buildAssets = true, Action<AssetBuildProgressInfo>? onAssetBuilding = null, CancellationToken cancellationToken = default)
         {
-            Assert.Equal(BuildConfigurationEnum.EditorDebug, configurationEnum);
+            Assert.Equal(BuildConfigurationEnum.EditorRelease, configurationEnum);
             Assert.False(forceSolutionRebuild || forceCleanSolutionBuild || forceAssetRebuild);
             Assert.True(buildSolution && buildAssets);
             Assert.Null(buildContext);

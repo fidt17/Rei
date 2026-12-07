@@ -54,13 +54,13 @@ public sealed class PlaymodeStartWorkflowTests
             _condition = new Condition(_canBuild, true);
         }
 
-        /// <summary>Records EditorDebug build and forwards controlled result.</summary>
+        /// <summary>Records EditorRelease build and forwards controlled result.</summary>
         public Task<bool> BuildProject(BuildConfigurationEnum configurationEnum, bool forceSolutionRebuild = false,
             bool forceCleanSolutionBuild = false, bool forceAssetRebuild = false, BuildExecutionContext? buildContext = null,
             bool buildSolution = true, bool buildAssets = true, Action<AssetBuildProgressInfo>? onAssetBuilding = null,
             CancellationToken cancellationToken = default)
         {
-            Assert.Equal(BuildConfigurationEnum.EditorDebug, configurationEnum);
+            Assert.Equal(BuildConfigurationEnum.EditorRelease, configurationEnum);
             Assert.False(forceSolutionRebuild || forceCleanSolutionBuild || forceAssetRebuild);
             Assert.Null(buildContext);
             Assert.True(buildSolution && buildAssets);

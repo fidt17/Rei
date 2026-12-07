@@ -12,6 +12,34 @@ namespace Rei.EngineIntegration.Tests;
 public sealed class BuildIncrementalityLifecycleTests(ITestOutputHelper output)
 {
     [EngineFact]
+    public async Task DefaultEditorAndPlayUseReleaseEngineAndGameDll()
+    {
+        await using var engine = new EngineIntegrationHarness(useDebugEditorBuild: false);
+        output.WriteLine($"Artifacts: {engine.RunDirectory}");
+        await engine.StartAsync();
+
+        var engineFile = Environment.GetEnvironmentVariable("REI_TEST_ENGINE_FILE")!;
+        var engineSettings = JsonNode.Parse(await File.ReadAllTextAsync(engineFile))!;
+        var releasePath = Path.GetDirectoryName(engineFile) + engineSettings["RelativeReleaseIncludeDir"]!.GetValue<string>();
+        var expectedEngine = SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(releasePath, "Rei.dll")));
+        var live = Path.Combine(engine.ProjectDirectory, "bin", "x64EditorRelease", "EngineFixture");
+        var client = Path.Combine(live, "EngineFixture.dll");
+        Assert.True(File.Exists(client));
+        var clientBuiltAt = File.GetLastWriteTimeUtc(client);
+        Assert.Equal(expectedEngine, SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(live, "Rei.dll"))));
+        await WaitForConfigAsync(engine);
+
+        await engine.RunOperationAsync("rei_editor_start_playmode");
+        await WaitForConfigAsync(engine);
+        await AssertPropertyAsync(engine, "_floatValue", 12.5);
+        await engine.RunOperationAsync("rei_editor_stop_playmode");
+        await WaitForConfigAsync(engine);
+
+        Assert.Equal(clientBuiltAt, File.GetLastWriteTimeUtc(client));
+        Assert.False(Directory.Exists(Path.Combine(engine.ProjectDirectory, "bin", "x64EditorDebug")));
+    }
+
+    [EngineFact]
     public async Task NewerStaleEngineDllIsReplacedBeforeRestartWithoutRebuildingAssets()
     {
         await using var engine = new EngineIntegrationHarness();

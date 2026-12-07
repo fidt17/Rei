@@ -205,7 +205,7 @@ public sealed class ReiEditorMcpTools
     [McpServerTool(Name = "rei_editor_start_build", Title = "Build Rei project", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Starts project solution and/or asset build through Editor pipeline. Returns operation id immediately; poll rei_editor_get_operation.")]
     public Task<ReiOperationInfo> StartBuild(
-        [Description("Build configuration: debug, editor_debug, release, or editor_release.")] string configuration = ReiBuildConfigurations.EDITOR_DEBUG,
+        [Description("Build configuration: debug, editor_debug, release, or editor_release. Defaults to the active editor configuration.")] string? configuration = null,
         [Description("Rebuild solution even when build cache is current.")] bool forceSolutionRebuild = false,
         [Description("Clean solution outputs before compilation.")] bool forceCleanSolutionBuild = false,
         [Description("Rebuild all assets even when build cache is current.")] bool forceAssetRebuild = false,
@@ -224,7 +224,7 @@ public sealed class ReiEditorMcpTools
     }
 
     [McpServerTool(Name = "rei_editor_start_playmode", Title = "Start Rei play mode", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Starts save, incremental EditorDebug build, and play mode through Editor lifecycle. Returns operation id immediately.")]
+    [Description("Starts save, incremental editor build, and play mode through Editor lifecycle. Returns operation id immediately.")]
     public Task<ReiOperationInfo> StartPlaymode(CancellationToken cancellationToken)
     {
         return Execute(() => _gateway.StartPlaymodeAsync(cancellationToken));

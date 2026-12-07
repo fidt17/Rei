@@ -32,7 +32,7 @@ public class BuildProjectCommand : ICommand, IDisposable
     {
         Task.Run(async () =>
         {
-            if (await _buildStarter.BuildProject(BuildConfigurationEnum.EditorDebug))
+            if (await _buildStarter.BuildProject(EditorBuildConfiguration.Current))
             {
                 _editorModeStarter.Start();
             }
