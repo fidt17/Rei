@@ -8,6 +8,7 @@
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/RenderScenario/DefaultRenderScenario.h"
 #include "Modules/Render/Renderer.h"
+#include "Modules/Resources/Serialization/BinaryReader.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
 #include "rei_behaviours/render/light/DirectionalLight.h"
 #include "rei_behaviours/render/light/PointLight.h"
@@ -121,6 +122,93 @@ namespace
             REQUIRE(color == std::array<f32, 4>{0, 0, 0, 1});
         }
     }
+}
+
+TEST_CASE("MESH_SHADER01 custom shader opts into mesh instancing and preserves normal rendering", "[native][gl][shader][mesh-instancing][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+
+        std::string header;
+        bool supportsInstancing = false;
+        SECTION("Opt-in with a UTF-8 BOM and CRLF")
+        {
+            header = "\xEF\xBB\xBF\r\n  #pragma rei mesh_instancing \r\n";
+            supportsInstancing = true;
+        }
+        SECTION("Commented declaration")
+        {
+            header = "// #pragma rei mesh_instancing\n";
+        }
+        SECTION("Instanced variant fails to compile")
+        {
+            header = "#pragma rei mesh_instancing\n#ifdef REI_MESH_INSTANCING\n#error Invalid variant\n#endif\n";
+        }
+
+        const auto source = header + R"(
+#ifdef VERTEX
+void main() { REI_CalculateFragPosAndNormal(); }
+#endif
+#ifdef FRAGMENT
+uniform vec4 tint;
+void main() { FragColor = tint; }
+#endif
+)";
+        const auto path = fixture.Scene.Files.Write("custom-shader.bin", RenderTextBytes(source));
+        resources::BinaryReader reader(path.string());
+        render::Shader shader(reader);
+        shader.PostLoad();
+
+        const auto* variant = shader.GetMeshInstancedVariant();
+        REQUIRE((variant != nullptr) == supportsInstancing);
+        CHECK(shader.GetMeshInstancedVariant() == variant);
+
+        render::Model model("test quad", render::Mesh("quad", {
+            {{-0.25f, -0.5f, 0}, {0, 0, 1}, {}}, {{0.25f, -0.5f, 0}, {0, 0, 1}, {}},
+            {{0.25f, 0.5f, 0}, {0, 0, 1}, {}}, {{-0.25f, 0.5f, 0}, {0, 0, 1}, {}}
+        }, {0, 1, 2, 0, 2, 3}));
+        model.PostLoad();
+        const auto& mesh = model.GetMeshes().front();
+        const glm::mat4 identity(1);
+        std::array transforms{identity, identity};
+        transforms[0][3].x = -0.5f;
+        transforms[1][3].x = 0.5f;
+
+        render::FrameBuffer target(32, 32);
+        target.EnableBuffer(32, 32);
+        glViewport(0, 0, 32, 32);
+        constexpr std::array<f32, 4> background{0, 0, 0, 1};
+        glClearBufferfv(GL_COLOR, 0, background.data());
+        shader.SetColor("tint", render::Color::Red());
+        for (const auto& transform : transforms)
+        {
+            shader.SetViewMatrices(identity, identity, transform);
+            mesh.Render();
+        }
+
+        RequirePixel(ReadPixel(8, 16), {255, 0, 0, 255});
+        RequirePixel(ReadPixel(16, 16), {0, 0, 0, 255});
+        RequirePixel(ReadPixel(24, 16), {255, 0, 0, 255});
+        if (variant == nullptr) return;
+
+        const auto capture = []
+        {
+            std::array<u8, 32 * 32 * 4> pixels{};
+            glReadPixels(0, 0, 32, 32, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            return pixels;
+        };
+        const auto ordinaryPixels = capture();
+        glClearBufferfv(GL_COLOR, 0, background.data());
+        variant->SetViewMatrices(identity, identity, identity);
+        variant->SetColor("tint", render::Color::Red());
+        mesh.UploadInstances(transforms);
+        mesh.RenderUploadedInstances(0, transforms.size());
+        CHECK(capture() == ordinaryPixels);
+
+        auto clone = render::Shader::CreateInstanceFrom(shader);
+        REQUIRE(clone.GetMeshInstancedVariant() != nullptr);
+    });
 }
 
 TEST_CASE("RENDER01 UI module renders Image color through actual material and shader", "[native][coverage][coverage-remaining][gl][ui-render][isolated]")

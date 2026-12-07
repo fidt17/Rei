@@ -30,9 +30,10 @@ namespace rei::render
 
     Shader::Shader(resources::BinaryReader& reader)
     {
-        const auto content = reader.GetStr();
-        _vertexSource = ShaderGenerator::GetInstance().ComposeVertexSource(content);
-        _fragmentSource = ShaderGenerator::GetInstance().ComposeFragmentSource(content);
+        auto sources = ShaderGenerator::GetInstance().ComposeSources(reader.GetStr());
+        _vertexSource = std::move(sources.Vertex);
+        _fragmentSource = std::move(sources.Fragment);
+        _meshInstancedVertexSource = std::move(sources.MeshInstancedVertex);
     }
 
     Shader::Shader(Shader&& other) noexcept
@@ -47,6 +48,7 @@ namespace rei::render
           _uniformNamesByType(std::move(other._uniformNamesByType)),
           _vertexSource(std::move(other._vertexSource)),
           _fragmentSource(std::move(other._fragmentSource)),
+          _meshInstancedVertexSource(std::move(other._meshInstancedVertexSource)),
           _meshInstancedVariant(std::move(other._meshInstancedVariant)),
           _meshInstancingChecked(std::exchange(other._meshInstancingChecked, false))
     {
@@ -73,6 +75,7 @@ namespace rei::render
         _programRevision = other._programRevision;
         _vertexSource = std::move(other._vertexSource);
         _fragmentSource = std::move(other._fragmentSource);
+        _meshInstancedVertexSource = std::move(other._meshInstancedVertexSource);
         _meshInstancedVariant = std::move(other._meshInstancedVariant);
         _meshInstancingChecked = std::exchange(other._meshInstancingChecked, false);
         _locations = std::move(other._locations);
@@ -403,6 +406,7 @@ namespace rei::render
         Shader instance;
         instance._vertexSource = source._vertexSource;
         instance._fragmentSource = source._fragmentSource;
+        instance._meshInstancedVertexSource = source._meshInstancedVertexSource;
         instance.PostLoad();
         
         return instance;

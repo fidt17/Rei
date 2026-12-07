@@ -2,7 +2,11 @@
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec2 aTexCoords;
 
+#ifdef REI_MESH_INSTANCING
+layout (location = 3) in mat4 _Model;
+#else
 uniform mat4 _Model;
+#endif
 uniform mat4 _View;
 uniform mat4 _Projection;
 uniform int _DirectionalCascadeCount;

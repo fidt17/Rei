@@ -1,4 +1,6 @@
-﻿#ifdef VERTEX
+﻿#pragma rei mesh_instancing
+
+#ifdef VERTEX
     void main()
     {
         REI_CalculateFragPosAndNormal();

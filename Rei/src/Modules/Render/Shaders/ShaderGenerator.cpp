@@ -4,12 +4,28 @@
 
 #include "Modules/Assets/Core/AssetIds.h"
 #include "Modules/Assets/Types/TextAsset.h"
+#include <string_view>
 #include <vector>
 
 namespace rei::render
 {
     namespace
     {
+        bool ExtractMeshInstancingPragma(std::string& content)
+        {
+            constexpr std::string_view pragma = "#pragma rei mesh_instancing";
+            const auto first = content.find_first_not_of(" \t\r\n");
+            if (first == std::string::npos) return false;
+
+            auto line = std::string_view(content).substr(first);
+            line = line.substr(0, line.find('\n'));
+            line = line.substr(0, line.find_last_not_of(" \t\r") + 1);
+            if (line != pragma) return false;
+
+            content.erase(first, line.size());
+            return true;
+        }
+
         std::string BuildIncludeBlock(const std::string& blockName, const std::vector<std::string>& includeAssetIds)
         {
             std::string block = "\n// --- SHADER " + blockName + " INCLUDES START ---\n";
@@ -50,10 +66,27 @@ namespace rei::render
         _isInitialized = true;
     }
 
+    ShaderGenerator::Sources ShaderGenerator::ComposeSources(std::string content) const
+    {
+        constexpr std::string_view utf8Bom = "\xEF\xBB\xBF";
+        if (content.starts_with(utf8Bom)) content.erase(0, utf8Bom.size());
+
+        const bool meshInstancing = ExtractMeshInstancingPragma(content);
+        return {ComposeVertexSource(content), ComposeFragmentSource(content),
+            meshInstancing ? ComposeVertexSource(content, true) : std::string{}};
+    }
+
     std::string ShaderGenerator::ComposeVertexSource(const std::string& content) const
     {
+        return ComposeVertexSource(content, false);
+    }
+
+    std::string ShaderGenerator::ComposeVertexSource(const std::string& content, const bool meshInstanced) const
+    {
         REI_THROW_IF(!_isInitialized, "ShaderGenerator is not initialized");
-        return "#version 330 core\n" + _commonIncludes + _vertexIncludes + "\n#define VERTEX;\n" + content;
+        std::string header = "#version 330 core\n";
+        if (meshInstanced) header += "#define REI_MESH_INSTANCING\n";
+        return header + _commonIncludes + _vertexIncludes + "\n#define VERTEX;\n" + content;
     }
 
     std::string ShaderGenerator::ComposeFragmentSource(const std::string& content) const

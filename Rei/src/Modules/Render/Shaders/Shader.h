@@ -106,6 +106,7 @@ namespace rei::render
 
         std::string _vertexSource;
         std::string _fragmentSource;
+        std::string _meshInstancedVertexSource;
         mutable std::unique_ptr<Shader> _meshInstancedVariant;
         mutable bool _meshInstancingChecked = false;
     };
