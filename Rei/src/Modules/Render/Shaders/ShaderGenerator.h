@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ShaderBlendMode.h"
 #include <string>
 
 namespace rei::render
@@ -12,6 +13,7 @@ namespace rei::render
             std::string Vertex;
             std::string Fragment;
             std::string MeshInstancedVertex;
+            ShaderBlendMode BlendMode;
         };
 
         REI_API static ShaderGenerator& GetInstance();

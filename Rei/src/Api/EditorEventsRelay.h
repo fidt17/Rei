@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "EditorInputEvent.h"
-#include "Modules/Render/Modules/GridRenderModule.h"
+#include "Modules/Render/Modules/Overlay/GridRenderModule.h"
 
 namespace rei::api
 {

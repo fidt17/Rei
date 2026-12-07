@@ -104,7 +104,7 @@ void rei::render::DefaultRenderScenario::OnAfterRender()
     _postProcessingModule->OnAfterRender();
     _lighting->OnAfterRender();
 
-    RenderDebugOverlay();
+    _debugOverlayModule->Render();
     _frameCapture.Capture(_target, GL_BACK);
     PresentFrame();
 }
@@ -125,17 +125,9 @@ void rei::render::DefaultRenderScenario::RenderScene(const RenderMode mode)
             RenderInDepthMode();
             break;
         default:
-            RenderInNormalMode();
+            RenderShadowedScene(mode);
             break;
     }
-}
-
-void rei::render::DefaultRenderScenario::RenderDebugOverlay()
-{
-    // Dear ImGui's stock shader outputs display-encoded colors.
-    glDisable(GL_FRAMEBUFFER_SRGB);
-    _debugOverlayModule->Render();
-    glEnable(GL_FRAMEBUFFER_SRGB);
 }
 
 void rei::render::DefaultRenderScenario::RenderWithoutCamera()
@@ -145,7 +137,7 @@ void rei::render::DefaultRenderScenario::RenderWithoutCamera()
     _frameCapture.Capture(_target, GL_FRONT);
 }
 
-void rei::render::DefaultRenderScenario::RenderInNormalMode()
+void rei::render::DefaultRenderScenario::RenderShadowedScene(const RenderMode mode)
 {
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
@@ -154,14 +146,14 @@ void rei::render::DefaultRenderScenario::RenderInNormalMode()
         const FrameModelMatrices::Scope matrices(_modelMatrices);
         const auto meshes = _frameMeshes.Collect(_modelMatrices);
         _lighting->RenderShadowMaps(meshes);
-        RenderHdrScene(meshes);
+        RenderHdrScene(meshes, mode);
         _frameMeshes.Clear();
     }
     RenderSceneHelpers();
     RenderToScreen();
 }
 
-void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const FrameMesh> meshes)
+void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const FrameMesh> meshes, const RenderMode mode)
 {
     _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight());
     SetBackgroundColor(_cameraModule->GetBackgroundColor());
@@ -174,7 +166,26 @@ void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const Fr
     }
 
     REI_PROFILE_SCOPE(profiling::markers::GEOMETRY.Id, _gpuGeometry);
-    _geometry.RenderScene(meshes, (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+    if (mode == RenderMode::DirectionalShadowCascades)
+        RenderDirectionalCascadePreview(meshes);
+    else
+        _geometry.RenderScene(meshes, (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+}
+
+void rei::render::DefaultRenderScenario::RenderDirectionalCascadePreview(const std::span<const FrameMesh> meshes)
+{
+    if (!_directionalCascadeMaterial.IsLoaded())
+    {
+        const auto shader = GetAssetManager().GetOptionalById<Shader>(REI_SHADER_DIRECTIONAL_CASCADES_ASSET_ID);
+        if (!shader.IsLoaded())
+        {
+            _geometry.RenderScene(meshes, (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+            return;
+        }
+        _directionalCascadeMaterial = GetAssetManager().CreateAsset<Material>(shader);
+    }
+    _geometry.RenderSceneWithOverrideMaterial(meshes, *_directionalCascadeMaterial.Get(),
+        (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
 }
 
 void rei::render::DefaultRenderScenario::RenderSceneHelpers()

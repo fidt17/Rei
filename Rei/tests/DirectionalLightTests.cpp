@@ -329,6 +329,22 @@ TEST_CASE("The cascade debug color follows project settings and shadow distance"
         });
         const auto fallbackSplitColor = colorAtDepth(28);
         CHECK(fallbackSplitColor[2] > fallbackSplitColor[1]);
+
+        const auto setMode = [&](const RenderMode mode)
+        {
+            engine.OnEngineThread([&]
+            {
+                ECS_WORLD(GetInternalWorld());
+                GET(cameraEntity, render::Camera).SetRenderMode(mode);
+            });
+        };
+        setMode(RenderMode::Shaded);
+        const auto shaded = Capture(engine);
+        setMode(RenderMode::DirectionalShadowCascades);
+        CHECK(center() == fallbackSplitColor);
+        CHECK(Capture(engine)->Pixels != shaded->Pixels);
+        setMode(RenderMode::Shaded);
+        CHECK(Capture(engine)->Pixels == shaded->Pixels);
         engine.Stop();
     }, 30000, 1024);
 }

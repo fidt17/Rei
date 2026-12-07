@@ -9,14 +9,14 @@
 #include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/Material/Material.h"
-#include "Modules/Render/Modules/BVHRenderModule.h"
+#include "Modules/Render/Modules/Overlay/BVHRenderModule.h"
 #include "Modules/Render/Modules/CameraModule.h"
-#include "Modules/Render/Modules/GeometryRenderModule.h"
-#include "Modules/Render/Modules/Gizmos.h"
-#include "Modules/Render/Modules/GridRenderModule.h"
+#include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
+#include "Modules/Render/Modules/Overlay/Gizmos.h"
+#include "Modules/Render/Modules/Overlay/GridRenderModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
-#include "Modules/Render/Modules/DebugOverlayModule.h"
-#include "Modules/Render/Modules/OutlineRenderModule.h"
+#include "Modules/Render/Modules/Overlay/DebugOverlayModule.h"
+#include "Modules/Render/Modules/Overlay/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
 
@@ -39,8 +39,9 @@ namespace rei::render
 
     private:
         void RenderScene(RenderMode mode);
-        void RenderInNormalMode();
-        void RenderHdrScene(std::span<const FrameMesh> meshes);
+        void RenderShadowedScene(RenderMode mode);
+        void RenderHdrScene(std::span<const FrameMesh> meshes, RenderMode mode);
+        void RenderDirectionalCascadePreview(std::span<const FrameMesh> meshes);
         void RenderSceneHelpers();
         void RenderToScreen() const;
         void RenderSceneGeometry() const;
@@ -49,7 +50,6 @@ namespace rei::render
         void RenderInWireframeMode(RenderMode mode) const;
         void RenderInDepthMode() const;
         void RenderSpotLightPreview(RenderMode mode);
-        void RenderDebugOverlay();
 
     public:
         void SetCamera(const ecs::ComponentRef<Camera>& camera) override
@@ -81,5 +81,6 @@ namespace rei::render
         FrameCapture _frameCapture;
 
         assets::AssetRef<Material> _depthMaterial{};
+        assets::AssetRef<Material> _directionalCascadeMaterial;
     };
 }

@@ -8,7 +8,7 @@
 #include "Modules/Render/Modules/Lighting/LightUtility.h"
 #include "Modules/Render/Modules/Lighting/Frame/LightSelector.h"
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
-#include "Modules/Render/Modules/Gizmos.h"
+#include "Modules/Render/Modules/Overlay/Gizmos.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/Modules/Lighting/Shadows/Depth/ShadowCasterList.h"

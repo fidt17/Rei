@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
+#include "Common/Diagnostics/DiagnosticsService.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "support/NativeRenderPipelineFixture.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
@@ -488,6 +489,8 @@ TEST_CASE("MESH_BATCH01 mesh batching requires three compatible objects and pres
             GET(right, Transform).SetLocalPosition({1.7f, 0, 0});
             GET(left, Transform).SetLocalScale({0.5f, 0.5f, 1});
             GET(right, Transform).SetLocalScale({0.5f, 0.5f, 1});
+            GET(left, render::MeshRenderer).GetSharedMaterial()->GetShaderAsset() =
+                GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_OPAQUE_ASSET_ID);
             GET(right, render::MeshRenderer).SetModel(GET(left, render::MeshRenderer).GetModel());
             GET(right, render::MeshRenderer).SetSharedMaterial(GET(left, render::MeshRenderer).GetSharedMaterial());
             Refresh();
@@ -544,6 +547,24 @@ TEST_CASE("MESH_BATCH01 mesh batching requires three compatible objects and pres
             GET(right, render::MeshRenderer).ResetMaterialInstance();
             GET(left, render::MeshRenderer).GetSharedMaterial()->SetColor("_Color", {1, 0, 0, 0.5f});
         });
+        checkCounts(3, 1);
+        CHECK(Capture(engine)->Pixels == batched->Pixels);
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            auto material = GET(left, render::MeshRenderer).GetSharedMaterial();
+            material->GetShaderAsset() = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_ASSET_ID);
+            material->SetColor("_Color", render::Color::Red());
+        });
+        checkCounts(3, 3);
+        CHECK(Capture(engine)->Pixels == batched->Pixels);
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(left, render::MeshRenderer).GetSharedMaterial()->SetColor("_Color", {1, 0, 0, 0.5f});
+        });
         checkCounts(3, 3);
         CHECK(Capture(engine)->Pixels != batched->Pixels);
         engine.OnEngineThread([&]
@@ -559,7 +580,7 @@ TEST_CASE("MESH_BATCH01 mesh batching requires three compatible objects and pres
         {
             ECS_WORLD(GetInternalWorld());
             auto material = GetAssetManager().CreateAsset<render::Material>(
-                GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
+                GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_OPAQUE_ASSET_ID));
             material->SetColor("_Color", render::Color::White());
             GET(left, render::MeshRenderer).SetSharedMaterial(material);
             GET(right, render::MeshRenderer).SetSharedMaterial(material);
@@ -729,6 +750,45 @@ TEST_CASE("sRGB real engine presents authoring gray through scene and postproces
         });
         const auto frame = Capture(engine);
         RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), {128, 128, 128, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("Debug overlay preserves framebuffer sRGB in visible and hidden frames", "[native][gl][engine-integration][renderer][srgb][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "debug overlay", PrepareRenderResources);
+        engine.WindowSettings.Width = 640;
+        engine.WindowSettings.Height = 400;
+        engine.Start();
+        engine.OnEngineThread([]
+        {
+            CreateCamera();
+            CreateMesh(1, render::Color::White());
+            Refresh();
+        });
+
+        const auto capture = [&](const bool showOverlay, const bool framebufferSrgb)
+        {
+            engine.OnEngineThread([&]
+            {
+                if (GetDiagnostics().IsDebugOverlayEnabled() != showOverlay) GetDiagnostics().ToggleDebugOverlay();
+                if (framebufferSrgb) glEnable(GL_FRAMEBUFFER_SRGB);
+                else glDisable(GL_FRAMEBUFFER_SRGB);
+            });
+            const auto frame = Capture(engine);
+            engine.OnEngineThread([&] { CHECK((glIsEnabled(GL_FRAMEBUFFER_SRGB) == GL_TRUE) == framebufferSrgb); });
+            return frame;
+        };
+
+        for (const bool framebufferSrgb : {false, true})
+        {
+            const auto hidden = capture(false, framebufferSrgb);
+            const auto visible = capture(true, framebufferSrgb);
+            CHECK(visible->Pixels != hidden->Pixels);
+            CHECK(capture(false, framebufferSrgb)->Pixels == hidden->Pixels);
+        }
         engine.Stop();
     }, 30000, 1024);
 }

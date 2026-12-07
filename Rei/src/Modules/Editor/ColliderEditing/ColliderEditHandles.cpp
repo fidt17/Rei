@@ -7,7 +7,7 @@
 
 #include "Common/Math/math.h"
 #include "Modules/Editor/EditorPointerInteractionState.h"
-#include "Modules/Render/Modules/Gizmos.h"
+#include "Modules/Render/Modules/Overlay/Gizmos.h"
 #include "Modules/Input/Input.h"
 #include "rei_behaviours/physics/SphereCollider.h"
 #include "rei_behaviours/render/camera/Camera.h"

@@ -57,7 +57,7 @@ namespace rei::render
             return current != nullptr && std::memcmp(current, &value, sizeof(T)) == 0;
         }
 
-        friend class GeometryRenderModule;
+        friend class GeometryMeshPass;
         void Use(const Shader& shader) const;
         void SyncShaderBindings(const Shader& shader) const;
         const assets::AssetRef<Texture>& GetWhiteFallbackTexture() const;

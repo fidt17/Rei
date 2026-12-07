@@ -1,0 +1,33 @@
+﻿#pragma rei blend opaque
+
+#ifdef VERTEX
+    void main()
+    {
+        REI_CalculateFragPosAndNormal();
+    }
+#endif
+
+#ifdef FRAGMENT
+    vec3 REI_DirectionalCascadeColor()
+    {
+        const vec3 palette[4] = vec3[4](
+            vec3(0.18, 0.62, 0.25),
+            vec3(0.18, 0.42, 0.92),
+            vec3(0.95, 0.46, 0.12),
+            vec3(0.65, 0.23, 0.77)
+        );
+        int cascade = REI_DirectionalCascadeIndex();
+        const vec3 outsideColor = vec3(0.15);
+        if (cascade < 0) return outsideColor;
+        float blend = REI_DirectionalCascadeBlend(cascade);
+        vec3 color = palette[cascade];
+        if (blend > 0.0) color = mix(color, palette[cascade + 1], blend);
+        float fade = REI_DirectionalShadowFade();
+        return mix(color, outsideColor, fade) * mix(0.32, 1.0, REI_DirectionalLightVisibility(cascade, blend, fade));
+    }
+
+    void main()
+    {
+        FragColor = vec4(REI_DirectionalCascadeColor(), 1.0);
+    }
+#endif

@@ -49,11 +49,11 @@
     <ClCompile Include="src\Modules\Render\Modules\CameraModule.cpp">
       <Filter>src\Modules\Render\Modules</Filter>
     </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\GeometryRenderModule.h">
-      <Filter>src\Modules\Render\Modules</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.h">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\GeometryRenderModule.cpp">
-      <Filter>src\Modules\Render\Modules</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.cpp">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClCompile>
     <ClInclude Include="src\Modules\Render\Modules\Lighting\LightShaderBindings.h">
       <Filter>src\Modules\Render\Modules\Lighting</Filter>
@@ -91,7 +91,9 @@
     <ClCompile Include="src\Modules\Render\FrameModelMatrices.cpp" />
     <ClCompile Include="src\Modules\Render\FrameMeshCollector.cpp" />
     <ClCompile Include="src\Modules\Render\Batching\MeshBatchBuilder.cpp" />
-    <ClCompile Include="src\Modules\Render\Modules\GeometryMeshPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryMeshPass.cpp">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClCompile>
     <ClCompile Include="src\Modules\Render\Shaders\MeshShaderVariant.cpp" />
     <ClCompile Include="src\Modules\Render\Material\MaterialInstancing.cpp" />
     <ClCompile Include="src\Modules\Render\Mesh\MeshInstancing.cpp" />
@@ -920,6 +922,7 @@
     <ClInclude Include="src\Modules\Render\Color\Color.h" />
     <ClInclude Include="src\Modules\Render\Shaders\ShaderGenerator.h" />
     <ClInclude Include="src\Modules\Render\Shaders\Shader.h" />
+    <ClInclude Include="src\Modules\Render\Shaders\ShaderBlendMode.h" />
     <ClInclude Include="src\Modules\Render\Shaders\ShaderUtility.h" />
     <ClInclude Include="src\Modules\Render\Shaders\UniformValueCache.h" />
     <ClInclude Include="src\Modules\Render\UI\UIUtility.h" />
@@ -980,9 +983,6 @@
     <Filter Include="src\Modules\Render\RenderScenario">
       <UniqueIdentifier>{CEF529B7-09B7-4AA7-A5E7-6923C6C25013}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Modules\Render\Systems">
-      <UniqueIdentifier>{0C2538C0-33C9-4859-BE2A-A76D71A79778}</UniqueIdentifier>
-    </Filter>
     <Filter Include="external\imgui">
       <UniqueIdentifier>{C5CCB462-20EA-49DE-A00C-B5D0C2AE1E43}</UniqueIdentifier>
     </Filter>
@@ -1000,11 +1000,11 @@
     <ClCompile Include="src\Common\Diagnostics\Systems\DiagnosticsRunnerSystem.cpp">
       <Filter>src\Common\Diagnostics\Systems</Filter>
     </ClCompile>
-    <ClCompile Include="src\Modules\Render\Modules\DebugOverlayModule.cpp">
-      <Filter>src\Modules\Render\Modules</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\DebugOverlayModule.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClCompile>
-    <ClCompile Include="src\Modules\Render\Systems\DebugOverlayToggleSystem.cpp">
-      <Filter>src\Modules\Render\Systems</Filter>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\DebugOverlayToggleSystem.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClCompile>
     <ClCompile Include="external\imgui\imgui.cpp">
       <Filter>external\imgui</Filter>
@@ -1038,11 +1038,11 @@
     <ClInclude Include="src\Common\Diagnostics\Systems\DiagnosticsRunnerSystem.h">
       <Filter>src\Common\Diagnostics\Systems</Filter>
     </ClInclude>
-    <ClInclude Include="src\Modules\Render\Modules\DebugOverlayModule.h">
-      <Filter>src\Modules\Render\Modules</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\DebugOverlayModule.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClInclude>
-    <ClInclude Include="src\Modules\Render\Systems\DebugOverlayToggleSystem.h">
-      <Filter>src\Modules\Render\Systems</Filter>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\DebugOverlayToggleSystem.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClInclude>
     <ClInclude Include="external\imgui\imgui.h">
       <Filter>external\imgui</Filter>
@@ -1144,5 +1144,60 @@
     <ClCompile Include="tests\UiRenderTests.cpp" />
     <ClCompile Include="tests\MaterialTests.cpp" />
     <ClCompile Include="tests\TimeServiceTests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="src\Modules\Render\Modules\Geometry">
+      <UniqueIdentifier>{0EDA2104-F45D-57C0-BB39-9B1858272FB0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Modules\Render\Modules\Overlay">
+      <UniqueIdentifier>{42E45C12-4350-5664-8B81-0A491EE78F45}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\BVHRenderModule.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\BVHRenderModule.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\Gizmos.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\Gizmos.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\GridRenderModule.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\GridRenderModule.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\OutlineRenderModule.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\OutlineRenderModule.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.h">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryMeshBatches.h">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryMeshPass.h">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometrySortingRange.h">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.cpp">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryMeshBatches.cpp">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Gizmos.h">
+      <Filter>src\Modules\Render\Modules</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

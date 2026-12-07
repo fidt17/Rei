@@ -24,7 +24,7 @@
 #include "Modules/Physics/Systems/PhysicsStepSystem.h"
 #include "Modules/Physics/Systems/SyncCollidersSystem.h"
 #include "Modules/Render/Camera/AssignMainCameraSystem.h"
-#include "Modules/Render/Systems/DebugOverlayToggleSystem.h"
+#include "Modules/Render/Modules/Overlay/DebugOverlayToggleSystem.h"
 #include "Modules/Window/WindowManager.h"
 
 namespace rei::internal::engine

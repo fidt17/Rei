@@ -32,11 +32,14 @@
 // Special
 #define REI_SHADER_LIGHT_SOURCE_ASSET_ID "rei_light_source.rshader"
 #define REI_SHADER_DEPTH_ASSET_ID "rei_depth.rshader"
+#define REI_SHADER_DIRECTIONAL_CASCADES_ASSET_ID "rei_directional_cascades.rshader"
 #define REI_SHADER_ERROR_ASSET_ID "rei_error.rshader"
 
 // Standard
 #define REI_SHADER_SIMPLE_LIT_ASSET_ID "rei_simple_lit.rshader"
+#define REI_SHADER_SIMPLE_LIT_OPAQUE_ASSET_ID "rei_simple_lit_opaque.rshader"
 #define REI_SHADER_COLOR_ASSET_ID "rei_color.rshader"
+#define REI_SHADER_COLOR_OPAQUE_ASSET_ID "rei_color_opaque.rshader"
 #define REI_SHADER_SPRITE_ASSET_ID "rei_sprite.rshader"
 #define REI_SHADER_IMAGE_ASSET_ID "image.rshader"
 #define REI_SHADER_TEXT_ASSET_ID "rei_text.rshader"

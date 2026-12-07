@@ -1,0 +1,18 @@
+﻿#pragma rei mesh_instancing
+#pragma rei blend opaque
+
+#ifdef VERTEX
+    void main()
+    {
+        REI_CalculateFragPosAndNormal();
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform vec4 _Color;
+
+    void main()
+    {
+        FragColor = vec4(_Color.rgb, 1.0);
+    }
+#endif

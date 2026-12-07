@@ -6,7 +6,7 @@
 
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Editor/TransformationControls/TransformationControl.h"
-#include "Modules/Render/Modules/Gizmos.h"
+#include "Modules/Render/Modules/Overlay/Gizmos.h"
 #include "rei_behaviours/transformation/Transform.h"
 
 namespace rei::physics

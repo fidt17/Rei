@@ -34,6 +34,7 @@ namespace rei::render
         _vertexSource = std::move(sources.Vertex);
         _fragmentSource = std::move(sources.Fragment);
         _meshInstancedVertexSource = std::move(sources.MeshInstancedVertex);
+        _blendMode = sources.BlendMode;
     }
 
     Shader::Shader(Shader&& other) noexcept
@@ -49,6 +50,7 @@ namespace rei::render
           _vertexSource(std::move(other._vertexSource)),
           _fragmentSource(std::move(other._fragmentSource)),
           _meshInstancedVertexSource(std::move(other._meshInstancedVertexSource)),
+          _blendMode(other._blendMode),
           _meshInstancedVariant(std::move(other._meshInstancedVariant)),
           _meshInstancingChecked(std::exchange(other._meshInstancingChecked, false))
     {
@@ -76,6 +78,7 @@ namespace rei::render
         _vertexSource = std::move(other._vertexSource);
         _fragmentSource = std::move(other._fragmentSource);
         _meshInstancedVertexSource = std::move(other._meshInstancedVertexSource);
+        _blendMode = other._blendMode;
         _meshInstancedVariant = std::move(other._meshInstancedVariant);
         _meshInstancingChecked = std::exchange(other._meshInstancingChecked, false);
         _locations = std::move(other._locations);
@@ -407,6 +410,7 @@ namespace rei::render
         instance._vertexSource = source._vertexSource;
         instance._fragmentSource = source._fragmentSource;
         instance._meshInstancedVertexSource = source._meshInstancedVertexSource;
+        instance._blendMode = source._blendMode;
         instance.PostLoad();
         
         return instance;

@@ -1,4 +1,5 @@
 ﻿#pragma rei mesh_instancing
+#pragma rei blend alpha
 
 #ifdef VERTEX
     void main()
@@ -15,17 +16,6 @@
 
     void main()
     {
-        if (_DirectionalCascadeDebug != 0)
-        {
-            FragColor = vec4(REI_DirectionalCascadeColor(), 1.0);
-            return;
-        }
-        vec4 ambient = REI_CalculateAmbientLight();
-        vec3 directLight = REI_CalculatePointLight(_Shininess) + REI_CalculateSpotLight(_Shininess)
-            + REI_CalculateDirectionalLight(_Shininess);
-        vec4 texColor = REI_Sample(_MainTex);
-
-        vec4 baseColor = texColor * _Color;
-        FragColor = vec4(baseColor.rgb * (ambient.rgb + directLight), baseColor.a);
+        FragColor = REI_ShadeSimpleLit(_MainTex, _Color, _Shininess);
     }
 #endif

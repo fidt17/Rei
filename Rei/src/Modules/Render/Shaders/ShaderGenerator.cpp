@@ -4,6 +4,7 @@
 
 #include "Modules/Assets/Core/AssetIds.h"
 #include "Modules/Assets/Types/TextAsset.h"
+#include <algorithm>
 #include <string_view>
 #include <vector>
 
@@ -11,19 +12,34 @@ namespace rei::render
 {
     namespace
     {
-        bool ExtractMeshInstancingPragma(std::string& content)
+        struct ShaderPragmas
         {
-            constexpr std::string_view pragma = "#pragma rei mesh_instancing";
-            const auto first = content.find_first_not_of(" \t\r\n");
-            if (first == std::string::npos) return false;
+            bool MeshInstancing = false;
+            ShaderBlendMode BlendMode = ShaderBlendMode::Alpha;
+        };
 
-            auto line = std::string_view(content).substr(first);
-            line = line.substr(0, line.find('\n'));
-            line = line.substr(0, line.find_last_not_of(" \t\r") + 1);
-            if (line != pragma) return false;
-
-            content.erase(first, line.size());
-            return true;
+        ShaderPragmas ExtractShaderPragmas(std::string& content)
+        {
+            ShaderPragmas pragmas;
+            for (size_t start = 0; start < content.size();)
+            {
+                const auto remaining = std::string_view(content).substr(start);
+                const auto line = remaining.substr(0, remaining.find('\n'));
+                const auto code = line.substr(0, line.find("//"));
+                const auto first = code.find_first_not_of(" \t\r");
+                if (first != std::string_view::npos)
+                {
+                    const auto directive = code.substr(first, code.find_last_not_of(" \t\r") - first + 1);
+                    if (!directive.starts_with("#pragma rei ")) break;
+                    if (directive == "#pragma rei mesh_instancing") pragmas.MeshInstancing = true;
+                    else if (directive == "#pragma rei blend opaque") pragmas.BlendMode = ShaderBlendMode::Opaque;
+                    else if (directive == "#pragma rei blend alpha") pragmas.BlendMode = ShaderBlendMode::Alpha;
+                    else throw std::runtime_error("Unknown Rei shader pragma: " + std::string(directive));
+                    std::fill_n(content.begin() + start, line.size(), ' ');
+                }
+                start += line.size() + 1;
+            }
+            return pragmas;
         }
 
         std::string BuildIncludeBlock(const std::string& blockName, const std::vector<std::string>& includeAssetIds)
@@ -71,9 +87,9 @@ namespace rei::render
         constexpr std::string_view utf8Bom = "\xEF\xBB\xBF";
         if (content.starts_with(utf8Bom)) content.erase(0, utf8Bom.size());
 
-        const bool meshInstancing = ExtractMeshInstancingPragma(content);
+        const auto pragmas = ExtractShaderPragmas(content);
         return {ComposeVertexSource(content), ComposeFragmentSource(content),
-            meshInstancing ? ComposeVertexSource(content, true) : std::string{}};
+            pragmas.MeshInstancing ? ComposeVertexSource(content, true) : std::string{}, pragmas.BlendMode};
     }
 
     std::string ShaderGenerator::ComposeVertexSource(const std::string& content) const

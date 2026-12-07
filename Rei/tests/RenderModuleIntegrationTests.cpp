@@ -3,6 +3,9 @@
 #include "support/NativeRenderFixture.h"
 #include "Common/Profiling/GpuTimer.h"
 #include "Modules/Components/ActiveTag.h"
+#include "Modules/Render/FrameMeshCollector.h"
+#include "Modules/Render/FrameModelMatrices.h"
+#include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
@@ -208,6 +211,85 @@ void main() { FragColor = tint; }
 
         auto clone = render::Shader::CreateInstanceFrom(shader);
         REQUIRE(clone.GetMeshInstancedVariant() != nullptr);
+    });
+}
+
+TEST_CASE("MESH_BLEND01 a custom shader controls geometry blending and batch eligibility", "[native][gl][shader][mesh-batching][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const auto camera = MakeCamera(fixture);
+        render::LightingRenderModule lighting(camera);
+        lighting.OnBeforeRender(render::RendererSettings::Fallback());
+        render::FrameModelMatrices matrices;
+        render::GeometryRenderModule geometry(*camera, lighting, matrices);
+
+        const auto makeShader = [&](const std::string& name, const std::string& header)
+        {
+            const auto source = header + R"(
+#ifdef VERTEX
+void main() { gl_Position = _Model * vec4(aPos, 1.0); }
+#endif
+#ifdef FRAGMENT
+uniform vec4 tint;
+void main() { FragColor = tint; }
+#endif
+)";
+            const auto path = fixture.Scene.Files.Write(name + ".bin", RenderTextBytes(source));
+            resources::BinaryReader reader(path.string());
+            return fixture.Scene.Assets->CreateAsset<render::Shader>(render::Shader(reader));
+        };
+        const auto opaqueShader = makeShader("opaque", "// Shader header\n#pragma rei blend opaque\n#pragma rei mesh_instancing\n");
+        const auto alphaShader = makeShader("alpha", "#pragma rei mesh_instancing\n#pragma rei blend alpha\n");
+        render::Material opaque(opaqueShader);
+        render::Material alpha(alphaShader);
+        opaque.SetColor("tint", {1, 0, 0, 0.5f});
+        alpha.SetColor("tint", {0, 1, 0, 0.5f});
+        CHECK(opaque.SupportsMeshInstancing());
+        CHECK_FALSE(alpha.SupportsMeshInstancing());
+        opaque.SetDepth(false);
+        CHECK_FALSE(opaque.SupportsMeshInstancing());
+        opaque.SetDepth(true);
+
+        auto clone = render::Shader::CreateInstanceFrom(*opaqueShader.Get());
+        CHECK(clone.GetBlendMode() == render::ShaderBlendMode::Opaque);
+        REQUIRE(opaqueShader->GetMeshInstancedVariant() != nullptr);
+        CHECK(opaqueShader->GetMeshInstancedVariant()->GetBlendMode() == render::ShaderBlendMode::Opaque);
+
+        render::Model model("test quad", render::Mesh("quad", {
+            {{-0.15f, -0.5f, 0}, {}, {}}, {{0.15f, -0.5f, 0}, {}, {}},
+            {{0.15f, 0.5f, 0}, {}, {}}, {{-0.15f, 0.5f, 0}, {}, {}}
+        }, {0, 1, 2, 0, 2, 3}));
+        model.PostLoad();
+
+        const auto at = [&](const render::Material& material, const f32 x)
+        {
+            glm::mat4 transform(1);
+            transform[3].x = x;
+            return render::FrameMesh{ecs::NULL_ENTITY, model, material, transform};
+        };
+        const std::array meshes{at(opaque, -0.75f), at(opaque, -0.375f), at(opaque, 0), at(alpha, 0.5f)};
+
+        render::FrameBuffer target(32, 32, render::FrameBufferFormat::LinearHdr);
+        target.EnableBuffer(32, 32);
+        glViewport(0, 0, 32, 32);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glEnable(GL_BLEND);
+        constexpr std::array<f32, 4> background{0, 0, 0, 1};
+        glClearBufferfv(GL_COLOR, 0, background.data());
+        glClear(GL_DEPTH_BUFFER_BIT);
+        geometry.RenderScene(meshes, 0, SORTING_ORDER_POST_PROCESSING - 1);
+        RequirePixel(ReadPixel(4, 16), {255, 0, 0, 128});
+        RequirePixel(ReadPixel(16, 16), {255, 0, 0, 128});
+        RequirePixel(ReadPixel(24, 16), {0, 128, 0, 191});
+
+        glClearBufferfv(GL_COLOR, 0, background.data());
+        glClear(GL_DEPTH_BUFFER_BIT);
+        geometry.RenderScene(std::span(meshes).first(1), 0, SORTING_ORDER_POST_PROCESSING - 1);
+        RequirePixel(ReadPixel(4, 16), {255, 0, 0, 128});
+        CHECK(glIsEnabled(GL_BLEND) == GL_TRUE);
+        lighting.OnAfterRender();
     });
 }
 

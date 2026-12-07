@@ -50,15 +50,14 @@ namespace rei::render
     void LightShaderBindings::SetDirectionalValues(const Shader& shader, const Program& program, const FrameLights& frame)
     {
         const auto& locations = program._locations;
-        if (locations[DIRECTIONAL_STRENGTH_SLOT] < 0) return;
-
-        const auto& light = frame.Snapshot.Directional;
-        shader.SetFloat(locations[DIRECTIONAL_STRENGTH_SLOT], light.Strength);
-        shader.SetLinearColor(locations[DIRECTIONAL_COLOR_SLOT], light.LinearColor);
-        shader.SetVector3(locations[DIRECTIONAL_DIRECTION_SLOT], light.ViewDirection);
-        const auto& camera = frame.Camera.GetCamera();
-        const bool debug = !camera.IsNull() && camera.Get().GetRenderMode() == DirectionalShadowCascades;
-        shader.SetInt(locations[DIRECTIONAL_CASCADE_DEBUG_SLOT], debug);
+        if (locations[DIRECTIONAL_STRENGTH_SLOT] >= 0)
+        {
+            const auto& light = frame.Snapshot.Directional;
+            shader.SetFloat(locations[DIRECTIONAL_STRENGTH_SLOT], light.Strength);
+            shader.SetLinearColor(locations[DIRECTIONAL_COLOR_SLOT], light.LinearColor);
+            shader.SetVector3(locations[DIRECTIONAL_DIRECTION_SLOT], light.ViewDirection);
+        }
+        if (locations[DIRECTIONAL_CASCADE_COUNT_SLOT] < 0 && locations[DIRECTIONAL_CASCADE_START_SLOT] < 0) return;
 
         const auto* map = frame.Shadows.Directional;
         const auto count = map ? map->GetCascadeCount() : 0;
@@ -175,7 +174,6 @@ namespace rei::render
             values[DIRECTIONAL_COLOR_SLOT] = "_DirectionalLightColor";
             values[DIRECTIONAL_DIRECTION_SLOT] = "_DirectionalLightDirection";
             values[DIRECTIONAL_CASCADE_COUNT_SLOT] = "_DirectionalCascadeCount";
-            values[DIRECTIONAL_CASCADE_DEBUG_SLOT] = "_DirectionalCascadeDebug";
             for (i32 cascade = 0; cascade < RendererSettings::MAX_DIRECTIONAL_SHADOW_CASCADES; ++cascade)
             {
                 const auto slot = DIRECTIONAL_CASCADE_START_SLOT + FIELDS_PER_DIRECTIONAL_CASCADE * cascade;
