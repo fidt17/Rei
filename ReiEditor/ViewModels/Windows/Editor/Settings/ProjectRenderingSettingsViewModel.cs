@@ -29,6 +29,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
 
     public DataAssetMonitorDrawerViewModel Profile => _profile;
     public IReadOnlyList<int> Resolutions { get; } = new[] { 512, 1024, 2048 };
+    public ObservableCollection<BaseViewModel> QualityRows => Rows("_fxaa");
     public ObservableCollection<BaseViewModel> AdditionalLightRows => Rows("_maxPointLights", "_maxSpotLights", "_maxSpotShadowCasters");
     public ObservableCollection<BaseViewModel> ShadowRows => Rows(SHADOW_DISTANCE, CASCADE_COUNT);
     public ObservableCollection<BaseViewModel> TransitionRows => Rows("_cascadeBlendPercent", "_shadowDistanceFadePercent");
@@ -116,6 +117,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
             _subscriptions.Add(property);
         }
         if (_profile.FindPropertyRow("_toneMapping") is EnumPropertyViewModel toneMapping) toneMapping.PropertyName.Value = "Tone Mapping";
+        if (_profile.FindPropertyRow("_fxaa") is BooleanPropertyViewModel fxaa) fxaa.PropertyName.Value = "FXAA";
         LabelRange("_maxPointLights", "Max Point Lights");
         LabelRange("_maxSpotLights", "Max Spot Lights");
         LabelRange(CASCADE_COUNT, "Cascade Count");
@@ -123,7 +125,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
         LabelRange("_cascadeBlendPercent", "Blend (%)");
         LabelRange("_shadowDistanceFadePercent", "Fade (%)");
         LabelRange("_maxSpotShadowCasters", "Spot Casters");
-        foreach (var name in new[] { nameof(AdditionalLightRows), nameof(ShadowRows), nameof(TransitionRows), nameof(PostProcessingRows) })
+        foreach (var name in new[] { nameof(QualityRows), nameof(AdditionalLightRows), nameof(ShadowRows), nameof(TransitionRows), nameof(PostProcessingRows) })
             this.RaisePropertyChanged(name);
         RefreshShadows(null);
     }

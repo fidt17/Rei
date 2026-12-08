@@ -28,6 +28,7 @@
 #define REI_SHADER_OVERLAY_TEXTURE_ASSET_ID "rei_post_processing_overlay_texture.rshader"
 #define REI_SHADER_GRAYSCALE_ASSET_ID "rei_post_processing_grayscale.rshader"
 #define REI_SHADER_INVERSION_ASSET_ID "rei_post_processing_inversion.rshader"
+#define REI_SHADER_FXAA_ASSET_ID "rei_post_processing_fxaa.rshader"
 
 // Special
 #define REI_SHADER_LIGHT_SOURCE_ASSET_ID "rei_light_source.rshader"

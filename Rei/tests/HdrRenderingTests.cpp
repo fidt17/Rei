@@ -203,6 +203,66 @@ TEST_CASE("HDR04 real engine tone maps scene highlights and leaves UI display co
         engine.Stop();
     }, 30000, 1024);
 }
+TEST_CASE("FXAA smooths a diagonal after tone mapping and preserves flat color and alpha", "[native][gl][hdr][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        auto camera = MakeHdrCamera(fixture);
+        render::PostProcessingModule module(camera);
+        module.Setup();
+        render::RendererSettings settings;
+        render::FrameBuffer source(32, 32, render::FrameBufferFormat::LinearHdr);
+        render::FrameBuffer target(32, 32);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+
+        for (const i32 size : {32, 21})
+        {
+            camera->GetCamera().Get().SetOutputSize(size, size);
+            camera->OnBeforeRender();
+            glViewport(0, 0, size, size);
+            source.EnableBuffer(size, size);
+            glClearColor(0, 0, 0, 0.5f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_SCISSOR_TEST);
+            glClearColor(2, 2, 2, 0.5f);
+            for (i32 y = 0; y < size; ++y)
+            {
+                glScissor(0, y, y, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+            }
+            glDisable(GL_SCISSOR_TEST);
+
+            const auto renderFrame = [&](const bool fxaa)
+            {
+                settings.SetFxaaEnabled(fxaa);
+                target.EnableBuffer(size, size);
+                module.OnBeforeRender(settings);
+                module.Render(source);
+                module.OnAfterRender();
+            };
+            const auto bright = DisplayCode(2.0f / 3);
+            const auto edge = size / 2;
+            renderFrame(false);
+            RequirePixel(ReadPixel(edge, edge), {0, 0, 0, 128});
+            RequirePixel(ReadPixel(edge - 1, edge), {bright, bright, bright, 128});
+
+            renderFrame(true);
+            const auto smooth = ReadPixel(edge, edge);
+            CHECK(smooth[0] > 0);
+            CHECK(smooth[0] < bright);
+            CHECK(std::abs(static_cast<i32>(smooth[3]) - 128) <= 1);
+            RequirePixel(ReadPixel(2, size - 3), {bright, bright, bright, 128});
+            RequirePixel(ReadPixel(size - 3, 2), {0, 0, 0, 128});
+
+            renderFrame(false);
+            RequirePixel(ReadPixel(edge, edge), {0, 0, 0, 128});
+        }
+        CHECK(glGetError() == GL_NO_ERROR);
+    });
+}
+
 namespace
 {
     struct UniformWriteCounter

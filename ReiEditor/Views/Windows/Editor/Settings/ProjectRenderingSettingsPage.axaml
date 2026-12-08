@@ -17,6 +17,14 @@
             <StackPanel Spacing="8" IsVisible="{Binding Profile.IsLoaded}">
                 <Border Classes="rei-inspector-section">
                     <StackPanel>
+                        <ToggleButton x:Name="QualityDisclosure" Classes="rei-section-disclosure"
+                                      Content="Quality" IsChecked="True" HorizontalAlignment="Stretch" />
+                        <property:PropertiesDisplayControl Margin="12,4,12,10" RowsPadding="0" Value="{Binding QualityRows}"
+                                                           IsVisible="{Binding #QualityDisclosure.IsChecked}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="rei-inspector-section">
+                    <StackPanel>
                         <ToggleButton x:Name="LightingDisclosure" Classes="rei-section-disclosure"
                                       Content="Lighting" IsChecked="True" HorizontalAlignment="Stretch" />
                         <StackPanel Margin="12,4,12,10" Spacing="10" IsVisible="{Binding #LightingDisclosure.IsChecked}">

@@ -2,9 +2,10 @@
 
 #include "glad/glad.h"
 
-rei::render::FrameBuffer::FrameBuffer(const i32 width, const i32 height, const FrameBufferFormat format)
+rei::render::FrameBuffer::FrameBuffer(const i32 width, const i32 height, const FrameBufferFormat format, const FrameBufferUsage usage)
     :
     _format(format),
+    _usage(usage),
     _outputWidth(width),
     _outputHeight(height)
 {
@@ -56,12 +57,16 @@ void rei::render::FrameBuffer::CreateTextures()
 
     const bool hdr = _format == FrameBufferFormat::LinearHdr;
     glTexImage2D(GL_TEXTURE_2D, 0, hdr ? GL_RGBA16F : GL_SRGB8_ALPHA8, _outputWidth, _outputHeight, 0, GL_RGBA, hdr ? GL_FLOAT : GL_UNSIGNED_BYTE, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    const auto filter = _usage == FrameBufferUsage::PostProcessInput ? GL_LINEAR : GL_NEAREST;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _colorTexture, 0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    if (_usage == FrameBufferUsage::PostProcessInput) return;
 
     // Configure depth-stencil render buffer
     glGenRenderbuffers(1, &_rbo);
@@ -69,8 +74,6 @@ void rei::render::FrameBuffer::CreateTextures()
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, _outputWidth, _outputHeight);
     glBindRenderbuffer(GL_RENDERBUFFER, 0);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, _rbo);
-
-    glBindTexture(GL_TEXTURE_2D, 0); // Reset texture binding
 }
 
 void rei::render::FrameBuffer::DisposeTextures() const

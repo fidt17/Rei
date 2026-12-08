@@ -14,6 +14,7 @@ void rei::render::PostProcessingModule::Setup()
     _overlayOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_TEXTURE_MATERIAL_ID), {}};
     _grayscaleOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_GRAYSCALE_MATERIAL_ID), {}};
     _inversionOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_INVERSION_MATERIAL_ID), {}};
+    _fxaaShader = GetAssetManager().GetOptionalById<Shader>(REI_SHADER_FXAA_ASSET_ID);
 }
 
 void rei::render::PostProcessingModule::OnBeforeRender(const RendererSettings& settings)
@@ -26,19 +27,26 @@ void rei::render::PostProcessingModule::OnBeforeRender(const RendererSettings& s
 
     UpdateUniforms(output.Material->GetShader(), settings, output.Uniforms);
     _activeOutput = &output;
+    _fxaaEnabled = settings.IsFxaaEnabled() && camera.GetRenderMode() == Shaded && _fxaaShader.IsLoaded();
 }
 
-void rei::render::PostProcessingModule::Render(const FrameBuffer& frameBuffer) const
+void rei::render::PostProcessingModule::Render(const FrameBuffer& frameBuffer)
 {
     if (!_activeOutput || !_activeOutput->Material.IsLoaded()) return;
 
-    _activeOutput->Material->GetShader().Use();
-    DrawOutput(frameBuffer);
+    const auto& outputShader = _activeOutput->Material->GetShader();
+    if (_fxaaEnabled && _cameraModule->GetWidth() > 0 && _cameraModule->GetHeight() > 0)
+    {
+        RenderFxaa(outputShader, frameBuffer, _cameraModule->GetWidth(), _cameraModule->GetHeight());
+        return;
+    }
+    DrawTexture(outputShader, frameBuffer.GetColorTexture());
 }
 
 void rei::render::PostProcessingModule::OnAfterRender()
 {
     _activeOutput = nullptr;
+    _fxaaEnabled = false;
 }
 
 rei::render::PostProcessingModule::OutputState& rei::render::PostProcessingModule::GetOutput(const RenderMode renderMode)
@@ -67,9 +75,30 @@ void rei::render::PostProcessingModule::UpdateUniforms(const Shader& shader, con
     state.ProgramRevision = revision;
 }
 
-void rei::render::PostProcessingModule::DrawOutput(const FrameBuffer& frameBuffer) const
+void rei::render::PostProcessingModule::RenderFxaa(const Shader& outputShader, const FrameBuffer& frameBuffer, const i32 width, const i32 height)
 {
-    glActiveTexture(GL_TEXTURE0 + 0);
-    glBindTexture(GL_TEXTURE_2D, frameBuffer.GetColorTexture());
+    i32 drawFramebuffer = 0, readFramebuffer = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer);
+    if (!_fxaaInput) _fxaaInput.emplace(0, 0, FrameBufferFormat::Srgb8, FrameBufferUsage::PostProcessInput);
+    _fxaaInput->EnableBuffer(width, height);
+
+    const auto blendEnabled = glIsEnabled(GL_BLEND);
+    if (blendEnabled) glDisable(GL_BLEND);
+    DrawTexture(outputShader, frameBuffer.GetColorTexture());
+    if (blendEnabled) glEnable(GL_BLEND);
+
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
+
+    REI_PROFILE_SCOPE(profiling::markers::FXAA.Id, _gpuFxaa);
+    DrawTexture(*_fxaaShader.Get(), _fxaaInput->GetColorTexture());
+}
+
+void rei::render::PostProcessingModule::DrawTexture(const Shader& shader, const u32 texture) const
+{
+    shader.Use();
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
     _quadVertexData.Render();
 }

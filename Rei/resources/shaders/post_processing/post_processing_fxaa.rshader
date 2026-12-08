@@ -1,0 +1,47 @@
+#ifdef VERTEX
+    void main()
+    {
+        gl_Position = vec4(aPos.xy, 0.0, 1.0);
+        _TexCoords = aTexCoords;
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform sampler2D _tex;
+
+    // Approximate perceptual luma from the linear RGB returned by the sRGB texture.
+    float PerceptualLuma(vec3 color)
+    {
+        return sqrt(dot(color, vec3(0.2126, 0.7152, 0.0722)));
+    }
+
+    void main()
+    {
+        vec2 pixel = 1.0 / vec2(textureSize(_tex, 0));
+        vec4 center = texture(_tex, _TexCoords);
+        float centerLuma = PerceptualLuma(center.rgb);
+        float topLeft = PerceptualLuma(texture(_tex, _TexCoords + vec2(-1.0, 1.0) * pixel).rgb);
+        float topRight = PerceptualLuma(texture(_tex, _TexCoords + pixel).rgb);
+        float bottomLeft = PerceptualLuma(texture(_tex, _TexCoords - pixel).rgb);
+        float bottomRight = PerceptualLuma(texture(_tex, _TexCoords + vec2(1.0, -1.0) * pixel).rgb);
+        float darkest = min(centerLuma, min(min(topLeft, topRight), min(bottomLeft, bottomRight)));
+        float brightest = max(centerLuma, max(max(topLeft, topRight), max(bottomLeft, bottomRight)));
+        if (brightest - darkest < max(0.0312, brightest * 0.125))
+        {
+            FragColor = center;
+            return;
+        }
+
+        // Estimate the tangent to the edge, then filter along it.
+        vec2 edge = vec2(topLeft + topRight - bottomLeft - bottomRight,
+                         topLeft + bottomLeft - topRight - bottomRight);
+        float lumaBias = max((topLeft + topRight + bottomLeft + bottomRight) / 32.0, 1.0 / 128.0);
+        vec2 direction = clamp(edge / (min(abs(edge.x), abs(edge.y)) + lumaBias), -8.0, 8.0) * pixel;
+        vec3 narrow = (texture(_tex, _TexCoords - direction / 6.0).rgb +
+                       texture(_tex, _TexCoords + direction / 6.0).rgb) * 0.5;
+        vec3 wide = narrow * 0.5 + (texture(_tex, _TexCoords - direction * 0.5).rgb +
+                                    texture(_tex, _TexCoords + direction * 0.5).rgb) * 0.25;
+        float wideLuma = PerceptualLuma(wide);
+        FragColor = vec4(wideLuma < darkest || wideLuma > brightest ? narrow : wide, center.a);
+    }
+#endif
