@@ -16,6 +16,8 @@ namespace rei::render
         SERIALIZE f32 _exposure = 0;
         SERIALIZE ToneMappingMode _toneMapping = Reinhard;
         SERIALIZE bool _fxaa = true;
+        SERIALIZE i32 _msaaSamples = 4;
+        SERIALIZE i32 _frameRateLimit = 60;
         REI_RANGE(0, 8)
         SERIALIZE i32 _maxPointLights = 4;
         REI_RANGE(0, 8)
@@ -71,6 +73,11 @@ namespace rei::render
         f32 GetExposureEV() const { return GetExposure(); }
         ToneMappingMode GetToneMapping() const { return _toneMapping == Reinhard ? Reinhard : Off; }
         bool IsFxaaEnabled() const { return _fxaa; }
+        i32 GetMsaaSamples() const { return _msaaSamples == 2 || _msaaSamples == 4 || _msaaSamples == 8 ? _msaaSamples : 0; }
+        i32 GetFrameRateLimit() const
+        {
+            return _frameRateLimit == 0 || _frameRateLimit == 30 || _frameRateLimit == 60 || _frameRateLimit == 120 ? _frameRateLimit : 60;
+        }
         i32 GetMaxPointLights() const { return std::clamp(_maxPointLights, 0, REI_MAX_POINT_LIGHTS_COUNT); }
         i32 GetMaxSpotLights() const { return std::clamp(_maxSpotLights, 0, REI_MAX_SPOT_LIGHTS_COUNT); }
 

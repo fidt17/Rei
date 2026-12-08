@@ -1139,7 +1139,9 @@
     <ClInclude Include="src\Modules\Physics\Queries\OverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\CastValidation.h" />
     <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />
+    <ClCompile Include="src\Common\Time\FrameRateLimiter.cpp"><Filter>src\Common\Time</Filter></ClCompile>
     <ClCompile Include="src\Common\Time\TimeService.cpp"><Filter>src\Common\Time</Filter></ClCompile>
+    <ClInclude Include="src\Common\Time\FrameRateLimiter.h"><Filter>src\Common\Time</Filter></ClInclude>
     <ClInclude Include="src\Common\Time\TimeService.h"><Filter>src\Common\Time</Filter></ClInclude>
     <ClCompile Include="tests\UiRenderTests.cpp" />
     <ClCompile Include="tests\MaterialTests.cpp" />

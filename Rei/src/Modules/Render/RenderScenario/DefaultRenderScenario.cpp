@@ -86,6 +86,7 @@ void rei::render::DefaultRenderScenario::Setup()
 
 void rei::render::DefaultRenderScenario::OnBeforeRender(const RendererSettings& settings)
 {
+    _msaaSamples = settings.GetMsaaSamples();
     _cameraModule->OnBeforeRender();
     _lighting->OnBeforeRender(settings);
     _postProcessingModule->OnBeforeRender(settings);
@@ -149,12 +150,19 @@ void rei::render::DefaultRenderScenario::RenderShadowedScene(const RenderMode mo
         _frameMeshes.Clear();
     }
     RenderSceneHelpers();
+    if (const auto samples = _mainFrameBuffer.GetSampleCount(); samples > 0)
+    {
+        REI_PROFILE_SCOPE(profiling::markers::MSAA_RESOLVE.Id, _gpuMsaaResolve);
+        profiling::Count(profiling::markers::MSAA_SAMPLE_COUNT.Id, samples);
+        _mainFrameBuffer.ResolveColor();
+    }
     RenderToScreen();
 }
 
 void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const FrameMesh> meshes, const RenderMode mode)
 {
-    _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight());
+    const auto samples = mode == Shaded ? _msaaSamples : 0;
+    _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight(), samples);
     SetBackgroundColor(_cameraModule->GetBackgroundColor());
     ClearRenderTarget();
 
@@ -269,6 +277,7 @@ void rei::render::DefaultRenderScenario::Dispose()
     _gpuGeometry.Dispose();
     _gpuOverlayGeometry.Dispose();
     _gpuOutput.Dispose();
+    _gpuMsaaResolve.Dispose();
     for (const auto& customRenderModule : std::views::reverse(_customRenderModules))
     {
         customRenderModule->Dispose();

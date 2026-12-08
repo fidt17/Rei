@@ -619,6 +619,7 @@
     <ClInclude Include="src\Common\Tasks\TaskExecutor.h" />
     <ClInclude Include="src\Common\Time\ScopedTimer.h" />
     <ClInclude Include="src\Common\Time\Stopwatch.h" />
+    <ClInclude Include="src\Common\Time\FrameRateLimiter.h" />
     <ClInclude Include="src\Common\Time\TimeService.h" />
     <ClInclude Include="src\Common\Profiling\ProfilingService.h" />
     <ClInclude Include="src\Common\Profiling\ProfileMarkers.h" />
@@ -929,6 +930,7 @@
     <ClCompile Include="src\Common\Tasks\TaskExecutor.cpp" />
     <ClCompile Include="src\Common\Time\ScopedTimer.cpp" />
     <ClCompile Include="src\Common\Time\Stopwatch.cpp" />
+    <ClCompile Include="src\Common\Time\FrameRateLimiter.cpp" />
     <ClCompile Include="src\Common\Time\TimeService.cpp" />
     <ClCompile Include="src\Common\Profiling\ProfilingService.cpp" />
     <ClCompile Include="src\Ecs\BitMask.cpp" />

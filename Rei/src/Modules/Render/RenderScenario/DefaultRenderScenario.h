@@ -77,6 +77,8 @@ namespace rei::render
         mutable profiling::GpuTimer _gpuGeometry{profiling::markers::GPU_GEOMETRY_NS.Id, profiling::markers::GPU_GEOMETRY_SAMPLES.Id};
         mutable profiling::GpuTimer _gpuOverlayGeometry{profiling::markers::GPU_OVERLAY_GEOMETRY_NS.Id, profiling::markers::GPU_OVERLAY_GEOMETRY_SAMPLES.Id};
         mutable profiling::GpuTimer _gpuOutput{profiling::markers::GPU_OUTPUT_NS.Id, profiling::markers::GPU_OUTPUT_SAMPLES.Id};
+        profiling::GpuTimer _gpuMsaaResolve{profiling::markers::GPU_MSAA_RESOLVE_NS.Id, profiling::markers::GPU_MSAA_RESOLVE_SAMPLES.Id};
+        i32 _msaaSamples = 0;
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
         FrameCapture _frameCapture;
 

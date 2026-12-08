@@ -2,6 +2,7 @@
 #include "catch_amalgamated.hpp"
 #include "support/NativeRenderPipelineFixture.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
+#include "Modules/Render/Shaders/ShaderUtility.h"
 #include "rei_data_assets/render/RendererSettings.h"
 #include <limits>
 
@@ -104,6 +105,58 @@ TEST_CASE("HDR02 linear float framebuffer keeps highlights and alpha after resiz
             CHECK((pixel == std::array<f32, 4>{2, 4, 8, 0.5f}));
         }
         CHECK(glGetError() == GL_NO_ERROR);
+    });
+}
+
+TEST_CASE("MSAA resolves fractional coverage into HDR and supports resize and disabling", "[native][gl][hdr][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeGlFixture gl;
+        constexpr auto vertex = "#version 330 core\n"
+            "const vec2 points[3] = vec2[](vec2(-1.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,0.8));"
+            "void main() { gl_Position = vec4(points[gl_VertexID], 0.0, 1.0); }";
+        constexpr auto fragment = "#version 330 core\n"
+            "out vec4 color; void main() { color = vec4(2.0, 0.0, 0.0, 1.0); }";
+        const u32 program = render::ShaderUtility().CreateShaderProgram(vertex, fragment);
+        REQUIRE(program != 0);
+        u32 vertexArray = 0;
+        glGenVertexArrays(1, &vertexArray);
+        glBindVertexArray(vertexArray);
+        glUseProgram(program);
+        glClearColor(0, 0, 0, 1);
+
+        render::FrameBuffer frame(32, 32, render::FrameBufferFormat::LinearHdr);
+        const auto draw = [&](const i32 size, const i32 samples)
+        {
+            frame.EnableBuffer(size, size, samples);
+            glViewport(0, 0, size, size);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+            frame.ResolveColor();
+            i32 target = 0;
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &target);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, target);
+            std::vector<f32> pixels(size * size);
+            glReadPixels(0, 0, size, size, GL_RED, GL_FLOAT, pixels.data());
+            return pixels;
+        };
+        const auto hasPartialCoverage = [](const auto& pixels)
+        {
+            return std::any_of(pixels.begin(), pixels.end(), [](const f32 red) { return red > 0 && red < 2; });
+        };
+        CHECK_FALSE(hasPartialCoverage(draw(32, 0)));
+        const auto multisampled = draw(32, 4);
+        REQUIRE(frame.GetSampleCount() > 1);
+        CHECK(hasPartialCoverage(multisampled));
+        CHECK(multisampled.front() == 2);
+        CHECK(multisampled.back() == 0);
+        CHECK(hasPartialCoverage(draw(21, 4)));
+        CHECK_FALSE(hasPartialCoverage(draw(21, 0)));
+        CHECK(frame.GetSampleCount() == 0);
+        CHECK(glGetError() == GL_NO_ERROR);
+        glDeleteVertexArrays(1, &vertexArray);
+        glDeleteProgram(program);
     });
 }
 

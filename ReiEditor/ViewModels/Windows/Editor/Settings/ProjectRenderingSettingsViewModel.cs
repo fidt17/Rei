@@ -20,6 +20,10 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
     private const string SHADOW_DISTANCE = "_directionalShadowDistance";
     private const string DIRECTIONAL_RESOLUTION = "_directionalShadowResolution";
     private const string SPOT_RESOLUTION = "_spotShadowResolution";
+    private const string MSAA_SAMPLES = "_msaaSamples";
+    private const string FRAME_RATE_LIMIT = "_frameRateLimit";
+    private static readonly int[] MsaaSamples = { 0, 2, 4, 8 };
+    private static readonly int[] FrameRateLimits = { 0, 30, 60, 120 };
 
     private readonly DataAssetMonitorDrawerViewModel _profile;
     private readonly List<SerializedProperty> _subscriptions = new();
@@ -29,11 +33,26 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
 
     public DataAssetMonitorDrawerViewModel Profile => _profile;
     public IReadOnlyList<int> Resolutions { get; } = new[] { 512, 1024, 2048 };
+    public IReadOnlyList<string> MsaaOptions { get; } = MsaaSamples.Select(samples => samples == 0 ? "Off" : $"{samples}×").ToArray();
+    public IReadOnlyList<string> FrameRateLimitOptions { get; } =
+        FrameRateLimits.Select(limit => limit == 0 ? "Unlimited" : $"{limit} FPS").ToArray();
     public ObservableCollection<BaseViewModel> QualityRows => Rows("_fxaa");
     public ObservableCollection<BaseViewModel> AdditionalLightRows => Rows("_maxPointLights", "_maxSpotLights", "_maxSpotShadowCasters");
     public ObservableCollection<BaseViewModel> ShadowRows => Rows(SHADOW_DISTANCE, CASCADE_COUNT);
     public ObservableCollection<BaseViewModel> TransitionRows => Rows("_cascadeBlendPercent", "_shadowDistanceFadePercent");
     public ObservableCollection<BaseViewModel> PostProcessingRows => Rows("_exposure", "_toneMapping");
+
+    public int MsaaSelection
+    {
+        get => GetOptionIndex(MSAA_SAMPLES, MsaaSamples, 0);
+        set => SetOptionByIndex(MSAA_SAMPLES, MsaaSamples, value);
+    }
+
+    public int FrameRateLimitSelection
+    {
+        get => GetOptionIndex(FRAME_RATE_LIMIT, FrameRateLimits, 60);
+        set => SetOptionByIndex(FRAME_RATE_LIMIT, FrameRateLimits, value);
+    }
 
     public int DirectionalResolution
     {
@@ -110,10 +129,10 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
     {
         await _profile.LoadingTask;
         if (_disposed) return;
-        foreach (var name in new[] { CASCADE_COUNT, SHADOW_DISTANCE, DIRECTIONAL_RESOLUTION, SPOT_RESOLUTION, "_cascadeSplits2", "_cascadeSplits3", "_cascadeSplits4" })
+        foreach (var name in new[] { CASCADE_COUNT, SHADOW_DISTANCE, DIRECTIONAL_RESOLUTION, SPOT_RESOLUTION, MSAA_SAMPLES, FRAME_RATE_LIMIT, "_cascadeSplits2", "_cascadeSplits3", "_cascadeSplits4" })
         {
             if (Property(name) is not { } property) continue;
-            property.ValueChangedEvent += RefreshShadows;
+            property.ValueChangedEvent += RefreshSettings;
             _subscriptions.Add(property);
         }
         if (_profile.FindPropertyRow("_toneMapping") is EnumPropertyViewModel toneMapping) toneMapping.PropertyName.Value = "Tone Mapping";
@@ -127,11 +146,13 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
         LabelRange("_maxSpotShadowCasters", "Spot Casters");
         foreach (var name in new[] { nameof(QualityRows), nameof(AdditionalLightRows), nameof(ShadowRows), nameof(TransitionRows), nameof(PostProcessingRows) })
             this.RaisePropertyChanged(name);
-        RefreshShadows(null);
+        RefreshSettings(null);
     }
 
-    private void RefreshShadows(object? _)
+    private void RefreshSettings(object? _)
     {
+        this.RaisePropertyChanged(nameof(MsaaSelection));
+        this.RaisePropertyChanged(nameof(FrameRateLimitSelection));
         this.RaisePropertyChanged(nameof(DirectionalResolution));
         this.RaisePropertyChanged(nameof(SpotResolution));
         this.RaisePropertyChanged(nameof(CascadeSplits));
@@ -166,6 +187,19 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
         return valid ? splits : Enumerable.Range(1, count - 1).Select(i => 100.0 * i * i / (count * count)).ToArray();
     }
 
+    private int GetOptionIndex(string name, int[] options, int defaultValue)
+    {
+        var index = Array.IndexOf(options, Convert.ToInt32(Property(name)?.Value ?? defaultValue));
+        return index >= 0 ? index : Array.IndexOf(options, defaultValue);
+    }
+
+    private void SetOptionByIndex(string name, int[] options, int index)
+    {
+        if (index < 0 || index >= options.Length || Property(name) is not { } property) return;
+        var value = options[index];
+        if (Convert.ToInt32(property.Value) != value) _profile.CommitPropertyValue(property, value);
+    }
+
     private int GetResolution(string name)
     {
         var value = Convert.ToInt32(Property(name)?.Value ?? 1024);
@@ -182,7 +216,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
     {
         FinishSplitPreview();
         _disposed = true;
-        foreach (var property in _subscriptions) property.ValueChangedEvent -= RefreshShadows;
+        foreach (var property in _subscriptions) property.ValueChangedEvent -= RefreshSettings;
         _subscriptions.Clear();
         _profile.Dispose();
         base.Dispose();

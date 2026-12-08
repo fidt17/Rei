@@ -19,8 +19,19 @@
                     <StackPanel>
                         <ToggleButton x:Name="QualityDisclosure" Classes="rei-section-disclosure"
                                       Content="Quality" IsChecked="True" HorizontalAlignment="Stretch" />
-                        <property:PropertiesDisplayControl Margin="12,4,12,10" RowsPadding="0" Value="{Binding QualityRows}"
-                                                           IsVisible="{Binding #QualityDisclosure.IsChecked}" />
+                        <StackPanel Margin="12,4,12,10" Spacing="5" IsVisible="{Binding #QualityDisclosure.IsChecked}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Frame Rate Limit" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding FrameRateLimitOptions}"
+                                          SelectedIndex="{Binding FrameRateLimitSelection, Mode=TwoWay}" x:Name="FrameRateLimitPicker" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="MSAA" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding MsaaOptions}"
+                                          SelectedIndex="{Binding MsaaSelection, Mode=TwoWay}" AutomationProperties.Name="MSAA" />
+                            </Grid>
+                            <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding QualityRows}" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border Classes="rei-inspector-section">

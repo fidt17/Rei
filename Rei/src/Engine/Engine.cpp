@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "Services.h"
+#include "Common/Time/FrameRateLimiter.h"
 #include "Modules/Assets/Core/AssetManager.h"
 #include "Modules/EntityManagement/EntityManager.h"
 #include "Modules/Input/Input.h"
@@ -146,13 +147,21 @@ namespace rei::internal::engine
         
         try
         {
+            const time::FrameRateLimiter frameLimiter;
             while (_runEngine.load())
             {
+                const auto& profile = GetProjectRendererSettings();
+                const auto& settings = profile.IsLoaded() ? *profile.Get() : render::RendererSettings::Fallback();
+                const auto frameRateLimit = settings.GetFrameRateLimit();
+                using Clock = time::FrameRateLimiter::Clock;
+                const auto frameStart = frameRateLimit > 0 ? Clock::now() : Clock::time_point{};
                 _profiler->BeginFrame();
                 _time->BeginFrame();
                 _internalWorld->Run();
                 _profiler->EndFrame();
                 _profiler->FlushLogDump();
+
+                if (frameRateLimit > 0 && _runEngine.load()) frameLimiter.Wait(frameStart, frameRateLimit);
             }
         }
         catch (const std::exception& exc)

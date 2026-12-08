@@ -30,7 +30,8 @@ internal static class CpuProfilingBenchmark
 
     private static IEnumerable<string> EngineInputs(string root) => new[]
     {
-        "Rei/src/Core.h", "Rei/resources/rei_data_assets/render/RendererSettings.h",
+        "Rei/src/Core.h", "Rei/src/Engine/Engine.cpp", "Rei/resources/rei_data_assets/render/RendererSettings.h",
+        "Rei/src/Common/Time/FrameRateLimiter.h", "Rei/src/Common/Time/FrameRateLimiter.cpp",
         "Rei/resources/rei_behaviours/render/MeshRenderer.h", "Rei/resources/rei_behaviours/render/MeshRenderer.cpp",
         "Rei/resources/rei_behaviours/render/SpriteRenderer.h", "Rei/resources/rei_behaviours/render/SpriteRenderer.cpp",
         "Rei/src/Modules/Input/Pointer/Colliders/Collider.h", "Rei/src/Modules/Input/Pointer/Colliders/ModelCollider.h",
@@ -52,6 +53,15 @@ internal static class CpuProfilingBenchmark
         if (framesPerCapture is < 1 or > 3600) throw new ArgumentOutOfRangeException(nameof(framesPerCapture));
         if (captureCount is < 2 or > 10) throw new ArgumentOutOfRangeException(nameof(captureCount));
         RequireCurrentEngineBuild();
+        const string settingsId = "REI_DEFAULT_RENDERER_SETTINGS";
+        var profileSettings = await engine.ReadAssetAsync(settingsId, "editor");
+        var hasFrameRateLimit = profileSettings.TryGetProperty("values", out var values) &&
+            values.ValueKind == JsonValueKind.Object && values.TryGetProperty("_frameRateLimit", out _);
+        if (hasFrameRateLimit)
+        {
+            await AssetAssertions.SetAsync(engine, "_frameRateLimit", 0, settingsId);
+            await AssetAssertions.AssertPropertyAsync(engine, "_frameRateLimit", 0, settingsId);
+        }
         // StartAsync already waits for the Editor's incremental build and asset import.
         // Capture must not force Clean/Rebuild or restart an already current runtime.
         var readyUtc = DateTimeOffset.UtcNow;
@@ -103,6 +113,7 @@ internal static class CpuProfilingBenchmark
             layout = new { source = "harness", preferences = await File.ReadAllTextAsync(Path.Combine(engine.RunDirectory, "storage", "preferences.json")),
                 note = "Fresh isolated storage; old user layout is not copied. Old viewport/camera baseline equivalence is unverified." },
             measurement = "Native CPU wall time including GL waits; optional asynchronous GPU timestamp counters (nanoseconds / samples). No framebuffer readback inside captures.",
+            frameRateLimit = hasFrameRateLimit ? (int?)0 : null,
             gpuTimingRequested = Environment.GetEnvironmentVariable("REI_PROFILE_GPU") == "1",
             swapIntervalRequested = Environment.GetEnvironmentVariable("REI_PROFILE_SWAP_INTERVAL"),
             presentationNote = "Actual swap interval is logged by native Renderer; request alone does not prove a driver cap is disabled."
