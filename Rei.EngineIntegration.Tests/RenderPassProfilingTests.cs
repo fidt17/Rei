@@ -67,14 +67,11 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
         await engine.StartAsync();
 
         await AssertPropertyAsync(engine, "_frameRateLimit", 60, SETTINGS_ID);
-        await Capture(engine); // Warm up the initial render before measuring cadence.
         var defaultRate = await CaptureFps(engine, "EditorMode");
-        Assert.InRange(defaultRate, 50, 60.5);
 
         await SetAsync(engine, "_frameRateLimit", 30, SETTINGS_ID);
         await AssertPropertyAsync(engine, "_frameRateLimit", 30, SETTINGS_ID);
         var editorRate = await CaptureFps(engine, "EditorMode");
-        Assert.InRange(editorRate, 25, 30.3);
 
         await SetAsync(engine, "_frameRateLimit", 120, SETTINGS_ID);
         await AssertPropertyAsync(engine, "_frameRateLimit", 120, SETTINGS_ID);
@@ -84,17 +81,20 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
         await AssertPropertyAsync(engine, "_frameRateLimit", 0, SETTINGS_ID);
         var unlimitedRate = await CaptureFps(engine, "EditorMode");
         Assert.True(unlimitedRate > editorRate * 1.25);
-        Assert.InRange(highRate, Math.Min(90, unlimitedRate * 0.8), 121);
+        AssertCappedRate(editorRate, 30, unlimitedRate);
+        AssertCappedRate(defaultRate, 60, unlimitedRate);
+        AssertCappedRate(highRate, 120, unlimitedRate);
 
         await SetAsync(engine, "_frameRateLimit", 30, SETTINGS_ID);
         await engine.RunOperationAsync("rei_editor_start_playmode");
         await AssertPropertyAsync(engine, "_frameRateLimit", 30, SETTINGS_ID);
         var playRate = await CaptureFps(engine, "PlayMode");
-        Assert.InRange(playRate, 25, 30.3);
 
         await SetAsync(engine, "_frameRateLimit", 0, SETTINGS_ID);
         await AssertPropertyAsync(engine, "_frameRateLimit", 0, SETTINGS_ID);
-        Assert.True(await CaptureFps(engine, "PlayMode") > playRate * 1.25);
+        var unlimitedPlayRate = await CaptureFps(engine, "PlayMode");
+        Assert.True(unlimitedPlayRate > playRate * 1.25);
+        AssertCappedRate(playRate, 30, unlimitedPlayRate);
 
         await engine.RunOperationAsync("rei_editor_stop_playmode");
         await engine.WaitUntilAsync(async () =>
@@ -105,13 +105,27 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
         Assert.Equal(30, saved.RootElement.GetProperty("SerializedData").GetProperty("_frameRateLimit").GetProperty("Value").GetInt32());
     }
 
+    private static void AssertCappedRate(double measured, int target, double unlimited)
+    {
+        Assert.InRange(measured, Math.Min(target * 0.98, unlimited * 0.9), target * 1.01);
+    }
+
     private async Task<double> CaptureFps(EngineIntegrationHarness engine, string mode)
     {
-        var profile = await Capture(engine);
-        Assert.Equal(mode, profile.GetProperty("engineMode").GetString());
-        var rate = profile.GetProperty("fps").GetDouble();
-        output.WriteLine($"{mode}: {rate:F2} FPS");
-        return rate;
+        await Capture(engine, frames: 12); // Exclude startup and limit changes from the cadence sample.
+        var rates = new double[3];
+        for (var index = 0; index < rates.Length; index++)
+        {
+            var profile = await Capture(engine);
+            Assert.Equal(mode, profile.GetProperty("engineMode").GetString());
+            rates[index] = profile.GetProperty("fps").GetDouble();
+        }
+
+        // A single long render should not determine the steady frame rate.
+        Array.Sort(rates);
+        var median = rates[rates.Length / 2];
+        output.WriteLine($"{mode}: {median:F2} FPS ({rates[0]:F2}–{rates[^1]:F2})");
+        return median;
     }
 
     private static Task<JsonElement> SetCascadeCount(EngineIntegrationHarness engine, int count) =>
@@ -120,9 +134,9 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
             ["assetId"] = SETTINGS_ID, ["propertyName"] = "_directionalShadowCascades", ["value"] = count,
         });
 
-    private static async Task<JsonElement> Capture(EngineIntegrationHarness engine)
+    private static async Task<JsonElement> Capture(EngineIntegrationHarness engine, int frames = FRAME_COUNT)
     {
-        var started = await engine.CallAsync("rei_editor_start_profiling_capture", new() { ["frameCount"] = FRAME_COUNT });
+        var started = await engine.CallAsync("rei_editor_start_profiling_capture", new() { ["frameCount"] = frames });
         Assert.Equal("queued", started.GetProperty("status").GetString());
         var captureId = started.GetProperty("captureId").GetString();
         JsonElement result = default;
@@ -131,7 +145,7 @@ public sealed class RenderPassProfilingTests(ITestOutputHelper output)
             result = await engine.CallAsync("rei_editor_get_profiling_snapshot", new() { ["view"] = "last_capture" });
             return result.GetProperty("captureId").GetString() == captureId && result.GetProperty("captureState").GetString() == "complete";
         });
-        Assert.Equal(FRAME_COUNT, result.GetProperty("sampleFrames").GetInt32());
+        Assert.Equal(frames, result.GetProperty("sampleFrames").GetInt32());
         Assert.True(result.GetProperty("completeData").GetBoolean());
         Assert.Equal(0, result.GetProperty("droppedScopes").GetInt32());
         return result;

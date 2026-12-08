@@ -31,7 +31,7 @@ internal static class CpuProfilingBenchmark
     private static IEnumerable<string> EngineInputs(string root) => new[]
     {
         "Rei/src/Core.h", "Rei/src/Engine/Engine.cpp", "Rei/resources/rei_data_assets/render/RendererSettings.h",
-        "Rei/src/Common/Time/FrameRateLimiter.h", "Rei/src/Common/Time/FrameRateLimiter.cpp",
+        "Rei/src/Engine/FrameRateLimiter.h", "Rei/src/Engine/FrameRateLimiter.cpp",
         "Rei/resources/rei_behaviours/render/MeshRenderer.h", "Rei/resources/rei_behaviours/render/MeshRenderer.cpp",
         "Rei/resources/rei_behaviours/render/SpriteRenderer.h", "Rei/resources/rei_behaviours/render/SpriteRenderer.cpp",
         "Rei/src/Modules/Input/Pointer/Colliders/Collider.h", "Rei/src/Modules/Input/Pointer/Colliders/ModelCollider.h",

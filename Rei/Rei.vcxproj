@@ -619,7 +619,6 @@
     <ClInclude Include="src\Common\Tasks\TaskExecutor.h" />
     <ClInclude Include="src\Common\Time\ScopedTimer.h" />
     <ClInclude Include="src\Common\Time\Stopwatch.h" />
-    <ClInclude Include="src\Common\Time\FrameRateLimiter.h" />
     <ClInclude Include="src\Common\Time\TimeService.h" />
     <ClInclude Include="src\Common\Profiling\ProfilingService.h" />
     <ClInclude Include="src\Common\Profiling\ProfileMarkers.h" />
@@ -638,6 +637,7 @@
     <ClInclude Include="src\Ecs\Systems\DeleteHere.h" />
     <ClInclude Include="src\Ecs\TypeId.h" />
     <ClInclude Include="src\Ecs\World.h" />
+    <ClInclude Include="src\Engine\FrameRateLimiter.h" />
     <ClInclude Include="src\Engine\InternalEngineWorld.h" />
     <ClInclude Include="src\Engine\Services.h" />
     <ClInclude Include="src\Modules\Assets\Core\AssetDependency.h" />
@@ -930,7 +930,6 @@
     <ClCompile Include="src\Common\Tasks\TaskExecutor.cpp" />
     <ClCompile Include="src\Common\Time\ScopedTimer.cpp" />
     <ClCompile Include="src\Common\Time\Stopwatch.cpp" />
-    <ClCompile Include="src\Common\Time\FrameRateLimiter.cpp" />
     <ClCompile Include="src\Common\Time\TimeService.cpp" />
     <ClCompile Include="src\Common\Profiling\ProfilingService.cpp" />
     <ClCompile Include="src\Ecs\BitMask.cpp" />
@@ -943,6 +942,7 @@
     <ClCompile Include="src\Engine\Engine.cpp" />
     <ClCompile Include="src\Common\Logging\Log.cpp" />
     <ClCompile Include="src\Common\Logging\Logger.cpp" />
+    <ClCompile Include="src\Engine\FrameRateLimiter.cpp" />
     <ClCompile Include="src\Engine\InternalEngineWorld.cpp" />
     <ClCompile Include="src\Engine\Services.cpp" />
     <ClCompile Include="src\Modules\Assets\Core\AssetTmpStorage.cpp" />

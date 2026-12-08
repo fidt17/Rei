@@ -107,6 +107,7 @@
     <ClCompile Include="src\Common\Logging\Log.cpp" />
     <ClCompile Include="src\Common\Logging\Logger.cpp" />
     <ClCompile Include="src\Engine\Engine.cpp" />
+    <ClCompile Include="src\Engine\FrameRateLimiter.cpp" />
     <ClCompile Include="src\Common\pch.cpp" />
     <ClCompile Include="src\Ecs\Entity.cpp" />
     <ClCompile Include="src\Ecs\World.cpp" />
@@ -281,6 +282,7 @@
     <ClInclude Include="src\Common\Logging\LogLevelEnum.h" />
     <ClInclude Include="src\Common\Logging\LogMessage.h" />
     <ClInclude Include="src\Engine\Engine.h" />
+    <ClInclude Include="src\Engine\FrameRateLimiter.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Common\Primitives.h" />
     <ClInclude Include="src\Ecs\Ecs.h" />
@@ -1139,9 +1141,7 @@
     <ClInclude Include="src\Modules\Physics\Queries\OverlapHit.h" />
     <ClInclude Include="src\Modules\Physics\Queries\CastValidation.h" />
     <ClInclude Include="src\Modules\Physics\Events\ColliderEvent.h" />
-    <ClCompile Include="src\Common\Time\FrameRateLimiter.cpp"><Filter>src\Common\Time</Filter></ClCompile>
     <ClCompile Include="src\Common\Time\TimeService.cpp"><Filter>src\Common\Time</Filter></ClCompile>
-    <ClInclude Include="src\Common\Time\FrameRateLimiter.h"><Filter>src\Common\Time</Filter></ClInclude>
     <ClInclude Include="src\Common\Time\TimeService.h"><Filter>src\Common\Time</Filter></ClInclude>
     <ClCompile Include="tests\UiRenderTests.cpp" />
     <ClCompile Include="tests\MaterialTests.cpp" />
