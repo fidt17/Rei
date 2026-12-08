@@ -20,6 +20,11 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
         output.WriteLine($"Artifacts: {engine.RunDirectory}");
         await engine.StartAsync();
         await AssertPropertyAsync(engine, "_exposure", 0, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_directionalShadowDistance", 50, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_directionalShadowResolution", 2048, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_directionalShadowCascades", 4, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_shadowDistanceFadePercent", 5, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_cascadeSplits4", new[] { 12.3, 29.26, 53.6 }, PROFILE_ID);
         await AssertCameraHasNoProfileAsync(engine, 1);
         await engine.CallAsync("rei_editor_add_behaviour", new() { ["entityId"] = 2, ["behaviourName"] = "Camera" });
         await AssertCameraHasNoProfileAsync(engine, 2);

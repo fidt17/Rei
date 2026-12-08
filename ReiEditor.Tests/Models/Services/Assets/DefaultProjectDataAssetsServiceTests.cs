@@ -8,6 +8,7 @@ using ReiEditor.Models.Services.Assets.DataAssets;
 using ReiEditor.Models.Services.Assets.Meta;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization;
 using ReiEditor.Models.Services.Assets.Scripting.Serialization.Types;
+using ReiEditor.Models.Services.Components;
 using ReiEditor.Models.Services.Serialization;
 using ReiEditor.Tests.Infrastructure.Fixtures;
 using ReiEditor.Tests.Infrastructure.TestDoubles;
@@ -47,7 +48,16 @@ public sealed class DefaultProjectDataAssetsServiceTests
 
         public Task Register() => Types.RefreshAsync([new SerializableObjectInfo("rei::render", "RendererSettings", false,
             new ObjectFile<string>("", Project.Resources.GetScriptsPath("RendererSettings.h")),
-            new() { ["_exposure"] = Property(SerializedTypeEnum.Float, "f32", "0"), ["_toneMapping"] = Property(SerializedTypeEnum.Enum, "ToneMappingMode", "Reinhard") }, "RendererSettings.h"),
+            new()
+            {
+                ["_exposure"] = Property(SerializedTypeEnum.Float, "f32", "0"),
+                ["_toneMapping"] = Property(SerializedTypeEnum.Enum, "ToneMappingMode", "Reinhard"),
+                ["_directionalShadowDistance"] = Property(SerializedTypeEnum.Float, "f32", "100.0f"),
+                ["_directionalShadowResolution"] = Property(SerializedTypeEnum.Integer, "i32", "1024"),
+                ["_directionalShadowCascades"] = Property(SerializedTypeEnum.Integer, "i32", "2"),
+                ["_shadowDistanceFadePercent"] = Property(SerializedTypeEnum.Float, "f32", "10.0f"),
+                ["_cascadeSplits4"] = new(SerializedTypeEnum.Collection, "std::vector<f32>", "f32", SerializedTypeEnum.Float, "f32", null, null, false)
+            }, "RendererSettings.h"),
             new SerializableObjectInfo("rei::physics", "PhysicsMaterial", false,
                 new ObjectFile<string>("", Project.Resources.GetScriptsPath("PhysicsMaterial.h")),
                 new() { ["_friction"] = Property(SerializedTypeEnum.Float, "f32", "0.2f"), ["_bounciness"] = Property(SerializedTypeEnum.Float, "f32", "0.0f") }, "PhysicsMaterial.h"),
@@ -90,15 +100,24 @@ public sealed class DefaultProjectDataAssetsServiceTests
         using var context = new Context();
         await context.Register();
         await context.Service.EnsureRendererSettings();
+        context.Assets.Unload(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
         var initial = await context.Assets.Load<DataAsset>(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS);
         Assert.NotNull(initial);
         Assert.Equal(0.0, Convert.ToDouble(initial.GetProperty("_exposure").Value));
-        Assert.Equal(1, initial.GetProperty("_toneMapping").Value);
+        Assert.Equal(1, Convert.ToInt32(initial.GetProperty("_toneMapping").Value));
+        Assert.Equal(50f, Convert.ToSingle(initial.GetProperty("_directionalShadowDistance").Value));
+        Assert.Equal(2048, Convert.ToInt32(initial.GetProperty("_directionalShadowResolution").Value));
+        Assert.Equal(4, Convert.ToInt32(initial.GetProperty("_directionalShadowCascades").Value));
+        Assert.Equal(5f, Convert.ToSingle(initial.GetProperty("_shadowDistanceFadePercent").Value));
+        var splits = Assert.IsType<List<SerializedProperty>>(initial.GetProperty("_cascadeSplits4").Value);
+        Assert.Equal(new[] { 12.3f, 29.26f, 53.6f }, splits.Select(split => Convert.ToSingle(split.Value)));
         var original = await File.ReadAllTextAsync(context.Path);
         Assert.Equal(SpecialAssetIds.DEFAULT_RENDERER_SETTINGS, JObject.Parse(await File.ReadAllTextAsync(context.Path + ".meta"))["AssetId"]!.Value<string>());
         initial.GetProperty("_exposure").Value = -2.5;
+        initial.GetProperty("_directionalShadowResolution").Value = 512;
         await context.Service.EnsureRendererSettings();
         Assert.Equal(-2.5, initial.GetProperty("_exposure").Value);
+        Assert.Equal(512, Convert.ToInt32(initial.GetProperty("_directionalShadowResolution").Value));
         Assert.Equal(original, await File.ReadAllTextAsync(context.Path));
         var renamed = context.Project.Resources.GetProjectPath("Settings/Rendering/Renamed.asset");
         File.Move(context.Path, renamed);

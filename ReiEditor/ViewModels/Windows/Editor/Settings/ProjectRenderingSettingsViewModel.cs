@@ -29,11 +29,10 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
 
     public DataAssetMonitorDrawerViewModel Profile => _profile;
     public IReadOnlyList<int> Resolutions { get; } = new[] { 512, 1024, 2048 };
-    public ObservableCollection<BaseViewModel> ImageRows => Rows("_exposure", "_toneMapping");
-    public ObservableCollection<BaseViewModel> LightRows => Rows("_maxPointLights", "_maxSpotLights");
-    public ObservableCollection<BaseViewModel> DirectionalRows => Rows(SHADOW_DISTANCE, CASCADE_COUNT);
+    public ObservableCollection<BaseViewModel> AdditionalLightRows => Rows("_maxPointLights", "_maxSpotLights", "_maxSpotShadowCasters");
+    public ObservableCollection<BaseViewModel> ShadowRows => Rows(SHADOW_DISTANCE, CASCADE_COUNT);
     public ObservableCollection<BaseViewModel> TransitionRows => Rows("_cascadeBlendPercent", "_shadowDistanceFadePercent");
-    public ObservableCollection<BaseViewModel> SpotRows => Rows("_maxSpotShadowCasters");
+    public ObservableCollection<BaseViewModel> PostProcessingRows => Rows("_exposure", "_toneMapping");
 
     public int DirectionalResolution
     {
@@ -123,8 +122,8 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
         LabelRange(SHADOW_DISTANCE, "Shadow Distance");
         LabelRange("_cascadeBlendPercent", "Blend (%)");
         LabelRange("_shadowDistanceFadePercent", "Fade (%)");
-        LabelRange("_maxSpotShadowCasters", "Shadow Casters");
-        foreach (var name in new[] { nameof(ImageRows), nameof(LightRows), nameof(DirectionalRows), nameof(TransitionRows), nameof(SpotRows) })
+        LabelRange("_maxSpotShadowCasters", "Spot Casters");
+        foreach (var name in new[] { nameof(AdditionalLightRows), nameof(ShadowRows), nameof(TransitionRows), nameof(PostProcessingRows) })
             this.RaisePropertyChanged(name);
         RefreshShadows(null);
     }

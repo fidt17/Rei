@@ -14,40 +14,59 @@
             </StackPanel>
             <TextBlock Text="{Binding Profile.StatusText}" Classes="rei-muted"
                        IsVisible="{Binding !!Profile.StatusText}" TextWrapping="Wrap" />
-            <StackPanel Spacing="16" IsVisible="{Binding Profile.IsLoaded}">
-                <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding ImageRows}" />
-                <StackPanel Spacing="5">
-                    <TextBlock Text="Lighting" FontWeight="SemiBold" />
-                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding LightRows}" />
-                </StackPanel>
-                <StackPanel Spacing="5">
-                    <TextBlock Text="Directional Shadows" FontWeight="SemiBold" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Map Resolution (px)" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding Resolutions}"
-                                  SelectedItem="{Binding DirectionalResolution, Mode=TwoWay}"
-                                  x:Name="DirectionalResolutionPicker" />
-                    </Grid>
-                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding DirectionalRows}" />
-                    <StackPanel Spacing="2" IsVisible="{Binding HasSplits}">
-                        <TextBlock Text="Cascade Splits" />
-                        <views:CascadeSplitBar Height="34" Focusable="True" Splits="{Binding CascadeSplits}"
-                                               x:Name="CascadeBoundaries"
-                                               AutomationProperties.HelpText="Up or down selects a boundary. Left or right moves it." />
-                        <TextBlock Text="{Binding CascadeDistances}" Classes="rei-muted" TextWrapping="Wrap" />
+            <StackPanel Spacing="8" IsVisible="{Binding Profile.IsLoaded}">
+                <Border Classes="rei-inspector-section">
+                    <StackPanel>
+                        <ToggleButton x:Name="LightingDisclosure" Classes="rei-section-disclosure"
+                                      Content="Lighting" IsChecked="True" HorizontalAlignment="Stretch" />
+                        <StackPanel Margin="12,4,12,10" Spacing="10" IsVisible="{Binding #LightingDisclosure.IsChecked}">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Directional Light" FontWeight="SemiBold" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Shadow Map Resolution (px)" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding Resolutions}"
+                                              SelectedItem="{Binding DirectionalResolution, Mode=TwoWay}"
+                                              x:Name="DirectionalResolutionPicker" />
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Additional Lights" FontWeight="SemiBold" />
+                                <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding AdditionalLightRows}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Spot Shadow Map Resolution (px)" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding Resolutions}"
+                                              SelectedItem="{Binding SpotResolution, Mode=TwoWay}"
+                                              x:Name="SpotResolutionPicker" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
-                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding TransitionRows}" />
-                </StackPanel>
-                <StackPanel Spacing="5">
-                    <TextBlock Text="Spot Shadows" FontWeight="SemiBold" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Map Resolution (px)" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" MinWidth="96" Classes="rei-dropdown" ItemsSource="{Binding Resolutions}"
-                                  SelectedItem="{Binding SpotResolution, Mode=TwoWay}"
-                                  x:Name="SpotResolutionPicker" />
-                    </Grid>
-                    <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding SpotRows}" />
-                </StackPanel>
+                </Border>
+                <Border Classes="rei-inspector-section">
+                    <StackPanel>
+                        <ToggleButton x:Name="ShadowsDisclosure" Classes="rei-section-disclosure"
+                                      Content="Shadows" IsChecked="True" HorizontalAlignment="Stretch" />
+                        <StackPanel Margin="12,4,12,10" Spacing="5" IsVisible="{Binding #ShadowsDisclosure.IsChecked}">
+                            <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding ShadowRows}" />
+                            <StackPanel Spacing="2" IsVisible="{Binding HasSplits}">
+                                <TextBlock Text="Cascade Splits" />
+                                <views:CascadeSplitBar Height="34" Focusable="True" Splits="{Binding CascadeSplits}"
+                                                       x:Name="CascadeBoundaries"
+                                                       AutomationProperties.HelpText="Up or down selects a boundary. Left or right moves it." />
+                                <TextBlock Text="{Binding CascadeDistances}" Classes="rei-muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <property:PropertiesDisplayControl RowsPadding="0" Value="{Binding TransitionRows}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Classes="rei-inspector-section">
+                    <StackPanel>
+                        <ToggleButton x:Name="PostProcessingDisclosure" Classes="rei-section-disclosure"
+                                      Content="Post-processing" IsChecked="True" HorizontalAlignment="Stretch" />
+                        <property:PropertiesDisplayControl Margin="12,4,12,10" RowsPadding="0" Value="{Binding PostProcessingRows}"
+                                                           IsVisible="{Binding #PostProcessingDisclosure.IsChecked}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
