@@ -220,6 +220,8 @@ TEST_CASE("MESH_BLEND01 a custom shader controls geometry blending and batch eli
     {
         NativeRenderFixture fixture;
         const auto camera = MakeCamera(fixture);
+        camera->GetCamera().Get().SetPerspective(render::Orthographic);
+        camera->OnBeforeRender();
         render::LightingRenderModule lighting(camera);
         lighting.OnBeforeRender(render::RendererSettings::Fallback());
         render::FrameModelMatrices matrices;
@@ -229,7 +231,7 @@ TEST_CASE("MESH_BLEND01 a custom shader controls geometry blending and batch eli
         {
             const auto source = header + R"(
 #ifdef VERTEX
-void main() { gl_Position = _Model * vec4(aPos, 1.0); }
+void main() { REI_CalculateFragPosAndNormal(); }
 #endif
 #ifdef FRAGMENT
 uniform vec4 tint;
@@ -266,7 +268,9 @@ void main() { FragColor = tint; }
         const auto at = [&](const render::Material& material, const f32 x)
         {
             glm::mat4 transform(1);
-            transform[3].x = x;
+            transform[0][0] = 4;
+            transform[1][1] = 4;
+            transform[3] = glm::vec4(4 * x, 0, 4, 1);
             return render::FrameMesh{ecs::NULL_ENTITY, model, material, transform};
         };
         const std::array meshes{at(opaque, -0.75f), at(opaque, -0.375f), at(opaque, 0), at(alpha, 0.5f)};
@@ -289,6 +293,83 @@ void main() { FragColor = tint; }
         geometry.RenderScene(std::span(meshes).first(1), 0, SORTING_ORDER_POST_PROCESSING - 1);
         RequirePixel(ReadPixel(4, 16), {255, 0, 0, 128});
         CHECK(glIsEnabled(GL_BLEND) == GL_TRUE);
+        lighting.OnAfterRender();
+    });
+}
+
+TEST_CASE("MESH_FRUSTUM01 camera culls mesh submissions while retaining geometry at the frame edge", "[native][gl][render][frustum-culling][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const auto camera = MakeCamera(fixture);
+        SECTION("Orthographic") { camera->GetCamera().Get().SetPerspective(render::Orthographic); }
+        SECTION("Perspective") { camera->GetCamera().Get().SetPerspective(render::Perspective); }
+        camera->OnBeforeRender();
+        render::LightingRenderModule lighting(camera);
+        lighting.OnBeforeRender(render::RendererSettings::Fallback());
+        render::FrameModelMatrices matrices;
+        render::GeometryRenderModule geometry(*camera, lighting, matrices);
+
+        const auto source = RenderTextBytes(R"(
+#pragma rei blend opaque
+#ifdef VERTEX
+void main() { REI_CalculateFragPosAndNormal(); }
+#endif
+#ifdef FRAGMENT
+void main() { FragColor = vec4(1.0, 0.0, 0.0, 1.0); }
+#endif
+)");
+        const auto path = fixture.Scene.Files.Write("frustum-shader.bin", source);
+        resources::BinaryReader reader(path.string());
+        const auto shader = fixture.Scene.Assets->CreateAsset<render::Shader>(render::Shader(reader));
+        const render::Material material(shader);
+        render::Model model("test quad", render::Mesh("quad", {
+            {{-0.5f, -0.5f, 0}, {}, {}}, {{0.5f, -0.5f, 0}, {}, {}},
+            {{0.5f, 0.5f, 0}, {}, {}}, {{-0.5f, 0.5f, 0}, {}, {}}
+        }, {0, 1, 2, 0, 2, 3}));
+        model.PostLoad();
+
+        const auto at = [&](const f32 x, const f32 z)
+        {
+            auto transform = glm::mat4(1);
+            transform[3] = glm::vec4(x, 0, z, 1);
+            return render::FrameMesh{ecs::NULL_ENTITY, model, material, transform};
+        };
+        const bool orthographic = camera->GetCamera().Get().GetPerspective() == render::Orthographic;
+        const f32 edge = orthographic ? 4.0f : 4.0f / camera->GetProjectionMatrix()[1][1];
+        const std::array meshes{at(0, 4), at(edge, 4), at(15, 4), at(0, -4), at(0, 2000)};
+
+        render::FrameBuffer target(32, 32, render::FrameBufferFormat::LinearHdr);
+        target.EnableBuffer(32, 32);
+        glViewport(0, 0, 32, 32);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        profiling::ProfilingService profiler;
+        REQUIRE(profiler.Register(profiling::markers::ALL));
+        REQUIRE(std::string_view(profiler.RequestCapture(1).Status) == "queued");
+        profiler.BeginFrame();
+        geometry.RenderScene(meshes, 0, SORTING_ORDER_POST_PROCESSING - 1);
+        profiler.EndFrame();
+        profiler.BeginFrame();
+        profiler.EndFrame();
+
+        const auto snapshot = profiler.CopySnapshot(profiling::SnapshotView::LastCapture);
+        REQUIRE(snapshot.SampleFrames == 1);
+        const auto metrics = std::span(snapshot.Metrics).first(snapshot.MetricCount);
+        const auto count = [&](const profiling::Descriptor descriptor)
+        {
+            const auto metric = std::ranges::find(metrics, descriptor.Id, &profiling::Metric::Id);
+            REQUIRE(metric != metrics.end());
+            return metric->Value;
+        };
+        CHECK(count(profiling::markers::GEOMETRY_VISIBLE_MESHES) == 2);
+        CHECK(count(profiling::markers::GEOMETRY_CULLED_MESHES) == 3);
+        CHECK(count(profiling::markers::DRAW_CALLS) == 2);
+        RequirePixel(ReadPixel(16, 16), {255, 0, 0, 255});
+        RequirePixel(ReadPixel(31, 16), {255, 0, 0, 255});
+        CHECK(glGetError() == GL_NO_ERROR);
         lighting.OnAfterRender();
     });
 }

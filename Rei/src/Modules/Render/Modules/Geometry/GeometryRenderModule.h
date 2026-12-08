@@ -1,6 +1,8 @@
 #pragma once
 #include "GeometryMeshPass.h"
+#include "Modules/Render/FrameMeshCollector.h"
 #include <span>
+#include <vector>
 
 namespace rei::assets
 {
@@ -26,6 +28,8 @@ namespace rei::render
         void RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const;
 
     private:
+        void CollectVisibleMeshes(std::span<const FrameMesh> meshes, GeometrySortingRange range);
+
         template <typename TRenderer>
         void RenderComponents(GeometrySortingRange range, GeometryDrawState& drawState) const;
         template <typename TRenderer>
@@ -35,5 +39,6 @@ namespace rei::render
         const LightingRenderModule& _lighting;
         FrameModelMatrices& _modelMatrices;
         GeometryMeshPass _meshPass;
+        std::vector<FrameMesh> _visibleMeshes;
     };
 }

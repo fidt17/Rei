@@ -77,6 +77,10 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
     public string Fps => HasData ? ProfilingPresentation.Number(_display!.Fps, "0.0") : "—";
     public string Draws => CounterValue("Rei.Draw.Calls");
     public string Triangles => CounterValue("Rei.Draw.Triangles");
+    public string Vertices => CounterValue("Rei.Draw.SubmittedVertices");
+    public string SceneMeshDraws => CounterValue("Rei.Render.Geometry.MeshDraws");
+    public string CulledMeshes => CounterValue("Rei.Render.Geometry.CulledMeshes");
+    public string ShadowMeshDraws => CounterValue("Rei.Render.Shadows.MeshDraws");
     public IBrush FrameColor => HasData ? ProfilingPresentation.FrameColor(_display!.AverageFrameMs, TargetFps) : ProfilingPresentation.NEUTRAL;
     public IBrush MaximumColor => HasData ? ProfilingPresentation.FrameColor(_display!.MaxFrameMs, TargetFps) : ProfilingPresentation.NEUTRAL;
     public string NameHeading => Heading("Scope", "Name");
@@ -220,7 +224,8 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
 
     private void UpdateDisplay()
     {
-        foreach (var name in new[] { nameof(HasData), nameof(FrameAverage), nameof(FrameMaximum), nameof(Fps), nameof(Draws), nameof(Triangles), nameof(FrameColor), nameof(MaximumColor), nameof(HasMessage), nameof(SampleLabel), nameof(ConnectionColor) })
+        foreach (var name in new[] { nameof(HasData), nameof(FrameAverage), nameof(FrameMaximum), nameof(Fps), nameof(Draws), nameof(Triangles), nameof(Vertices), nameof(SceneMeshDraws), nameof(CulledMeshes), nameof(ShadowMeshDraws),
+            nameof(FrameColor), nameof(MaximumColor), nameof(HasMessage), nameof(SampleLabel), nameof(ConnectionColor) })
             this.RaisePropertyChanged(name);
         UpdateRows();
     }
@@ -286,6 +291,8 @@ public sealed class DiagnosticsWindowViewModel : BaseViewModel
         _hasSortedSamples = false;
     }
 
-    private string CounterValue(string name) => HasData && _display!.SampleFrames > 0
-        ? ProfilingPresentation.Number(_display.Metrics.FirstOrDefault(metric => metric.Name == name)?.AverageValue ?? 0, "#,0.##") : "—";
+    private string CounterValue(string name) =>
+        _display is { SampleFrames: > 0 } && _display.Metrics.FirstOrDefault(metric => metric.Name == name) is { } metric
+            ? ProfilingPresentation.Number(metric.AverageValue, "#,0.##")
+            : "—";
 }

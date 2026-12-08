@@ -72,6 +72,27 @@ public sealed class DiagnosticsWindowViewModelTests
     }
 
     [Fact]
+    public void RenderingCountersRespectFreezeAndDistinguishMissingMetricsFromZero()
+    {
+        var profiling = new Profiling();
+        using var vm = new DiagnosticsWindowViewModel(profiling);
+
+        vm.Refresh();
+        Assert.Equal("—", vm.ShadowMeshDraws);
+
+        vm.IsFrozen = true;
+        profiling.Recent = profiling.Recent with
+        {
+            Metrics = profiling.Recent.Metrics.Append(new ProfilingMetric { Name = "Rei.Render.Shadows.MeshDraws", Kind = "counter", AverageValue = 0 }).ToArray()
+        };
+        vm.Refresh();
+        Assert.Equal("—", vm.ShadowMeshDraws);
+
+        vm.IsFrozen = false;
+        Assert.Equal("0", vm.ShadowMeshDraws);
+    }
+
+    [Fact]
     public void FreezeKeepsDisplayedAndExportedSnapshotButSessionReplacementClearsIt()
     {
         var profiling = new Profiling();

@@ -75,17 +75,48 @@
                         Click="ExportClicked" IsEnabled="{Binding HasData}" />
             </Grid>
         </Border>
-        <Border Grid.Row="2" Name="SummaryPanel" BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,0,0,1" Padding="16,10">
-            <Grid ColumnDefinitions="*,*,*,*">
-                <StackPanel Spacing="4"><TextBlock Classes="rei-muted" Text="FPS" /><TextBlock Name="FpsValue" Classes="value" Text="{Binding Fps}" Foreground="{Binding FrameColor}" /></StackPanel>
-                <StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="rei-muted" Text="Frame avg" /><TextBlock Classes="value" Text="{Binding FrameAverage}" Foreground="{Binding FrameColor}" /></StackPanel>
-                <StackPanel Grid.Column="2" Spacing="4"><TextBlock Classes="rei-muted" Text="Frame max" /><TextBlock Classes="value" Text="{Binding FrameMaximum}" Foreground="{Binding MaximumColor}" /></StackPanel>
-                <StackPanel Grid.Column="3" Spacing="4" Classes="rei-tooltip-target">
-                    <ToolTip.Tip><ui:ReiToolTip Content="Rei submissions per valid frame. Excludes ImGui and direct project OpenGL calls." /></ToolTip.Tip>
-                    <TextBlock Classes="rei-muted" Text="Draws / frame" /><TextBlock Classes="value" Text="{Binding Draws}" />
+        <Grid Grid.Row="2" ColumnDefinitions="3*,6*">
+            <Border Name="SummaryPanel" BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,0,1,1" Padding="16,10">
+                <Grid ColumnDefinitions="*,*,*" VerticalAlignment="Center">
+                    <StackPanel Spacing="4"><TextBlock Classes="rei-muted" Text="FPS" /><TextBlock Name="FpsValue" Classes="value" Text="{Binding Fps}" Foreground="{Binding FrameColor}" /></StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4"><TextBlock Classes="rei-muted" Text="Frame avg" /><TextBlock Classes="value" Text="{Binding FrameAverage}" Foreground="{Binding FrameColor}" /></StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4"><TextBlock Classes="rei-muted" Text="Frame max" /><TextBlock Classes="value" Text="{Binding FrameMaximum}" Foreground="{Binding MaximumColor}" /></StackPanel>
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Name="RenderingPanel" BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,0,0,1" Padding="16,8">
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="rei-tooltip-target" Text="Rendering · per frame" FontWeight="SemiBold">
+                        <ToolTip.Tip><ui:ReiToolTip Content="Average Rei submissions per valid frame. Scene and shadow draws count mesh submissions in those passes. Excludes ImGui and direct project OpenGL calls." /></ToolTip.Tip>
+                    </TextBlock>
+                    <Grid ColumnDefinitions="*,*,*,*,*,*">
+                        <StackPanel>
+                            <TextBlock Classes="rei-muted" Text="Draw calls" />
+                            <TextBlock Name="DrawCallsValue" FontWeight="SemiBold" Text="{Binding Draws}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="rei-muted" Text="Triangles" />
+                            <TextBlock Name="TrianglesValue" FontWeight="SemiBold" Text="{Binding Triangles}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Classes="rei-muted" Text="Vertices" />
+                            <TextBlock Name="VerticesValue" FontWeight="SemiBold" Text="{Binding Vertices}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3">
+                            <TextBlock Classes="rei-muted" Text="Scene draws" />
+                            <TextBlock Name="SceneMeshDrawsValue" FontWeight="SemiBold" Text="{Binding SceneMeshDraws}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Classes="rei-muted" Text="Culled meshes" />
+                            <TextBlock Name="CulledMeshesValue" FontWeight="SemiBold" Text="{Binding CulledMeshes}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="5">
+                            <TextBlock Classes="rei-muted" Text="Shadow draws" />
+                            <TextBlock Name="ShadowMeshDrawsValue" FontWeight="SemiBold" Text="{Binding ShadowMeshDraws}" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
-            </Grid>
-        </Border>
+            </Border>
+        </Grid>
         <Border Grid.Row="3" BorderBrush="{DynamicResource Rei.Border}" BorderThickness="0,0,0,1" Padding="12,7">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto">
                 <ToggleButton Name="TrendToggle" Theme="{StaticResource DiagnosticsToggle}" Classes="rei-tooltip-target" Content="Frame time · 20 s"

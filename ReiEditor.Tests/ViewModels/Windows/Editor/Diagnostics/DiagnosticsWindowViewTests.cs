@@ -36,7 +36,17 @@ public sealed class DiagnosticsWindowViewTests
         {
             Status = "ok", SessionId = "123", EngineMode = "PlayMode", CompletedFrames = 120, SampleFrames = 120,
             CompleteData = true, ContinuousEnabled = ContinuousEnabled, AverageFrameMs = 20, MaxFrameMs = 30, Fps = 50,
-            Metrics = Enumerable.Range(0, 30).Select(index => new ProfilingMetric { Name = $"Rei.Render.{index:D2}", Kind = "scope", Calls = 120, AverageExclusiveMs = 0.5 + index / 4.0 }).ToArray()
+            Metrics = Enumerable.Range(0, 30)
+                .Select(index => new ProfilingMetric { Name = $"Rei.Render.{index:D2}", Kind = "scope", Calls = 120, AverageExclusiveMs = 0.5 + index / 4.0 })
+                .Concat(new[]
+                {
+                    new ProfilingMetric { Name = "Rei.Draw.Calls", Kind = "counter", AverageValue = 210, Value = 25200 },
+                    new ProfilingMetric { Name = "Rei.Draw.Triangles", Kind = "counter", AverageValue = 12500 },
+                    new ProfilingMetric { Name = "Rei.Draw.SubmittedVertices", Kind = "counter", AverageValue = 18300 },
+                    new ProfilingMetric { Name = "Rei.Render.Geometry.MeshDraws", Kind = "counter", AverageValue = 148.5 },
+                    new ProfilingMetric { Name = "Rei.Render.Geometry.CulledMeshes", Kind = "counter", AverageValue = 120.5 },
+                    new ProfilingMetric { Name = "Rei.Render.Shadows.MeshDraws", Kind = "counter", AverageValue = 60 }
+                }).ToArray()
         });
         public JsonElement StartCapture(int frameCount) => throw new NotSupportedException();
         public JsonElement SetContinuous(bool enabled, string? expectedSessionId)
@@ -85,6 +95,14 @@ public sealed class DiagnosticsWindowViewTests
             var exportLeft = export.TranslatePoint(new Point(0, 0), window)!.Value.X;
             Assert.True(startRight < exportLeft);
             var summary = window.FindControl<Border>("SummaryPanel")!;
+            var rendering = window.FindControl<Border>("RenderingPanel")!;
+            Assert.True(summary.TranslatePoint(new Point(summary.Bounds.Width, 0), window)!.Value.X <= rendering.TranslatePoint(default, window)!.Value.X);
+            Assert.Equal("210", window.FindControl<TextBlock>("DrawCallsValue")!.Text);
+            Assert.Equal("12,500", window.FindControl<TextBlock>("TrianglesValue")!.Text);
+            Assert.Equal("18,300", window.FindControl<TextBlock>("VerticesValue")!.Text);
+            Assert.Equal("148.5", window.FindControl<TextBlock>("SceneMeshDrawsValue")!.Text);
+            Assert.Equal("120.5", window.FindControl<TextBlock>("CulledMeshesValue")!.Text);
+            Assert.Equal("60", window.FindControl<TextBlock>("ShadowMeshDrawsValue")!.Text);
             var toolbar = window.FindControl<Grid>("RecordingToolbar")!;
             Assert.True(toolbar.TranslatePoint(new Point(0, toolbar.Bounds.Height), window)!.Value.Y < summary.TranslatePoint(default, window)!.Value.Y);
             var scopes = window.FindControl<ListBox>("ScopeList")!;

@@ -13,14 +13,46 @@
 
 namespace rei::render
 {
+    namespace
+    {
+        void RenderCounter(const profiling::Snapshot& snapshot, const char* label, u64 id)
+        {
+            const auto metrics = std::span(snapshot.Metrics).first(snapshot.MetricCount);
+            const auto metric = std::ranges::find(metrics, id, &profiling::Metric::Id);
+            if (snapshot.SampleFrames == 0 || metric == metrics.end())
+            {
+                ImGui::Text("%s: -", label);
+                return;
+            }
+
+            ImGui::Text("%s: %.2f", label, static_cast<f64>(metric->Value) / snapshot.SampleFrames);
+        }
+
+        void RenderRenderingStats(const profiling::Snapshot& snapshot)
+        {
+            ImGui::SeparatorText("Rendering");
+            ImGui::TextDisabled("Average per valid frame");
+            ImGui::SetItemTooltip("Engine submissions exclude ImGui and direct project OpenGL calls.");
+            RenderCounter(snapshot, "Draw calls", profiling::markers::DRAW_CALLS.Id);
+            RenderCounter(snapshot, "Triangles", profiling::markers::TRIANGLES.Id);
+            RenderCounter(snapshot, "Vertices", profiling::markers::VERTICES.Id);
+            RenderCounter(snapshot, "Scene draws", profiling::markers::GEOMETRY_MESH_DRAWS.Id);
+            RenderCounter(snapshot, "Culled meshes", profiling::markers::GEOMETRY_CULLED_MESHES.Id);
+            RenderCounter(snapshot, "Shadow draws", profiling::markers::SHADOW_MESH_DRAWS.Id);
+            if (snapshot.SampleFrames == 0) ImGui::TextDisabled("Start a capture or enable Continuous in CPU profiling.");
+        }
+    }
+
     void DebugOverlayModule::RenderProfiler() const
     {
-        if (!ImGui::CollapsingHeader("CPU profiling")) return;
         auto& profiler = GetProfiler();
         const auto capture = profiler.CopySnapshot(profiling::SnapshotView::LastCapture);
         const bool capturing = capture.State == profiling::CaptureState::Queued || capture.State == profiling::CaptureState::Recording;
         const bool showCapture = capture.CaptureId && (capturing || !capture.ContinuousEnabled);
         const auto snapshot = showCapture ? capture : profiler.CopySnapshot();
+        RenderRenderingStats(snapshot);
+
+        if (!ImGui::CollapsingHeader("CPU profiling")) return;
         bool continuous = snapshot.ContinuousEnabled;
         if (ImGui::Checkbox("Continuous (120-frame windows)", &continuous)) profiler.SetEnabled(continuous);
         if (ImGui::Button("Capture 120 frames")) profiler.RequestCapture(120);
@@ -46,8 +78,6 @@ namespace rei::render
         {
             const auto& metric = snapshot.Metrics[index];
             if (metric.Kind == profiling::MetricKind::Scope && metric.Calls) scopes[count++] = &metric;
-            if (metric.Id == profiling::markers::DRAW_CALLS.Id) ImGui::Text("Engine draws/frame: %.1f", frames ? static_cast<f64>(metric.Value) / frames : 0);
-            if (metric.Id == profiling::markers::TRIANGLES.Id) ImGui::Text("Submitted triangles/frame: %.0f", frames ? static_cast<f64>(metric.Value) / frames : 0);
         }
         std::sort(scopes.begin(), scopes.begin() + count, [](const auto* left, const auto* right) { return left->ExclusiveNs > right->ExclusiveNs; });
         if (ImGui::BeginTable("Profile scopes", 4))
@@ -68,7 +98,6 @@ namespace rei::render
             }
             ImGui::EndTable();
         }
-        ImGui::TextUnformatted("CPU wall-clock; engine draws exclude ImGui/direct project GL.");
     }
 
     void DebugOverlayModule::Setup(GLFWwindow* target)

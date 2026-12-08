@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "GeometryRenderModule.h"
 
+#include "Common/Math/ClipVolume.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "Ecs/Ecs.h"
 #include "Ecs/World.h"
@@ -8,6 +9,9 @@
 #include "GeometryDrawState.h"
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Render/FrameModelMatrices.h"
+#include "Modules/Render/Material/Material.h"
+#include "Modules/Render/Model/Model.h"
+#include "Modules/Render/Modules/CameraModule.h"
 #include "rei_behaviours/render/MeshRenderer.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
 #include <type_traits>
@@ -38,8 +42,30 @@ namespace rei::render
     {
         const GeometrySortingRange range{minSortingOrder, maxSortingOrder};
         GeometryDrawState drawState(_camera, _lighting);
-        _meshPass.Render(meshes, range, drawState);
+        CollectVisibleMeshes(meshes, range);
+        _meshPass.Render(_visibleMeshes, range, drawState);
+        _visibleMeshes.clear();
         RenderComponents<SpriteRenderer>(range, drawState);
+    }
+
+    void GeometryRenderModule::CollectVisibleMeshes(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)
+    {
+        REI_PROFILE_SCOPE(profiling::markers::GEOMETRY_FRUSTUM_CULL.Id);
+        const auto worldToClip = _camera.GetProjectionMatrix() * _camera.GetViewMatrix();
+        _visibleMeshes.reserve(meshes.size());
+        u64 culled = 0;
+        for (const auto& mesh : meshes)
+        {
+            if (!range.Contains(mesh.DrawMaterial.GetSortingOrder())) continue;
+            if (!math::IntersectsClipVolume(mesh.ModelAsset.GetBounds(), worldToClip * mesh.ModelMatrix))
+            {
+                ++culled;
+                continue;
+            }
+            _visibleMeshes.push_back(mesh);
+        }
+        profiling::Count(profiling::markers::GEOMETRY_VISIBLE_MESHES.Id, _visibleMeshes.size());
+        profiling::Count(profiling::markers::GEOMETRY_CULLED_MESHES.Id, culled);
     }
 
     void GeometryRenderModule::RenderSceneWithOverrideMaterial(const std::span<const FrameMesh> meshes,
