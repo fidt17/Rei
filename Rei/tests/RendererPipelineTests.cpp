@@ -470,6 +470,68 @@ TEST_CASE("MATERIAL_INSTANCE01 real engine mesh material instance isolates draws
     }, 30000, 1024);
 }
 
+TEST_CASE("MESH_BATCH03 groups separated opaque meshes without crossing ordered draws", "[native][gl][engine-integration][renderer][mesh-batching][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "nonadjacent mesh batching", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity separator = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            CreateCamera();
+            ECS_WORLD(GetInternalWorld());
+            const auto first = CreateMesh(2, render::Color::Red());
+            separator = CreateMesh(4, render::Color::Green());
+            const auto opaque = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_OPAQUE_ASSET_ID);
+            const auto& original = GET(first, render::MeshRenderer);
+            original.GetSharedMaterial()->GetShaderAsset() = opaque;
+            GET(separator, render::MeshRenderer).GetSharedMaterial()->GetShaderAsset() = opaque;
+            for (const f32 offset : {-1.0f, 1.0f})
+            {
+                const auto entity = CreateMesh(2, render::Color::Red());
+                auto& instance = GET(entity, render::MeshRenderer);
+                instance.SetModel(GET(first, render::MeshRenderer).GetModel());
+                instance.SetSharedMaterial(GET(first, render::MeshRenderer).GetSharedMaterial());
+                GET(entity, Transform).SetLocalPosition({offset, 0, 0});
+            }
+            Refresh();
+        });
+
+        const auto checkDraws = [&](const u64 draws, const u64 instanced)
+        {
+            engine.OnEngineThread([] { REQUIRE(std::string_view(GetProfiler().RequestCapture(1).Status) == "queued"); });
+            engine.WaitForNextFrames(3);
+            const auto snapshot = GetProfiler().CopySnapshot(profiling::SnapshotView::LastCapture);
+            REQUIRE(snapshot.State == profiling::CaptureState::Complete);
+            const auto value = [&](const u64 id)
+            {
+                for (u32 index = 0; index < snapshot.MetricCount; ++index)
+                    if (snapshot.Metrics[index].Id == id) return snapshot.Metrics[index].Value;
+                throw std::runtime_error("Missing mesh batching counter");
+            };
+            CHECK(value(profiling::markers::GEOMETRY_MESH_DRAWS.Id) == draws);
+            CHECK(value(profiling::markers::GEOMETRY_INSTANCED_DRAWS.Id) == instanced);
+        };
+        checkDraws(2, 1);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(separator, render::MeshRenderer).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_DEFAULT + 1);
+        });
+        checkDraws(4, 0);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            auto material = GET(separator, render::MeshRenderer).GetSharedMaterial();
+            material->SetSortingOrder(SORTING_ORDER_DEFAULT);
+            material->GetShaderAsset() = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_ASSET_ID);
+        });
+        checkDraws(4, 0);
+        engine.Stop();
+    }, 30000, 1024);
+}
+
 TEST_CASE("MESH_BATCH01 mesh batching requires three compatible objects and preserves rendered pixels", "[native][gl][engine-integration][renderer][mesh-batching][isolated]")
 {
     Isolated([]

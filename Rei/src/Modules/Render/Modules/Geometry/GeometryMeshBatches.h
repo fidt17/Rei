@@ -26,16 +26,26 @@ namespace rei::render
 
         explicit GeometryMeshBatches(const LightingRenderModule& lighting) : _lighting(lighting) {}
 
-        std::span<const Batch> Build(std::span<const FrameMesh> meshes, GeometrySortingRange range);
+        void Build(std::span<const FrameMesh> meshes, GeometrySortingRange range);
+        const Batch* FindBatch(size_t meshIndex) const;
+        size_t GetBatchCount() const { return _batches.size(); }
         void UploadMatrices() const;
         void Clear();
 
     private:
-        size_t BuildNextBatch(std::span<const FrameMesh> meshes, size_t first, GeometrySortingRange range);
-        size_t CountCompatibleMeshes(std::span<const FrameMesh> meshes, const Shader& shader, const LightShaderBindings::ObjectLights& firstLights) const;
+        struct MeshGroup
+        {
+            std::vector<size_t> Members;
+            LightShaderBindings::ObjectLights Lights;
+        };
+
+        void GroupCompatibleMeshes(std::span<const FrameMesh> meshes, GeometrySortingRange range);
+        void PrepareBatches(std::span<const FrameMesh> meshes);
 
         const LightingRenderModule& _lighting;
         MeshBatchBuilder _instanceMatrices;
+        std::vector<MeshGroup> _groups;
         std::vector<Batch> _batches;
+        std::vector<size_t> _batchByMesh;
     };
 }

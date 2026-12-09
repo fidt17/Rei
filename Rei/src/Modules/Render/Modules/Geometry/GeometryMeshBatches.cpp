@@ -7,6 +7,7 @@
 #include "Modules/Render/Model/Model.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include <algorithm>
+#include <unordered_map>
 
 namespace rei::render
 {
@@ -15,57 +16,101 @@ namespace rei::render
         // Drawing pairs separately cut shader switches and gave the best Release frame times on tested scenes.
         constexpr size_t MIN_MESH_BATCH_SIZE = 3;
 
-        bool SharesModelAndMaterial(const FrameMesh& left, const FrameMesh& right)
+        constexpr size_t NO_BATCH = static_cast<size_t>(-1);
+
+        struct GroupKey
         {
-            return &left.ModelAsset == &right.ModelAsset && &left.DrawMaterial == &right.DrawMaterial;
-        }
+            const Model* Geometry;
+            const Material* MaterialInstance;
+            LightShaderBindings::ObjectLights Lights;
+
+            bool operator==(const GroupKey& other) const
+            {
+                return Geometry == other.Geometry && MaterialInstance == other.MaterialInstance
+                    && std::ranges::equal(Lights.Point, other.Lights.Point)
+                    && std::ranges::equal(Lights.Spot, other.Lights.Spot);
+            }
+        };
+
+        struct GroupKeyHash
+        {
+            size_t operator()(const GroupKey& key) const
+            {
+                size_t result = std::hash<const Model*>{}(key.Geometry);
+                const auto combine = [&](const size_t value)
+                {
+                    result ^= value + 0x9e3779b9u + (result << 6) + (result >> 2);
+                };
+                combine(std::hash<const Material*>{}(key.MaterialInstance));
+                combine(key.Lights.Point.size());
+                for (const auto light : key.Lights.Point) combine(std::hash<u64>{}(light));
+                combine(key.Lights.Spot.size());
+                for (const auto light : key.Lights.Spot) combine(std::hash<u64>{}(light));
+                return result;
+            }
+        };
     }
 
-    std::span<const GeometryMeshBatches::Batch> GeometryMeshBatches::Build(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)
+    void GeometryMeshBatches::Build(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)
     {
         REI_PROFILE_SCOPE(profiling::markers::GEOMETRY_MESH_BATCHING.Id);
-        for (size_t first = 0; first + 1 < meshes.size();)
-        {
-            const auto meshesConsidered = BuildNextBatch(meshes, first, range);
-            first += meshesConsidered;
-        }
-        return _batches;
+        _batchByMesh.assign(meshes.size(), NO_BATCH);
+        GroupCompatibleMeshes(meshes, range);
+        PrepareBatches(meshes);
     }
 
-    size_t GeometryMeshBatches::BuildNextBatch(const std::span<const FrameMesh> meshes, const size_t first, const GeometrySortingRange range)
+    void GeometryMeshBatches::GroupCompatibleMeshes(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)
     {
-        const auto& object = meshes[first];
-        if (!SharesModelAndMaterial(object, meshes[first + 1]) || !range.Contains(object.DrawMaterial.GetSortingOrder())) return 1;
-        const auto& submeshes = object.ModelAsset.GetMeshes();
-        if (submeshes.size() != 1 || !object.DrawMaterial.SupportsMeshInstancing()) return 1;
+        std::unordered_map<GroupKey, size_t, GroupKeyHash> groupsByKey;
+        i32 sortingOrder = 0;
+        for (size_t index = 0; index < meshes.size(); ++index)
+        {
+            const auto& mesh = meshes[index];
+            const auto& material = mesh.DrawMaterial;
+            const auto order = material.GetSortingOrder();
+            if (!range.Contains(order)) continue;
 
-        const auto& shader = object.DrawMaterial.GetShader();
-        const auto lights = _lighting.SelectLights(shader, object.ModelAsset.GetBounds(), object.ModelMatrix, object.Entity);
-        const auto count = CountCompatibleMeshes(meshes.subspan(first), shader, lights);
-        if (count < MIN_MESH_BATCH_SIZE) return count;
-        const auto* variant = shader.GetMeshInstancedVariant();
-        if (variant == nullptr) return count;
+            const auto& shader = material.GetShader();
+            // A merged draw executes at its first member. Keep it on the same side of ordered draws.
+            const bool canReorder = material.UseDepth() && shader.GetBlendMode() == ShaderBlendMode::Opaque;
+            if (order != sortingOrder || !canReorder) groupsByKey.clear();
+            sortingOrder = order;
+            if (!canReorder || mesh.Entity == ecs::NULL_ENTITY || mesh.ModelAsset.GetMeshes().size() != 1
+                || !material.SupportsMeshInstancing()) continue;
 
-        const auto& mesh = submeshes.front();
-        const auto offset = _instanceMatrices.Add(mesh, object.ModelMatrix);
-        for (const auto& instance : meshes.subspan(first + 1, count - 1)) _instanceMatrices.Add(mesh, instance.ModelMatrix);
-        _batches.push_back({first, count, offset, *variant, lights});
-        return count;
+            const auto lights = _lighting.SelectLights(shader, mesh.ModelAsset.GetBounds(), mesh.ModelMatrix, mesh.Entity);
+            const auto [entry, firstUse] = groupsByKey.try_emplace({&mesh.ModelAsset, &material, lights}, _groups.size());
+            if (firstUse) _groups.push_back({{}, lights});
+            _groups[entry->second].Members.push_back(index);
+        }
     }
 
-    size_t GeometryMeshBatches::CountCompatibleMeshes(const std::span<const FrameMesh> meshes, const Shader& shader,
-        const LightShaderBindings::ObjectLights& firstLights) const
+    void GeometryMeshBatches::PrepareBatches(const std::span<const FrameMesh> meshes)
     {
-        const auto& first = meshes.front();
-        size_t count = 1;
-        for (const auto& next : meshes.subspan(1))
+        for (const auto& group : _groups)
         {
-            if (!SharesModelAndMaterial(first, next)) break;
-            const auto lights = _lighting.SelectLights(shader, next.ModelAsset.GetBounds(), next.ModelMatrix, next.Entity);
-            if (!std::ranges::equal(firstLights.Point, lights.Point) || !std::ranges::equal(firstLights.Spot, lights.Spot)) break;
-            ++count;
+            if (group.Members.size() < MIN_MESH_BATCH_SIZE) continue;
+            const auto firstIndex = group.Members.front();
+            const auto& first = meshes[firstIndex];
+            const auto* program = first.DrawMaterial.GetShader().GetMeshInstancedVariant();
+            if (program == nullptr) continue;
+
+            const auto& geometry = first.ModelAsset.GetMeshes().front();
+            const auto offset = _instanceMatrices.Add(geometry, first.ModelMatrix);
+            _batchByMesh[firstIndex] = _batches.size();
+            for (const auto index : std::span(group.Members).subspan(1))
+            {
+                _instanceMatrices.Add(geometry, meshes[index].ModelMatrix);
+                _batchByMesh[index] = _batches.size();
+            }
+            _batches.push_back({firstIndex, group.Members.size(), offset, *program, group.Lights});
         }
-        return count;
+    }
+
+    const GeometryMeshBatches::Batch* GeometryMeshBatches::FindBatch(const size_t meshIndex) const
+    {
+        const auto batchIndex = _batchByMesh[meshIndex];
+        return batchIndex == NO_BATCH ? nullptr : &_batches[batchIndex];
     }
 
     void GeometryMeshBatches::UploadMatrices() const
@@ -79,6 +124,7 @@ namespace rei::render
 
     void GeometryMeshBatches::Clear()
     {
+        _groups.clear();
         _batches.clear();
         _instanceMatrices.Clear();
     }

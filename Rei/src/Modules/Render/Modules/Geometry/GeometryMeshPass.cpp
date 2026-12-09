@@ -11,30 +11,30 @@ namespace rei::render
 {
     void GeometryMeshPass::Render(const std::span<const FrameMesh> meshes, const GeometrySortingRange range, GeometryDrawState& drawState)
     {
-        const auto batches = _batches.Build(meshes, range);
+        _batches.Build(meshes, range);
         _batches.UploadMatrices();
 
         u64 individualDraws = 0;
         u64 instancedMeshes = 0;
-        size_t batchIndex = 0;
-        for (size_t index = 0; index < meshes.size();)
+        for (size_t index = 0; index < meshes.size(); ++index)
         {
-            if (batchIndex < batches.size() && index == batches[batchIndex].FirstMesh)
+            const auto& object = meshes[index];
+            const auto* batch = _batches.FindBatch(index);
+            if (batch == nullptr)
             {
-                const auto& batch = batches[batchIndex++];
-                RenderBatch(meshes[index], batch, drawState);
-                index += batch.Count;
-                instancedMeshes += batch.Count;
-                continue;
+                if (range.Contains(object.DrawMaterial.GetSortingOrder())) individualDraws += RenderMesh(object, object.DrawMaterial, drawState);
             }
-
-            const auto& object = meshes[index++];
-            if (range.Contains(object.DrawMaterial.GetSortingOrder())) individualDraws += RenderMesh(object, object.DrawMaterial, drawState);
+            else if (index == batch->FirstMesh)
+            {
+                RenderBatch(object, *batch, drawState);
+                instancedMeshes += batch->Count;
+            }
         }
 
-        profiling::Count(profiling::markers::GEOMETRY_MESH_DRAWS.Id, individualDraws + batches.size());
+        const auto batchCount = _batches.GetBatchCount();
+        profiling::Count(profiling::markers::GEOMETRY_MESH_DRAWS.Id, individualDraws + batchCount);
         profiling::Count(profiling::markers::GEOMETRY_MESH_INSTANCES.Id, individualDraws + instancedMeshes);
-        profiling::Count(profiling::markers::GEOMETRY_INSTANCED_DRAWS.Id, batches.size());
+        profiling::Count(profiling::markers::GEOMETRY_INSTANCED_DRAWS.Id, batchCount);
         profiling::Count(profiling::markers::GEOMETRY_INSTANCED_MESHES.Id, instancedMeshes);
         _batches.Clear();
     }
