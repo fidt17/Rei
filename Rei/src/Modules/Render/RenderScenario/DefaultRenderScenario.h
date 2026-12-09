@@ -52,7 +52,7 @@ namespace rei::render
 
         void RenderInWireframeMode() const;
         void RenderCameraBuffers(RenderMode mode);
-        u32 RenderAmbientOcclusion();
+        u32 RenderAmbientOcclusion(std::span<const FrameMesh> meshes);
 
     public:
         void SetCamera(const ecs::ComponentRef<Camera>& camera) override
@@ -85,6 +85,7 @@ namespace rei::render
         mutable profiling::GpuTimer _gpuOutput{profiling::markers::GPU_OUTPUT_NS.Id, profiling::markers::GPU_OUTPUT_SAMPLES.Id};
         profiling::GpuTimer _gpuMsaaResolve{profiling::markers::GPU_MSAA_RESOLVE_NS.Id, profiling::markers::GPU_MSAA_RESOLVE_SAMPLES.Id};
         i32 _msaaSamples = 0;
+        bool _ambientOcclusionEnabled = false;
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
         FrameCapture _frameCapture;
 

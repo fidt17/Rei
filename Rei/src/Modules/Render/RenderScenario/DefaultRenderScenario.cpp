@@ -89,6 +89,7 @@ void rei::render::DefaultRenderScenario::Setup()
 void rei::render::DefaultRenderScenario::OnBeforeRender(const RendererSettings& settings)
 {
     _msaaSamples = settings.GetMsaaSamples();
+    _ambientOcclusionEnabled = settings.IsAmbientOcclusionEnabled();
     _cameraModule->OnBeforeRender();
     _lighting->OnBeforeRender(settings);
     _postProcessingModule->OnBeforeRender(settings);
@@ -145,7 +146,10 @@ void rei::render::DefaultRenderScenario::RenderShadowedScene(const RenderMode mo
         const FrameModelMatrices::Scope matrices(_modelMatrices);
         const auto meshes = _frameMeshes.Collect(_modelMatrices);
         _lighting->RenderShadowMaps(meshes);
+        if (_ambientOcclusionEnabled && UsesSceneAntiAliasing(mode) && !meshes.empty() && _lighting->HasAmbientLight())
+            _lighting->SetAmbientOcclusionTexture(RenderAmbientOcclusion(meshes));
         RenderHdrScene(meshes, mode);
+        _lighting->SetAmbientOcclusionTexture(0);
         _frameMeshes.Clear();
     }
     RenderSceneHelpers();
@@ -256,22 +260,22 @@ void rei::render::DefaultRenderScenario::RenderCameraBuffers(const RenderMode mo
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     const FrameModelMatrices::Scope matrices(_modelMatrices);
     const auto meshes = _frameMeshes.Collect(_modelMatrices);
-    const bool rendered = _depthNormals.Render(meshes, *_cameraModule);
-    _frameMeshes.Clear();
-
     const bool showOcclusion = mode == AmbientOcclusion;
+    u32 texture = 0;
+    if (showOcclusion)
+        texture = RenderAmbientOcclusion(meshes);
+    else if (_depthNormals.Render(meshes, *_cameraModule))
+        texture = mode == Normals ? _depthNormals.GetNormalTexture() : _depthNormals.GetDepthTexture();
+    _frameMeshes.Clear();
     SetBackgroundColor(showOcclusion ? Color::White() : Color(0, 0, 0, 1));
     ClearScreen();
     glViewport(0, 0, _cameraModule->GetWidth(), _cameraModule->GetHeight());
-    if (!rendered) return;
-
-    auto texture = mode == Normals ? _depthNormals.GetNormalTexture() : _depthNormals.GetDepthTexture();
-    if (showOcclusion) texture = RenderAmbientOcclusion();
     if (texture != 0) _cameraBufferPreview.Render(texture, _cameraModule->GetProjectionMatrix(), mode);
 }
 
-u32 rei::render::DefaultRenderScenario::RenderAmbientOcclusion()
+u32 rei::render::DefaultRenderScenario::RenderAmbientOcclusion(const std::span<const FrameMesh> meshes)
 {
+    if (!_depthNormals.Render(meshes, *_cameraModule)) return 0;
     const auto depth = _depthNormals.GetDepthTexture();
     const auto normals = _depthNormals.GetNormalTexture();
     if (!_ssao.Render(depth, normals, *_cameraModule)) return 0;

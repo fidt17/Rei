@@ -2,6 +2,7 @@
 #include "GeometryDrawState.h"
 
 #include "Common/Profiling/ProfileMarkers.h"
+#include "DepthNormalsPass.h"
 #include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/Shaders/Shader.h"
@@ -21,17 +22,24 @@ namespace rei::render
         SetBlending(_initialBlendEnabled);
     }
 
-    void GeometryDrawState::ApplyObject(const Shader& shader, const glm::mat4& modelMatrix, const math::Bounds& bounds, const ecs::Entity entity)
+    bool GeometryDrawState::ReceivesAmbientOcclusion(const Material& material) const
+    {
+        return _lighting.HasAmbientOcclusion() && DepthNormalsPass::Includes(material);
+    }
+
+    void GeometryDrawState::ApplyObject(const Shader& shader, const glm::mat4& modelMatrix, const math::Bounds& bounds,
+        const ecs::Entity entity, const bool receivesAmbientOcclusion)
     {
         SetBlending(shader.GetBlendMode() == ShaderBlendMode::Alpha);
-        _lighting.SetLightValues(shader, bounds, modelMatrix, entity);
+        _lighting.SetLightValues(shader, bounds, modelMatrix, entity, receivesAmbientOcclusion);
         SetModelMatrices(shader, modelMatrix);
     }
 
-    void GeometryDrawState::ApplyBatch(const Shader& shader, const glm::mat4& modelMatrix, const LightShaderBindings::ObjectLights& lights)
+    void GeometryDrawState::ApplyBatch(const Shader& shader, const glm::mat4& modelMatrix,
+        const LightShaderBindings::ObjectLights& lights, const bool receivesAmbientOcclusion)
     {
         SetBlending(shader.GetBlendMode() == ShaderBlendMode::Alpha);
-        _lighting.ApplyLights(shader, lights);
+        _lighting.ApplyLights(shader, lights, receivesAmbientOcclusion);
         SetModelMatrices(shader, modelMatrix);
     }
 

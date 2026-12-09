@@ -54,8 +54,17 @@ namespace rei::render
         LightShaderBindings::BindShadowMaps(_shadowMaps);
     }
 
+    void LightingRenderModule::SetAmbientOcclusionTexture(const u32 texture)
+    {
+        if (texture == _ambientOcclusionTexture) return;
+        if (texture == 0) _bindings.EndAmbientOcclusion();
+        LightShaderBindings::BindAmbientOcclusion(texture);
+        _ambientOcclusionTexture = texture;
+    }
+
     void LightingRenderModule::OnAfterRender()
     {
+        SetAmbientOcclusionTexture(0);
         LightShaderBindings::UnbindShadowMaps(_shadowMaps);
         _shadowMaps = {};
         _bindings.EndFrame();
@@ -64,17 +73,19 @@ namespace rei::render
 
     void LightingRenderModule::Dispose()
     {
+        SetAmbientOcclusionTexture(0);
         _spotDepthMap.Dispose();
         _directionalDepthMap.Dispose();
         _shadowMaps = {};
     }
 
-    void LightingRenderModule::SetLightValues(const Shader& shader, const math::Bounds& localBounds, const glm::mat4& modelMatrix, const ecs::Entity object) const
+    void LightingRenderModule::SetLightValues(const Shader& shader, const math::Bounds& localBounds, const glm::mat4& modelMatrix,
+        const ecs::Entity object, const bool receivesAmbientOcclusion) const
     {
         REI_PROFILE_SCOPE(profiling::markers::LIGHTING_APPLY.Id);
         const auto& program = _bindings.GetProgram(shader);
         const auto selected = SelectLights(program, localBounds, modelMatrix, object);
-        _bindings.Apply(shader, program, {_snapshot, _shadowMaps, *_cameraModule}, selected);
+        _bindings.Apply(shader, program, {_snapshot, _shadowMaps, *_cameraModule, receivesAmbientOcclusion && HasAmbientOcclusion()}, selected);
     }
 
     LightShaderBindings::ObjectLights LightingRenderModule::SelectLights(const Shader& shader, const math::Bounds& localBounds,
@@ -100,9 +111,9 @@ namespace rei::render
         return selected;
     }
 
-    void LightingRenderModule::ApplyLights(const Shader& shader, const LightShaderBindings::ObjectLights& selected) const
+    void LightingRenderModule::ApplyLights(const Shader& shader, const LightShaderBindings::ObjectLights& selected, const bool receivesAmbientOcclusion) const
     {
         REI_PROFILE_SCOPE(profiling::markers::LIGHTING_APPLY.Id);
-        _bindings.Apply(shader, _bindings.GetProgram(shader), {_snapshot, _shadowMaps, *_cameraModule}, selected);
+        _bindings.Apply(shader, _bindings.GetProgram(shader), {_snapshot, _shadowMaps, *_cameraModule, receivesAmbientOcclusion && HasAmbientOcclusion()}, selected);
     }
 }

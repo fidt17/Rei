@@ -59,6 +59,9 @@ namespace rei::render
         REI_API static void InvalidateProgramBinding();
         static i32 GetSpotShadowTextureUnit();
         static i32 GetDirectionalShadowTextureUnit() { return GetSpotShadowTextureUnit() - 1; }
+        static i32 GetAmbientOcclusionTextureUnit() { return GetSpotShadowTextureUnit() - 2; }
+        static constexpr const char* AMBIENT_OCCLUSION_MAP = "_ReiAmbientOcclusionMap";
+        static constexpr const char* AMBIENT_OCCLUSION_ENABLED = "_ReiAmbientOcclusionEnabled";
 
         REI_API void SetViewMatrices(const glm::mat4& projectionMatrix, const glm::mat4& viewMatrix, const glm::mat4& modelMatrix) const;
         REI_API void PostLoad();

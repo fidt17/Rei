@@ -53,7 +53,7 @@ namespace rei::render
 
     void GeometryMeshPass::RenderBatch(const FrameMesh& first, const GeometryMeshBatches::Batch& batch, GeometryDrawState& drawState)
     {
-        drawState.ApplyBatch(batch.Program, first.ModelMatrix, batch.Lights);
+        drawState.ApplyBatch(batch.Program, first.ModelMatrix, batch.Lights, drawState.ReceivesAmbientOcclusion(first.DrawMaterial));
         first.DrawMaterial.Use(batch.Program);
         first.ModelAsset.GetMeshes().front().RenderUploadedInstances(batch.MatrixOffset, batch.Members.size());
     }
@@ -61,7 +61,7 @@ namespace rei::render
     size_t GeometryMeshPass::RenderMesh(const FrameMesh& object, const Material& material, const Shader& shader, GeometryDrawState& drawState)
     {
         const auto& submeshes = object.ModelAsset.GetMeshes();
-        drawState.ApplyObject(shader, object.ModelMatrix, object.ModelAsset.GetBounds(), object.Entity);
+        drawState.ApplyObject(shader, object.ModelMatrix, object.ModelAsset.GetBounds(), object.Entity, drawState.ReceivesAmbientOcclusion(material));
         material.Use(shader);
         for (const auto& mesh : submeshes) mesh.Render();
         return submeshes.size();

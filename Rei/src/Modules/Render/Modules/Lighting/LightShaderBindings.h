@@ -1,5 +1,7 @@
 #pragma once
 #include <array>
+#include <functional>
+#include <optional>
 #include <span>
 #include <unordered_map>
 
@@ -41,6 +43,8 @@ namespace rei::render
             bool _usesLocalLights = false;
             bool _usesSpotLights = false;
             bool _hasSpotShadowSampler = false;
+            i32 _ambientOcclusionEnabled = -1;
+            mutable std::optional<std::reference_wrapper<const Shader>> _ambientOcclusionShader;
             mutable u64 _pointUniformRevision = 0;
             mutable i32 _previousPointCount = REI_MAX_POINT_LIGHTS_COUNT;
             mutable bool _directionalProjectionsSet = false;
@@ -52,6 +56,7 @@ namespace rei::render
             const LightSnapshot& Snapshot;
             const ShadowMaps& Shadows;
             CameraModule& Camera;
+            bool AmbientOcclusionEnabled = false;
         };
 
         struct ObjectLights
@@ -62,9 +67,11 @@ namespace rei::render
 
         static void BindShadowMaps(const ShadowMaps& maps);
         static void UnbindShadowMaps(const ShadowMaps& maps);
+        static void BindAmbientOcclusion(u32 texture);
 
         const Program& GetProgram(const Shader& shader) const;
         void Apply(const Shader& shader, const Program& program, const FrameLights& frame, const ObjectLights& object) const;
+        void EndAmbientOcclusion();
         void EndFrame();
 
     private:

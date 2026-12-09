@@ -9,6 +9,7 @@
 #include "Modules/Render/Shaders/Shader.h"
 #include "Shadows/Maps/DirectionalLightDepthMap.h"
 #include "Shadows/Maps/SpotLightDepthMap.h"
+#include "glad/glad.h"
 
 namespace rei::render
 {
@@ -22,6 +23,25 @@ namespace rei::render
     {
         if (maps.Spot) maps.Spot->Unbind();
         if (maps.Directional) maps.Directional->Unbind();
+    }
+
+    void LightShaderBindings::BindAmbientOcclusion(const u32 texture)
+    {
+        i32 activeUnit = 0;
+        glGetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
+        glActiveTexture(GL_TEXTURE0 + Shader::GetAmbientOcclusionTextureUnit());
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glActiveTexture(activeUnit);
+    }
+
+    void LightShaderBindings::EndAmbientOcclusion()
+    {
+        for (auto& [revision, program] : _programs)
+        {
+            if (!program._ambientOcclusionShader) continue;
+            program._ambientOcclusionShader->get().SetInt(program._ambientOcclusionEnabled, 0);
+            program._ambientOcclusionShader.reset();
+        }
     }
 
     void LightShaderBindings::EndFrame()
@@ -41,6 +61,12 @@ namespace rei::render
 
         shader.SetFloat(locations[0], frame.Snapshot.Ambient.Strength);
         shader.SetLinearColor(locations[1], frame.Snapshot.Ambient.LinearColor);
+        if (program._ambientOcclusionEnabled >= 0)
+        {
+            shader.SetInt(program._ambientOcclusionEnabled, frame.AmbientOcclusionEnabled);
+            if (frame.AmbientOcclusionEnabled) program._ambientOcclusionShader = std::cref(shader);
+            else program._ambientOcclusionShader.reset();
+        }
         SetDirectionalValues(shader, program, frame);
         if (usesPointLights) SetPointValues(shader, program, frame.Snapshot, object.Point);
         if (program.UsesSpotLights()) SetSpotValues(shader, program, frame, object.Spot);
@@ -185,6 +211,7 @@ namespace rei::render
         }();
 
         Program program;
+        program._ambientOcclusionEnabled = shader.GetLocation(Shader::AMBIENT_OCCLUSION_ENABLED);
         auto& locations = program._locations;
         for (u32 i = 0; i < LIGHT_UNIFORM_COUNT; ++i) locations[i] = shader.GetLocation(names[i]);
 

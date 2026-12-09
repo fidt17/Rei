@@ -7,6 +7,7 @@
 namespace rei::render
 {
     class CameraModule;
+    class Material;
     class Shader;
     struct FrameMesh;
 
@@ -18,6 +19,7 @@ namespace rei::render
         DepthNormalsPass(const DepthNormalsPass&) = delete;
         DepthNormalsPass& operator=(const DepthNormalsPass&) = delete;
 
+        static bool Includes(const Material& material);
         bool Render(std::span<const FrameMesh> meshes, const CameraModule& camera);
         void Dispose();
 

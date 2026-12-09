@@ -21,15 +21,18 @@ namespace rei::render
 
         void OnBeforeRender(const RendererSettings& settings = RendererSettings::Fallback());
         void RenderShadowMaps(std::span<const FrameMesh> meshes);
+        void SetAmbientOcclusionTexture(u32 texture);
+        bool HasAmbientOcclusion() const { return _ambientOcclusionTexture != 0; }
+        bool HasAmbientLight() const { return _snapshot.Ambient.Strength > 0; }
         void OnAfterRender();
         void Dispose();
 
         void SetLightValues(const Shader& shader, const math::Bounds& localBounds = {},
-            const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY) const;
+            const glm::mat4& modelMatrix = glm::mat4(1), ecs::Entity object = ecs::NULL_ENTITY, bool receivesAmbientOcclusion = false) const;
 
         LightShaderBindings::ObjectLights SelectLights(const Shader& shader, const math::Bounds& bounds,
             const glm::mat4& modelMatrix, ecs::Entity object) const;
-        void ApplyLights(const Shader& shader, const LightShaderBindings::ObjectLights& selected) const;
+        void ApplyLights(const Shader& shader, const LightShaderBindings::ObjectLights& selected, bool receivesAmbientOcclusion = false) const;
 
     private:
         LightShaderBindings::ObjectLights SelectLights(const LightShaderBindings::Program& program, const math::Bounds& bounds,
@@ -42,6 +45,7 @@ namespace rei::render
         DirectionalLightDepthMap _directionalDepthMap;
         SpotLightDepthMap _spotDepthMap;
         ShadowMaps _shadowMaps;
+        u32 _ambientOcclusionTexture = 0;
         LightSelector _selector;
         LightShaderBindings _bindings;
     };

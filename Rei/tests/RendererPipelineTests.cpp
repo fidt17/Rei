@@ -8,6 +8,7 @@
 #include "support/NativeRenderPipelineFixture.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
+#include "rei_behaviours/render/light/DirectionalLight.h"
 
 using namespace rei;
 using namespace rei::tests;
@@ -259,6 +260,74 @@ TEST_CASE("PIPE05 camera depth and normals show geometry and preserve its materi
         });
         const auto frame = Capture(engine);
         RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), {255, 0, 0, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("SSAO toggle darkens ambient contacts and preserves direct lighting", "[native][gl][engine-integration][renderer][ssao][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "ambient occlusion lighting", PrepareRenderResources);
+        engine.WindowSettings.Width = 128;
+        engine.WindowSettings.Height = 96;
+        engine.Start();
+        assets::AssetRef<render::RendererSettings> profile;
+        ecs::Entity ambient = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            CreateCamera();
+            const auto back = CreateMesh(4, render::Color::White());
+            const auto front = CreateMesh(3.7f, render::Color::White());
+            ECS_WORLD(GetInternalWorld());
+            GET(front, Transform).SetLocalPosition({-2, 0, 0});
+            auto material = GetAssetManager().CreateAsset<render::Material>(
+                GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_OPAQUE_ASSET_ID));
+            material->SetColor("_Color", render::Color::White());
+            material->SetFloat("_Shininess", 100000);
+            material->SetDepth(true);
+            GET(back, render::MeshRenderer).SetSharedMaterial(material);
+            GET(front, render::MeshRenderer).SetSharedMaterial(material);
+            ambient = CreateAmbientLight(0.6f);
+
+            profile = GetAssetManager().CreateAsset<render::RendererSettings>();
+            profile->SetToneMapping(render::Off);
+            profile->SetFxaaEnabled(false);
+            GetEngine().SetProjectRendererSettings(profile);
+            Refresh();
+        });
+
+        const auto toggle = [&](const bool enabled)
+        {
+            engine.OnEngineThread([&] { profile->SetAmbientOcclusionEnabled(enabled); });
+            return Capture(engine);
+        };
+        const auto off = toggle(false);
+        const auto on = toggle(true);
+        const auto mid = off->Width / 2;
+        const auto y = off->Height / 2;
+        REQUIRE(Pixel(*off, mid, y)[0] > 180);
+        i32 darkening = 0;
+        for (i32 x = mid - 12; x < mid + 12; ++x)
+            darkening = (std::max)(darkening, static_cast<i32>(Pixel(*off, x, y)[0]) - Pixel(*on, x, y)[0]);
+        CHECK(darkening > 5);
+        CHECK(Pixel(*on, mid - off->Width / 4, y) == Pixel(*off, mid - off->Width / 4, y));
+        CHECK(toggle(false)->Pixels == off->Pixels);
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(ambient, render::AmbientLight).Disable();
+            const auto sun = CreateEntity("direct light");
+            GetEntityManager().AddBehaviour(sun, 7320, nlohmann::json(), false);
+            auto& directional = GET(sun, render::DirectionalLight);
+            directional.SetStrength(0.5f);
+            directional.SetCastShadows(false);
+            Refresh();
+        });
+        const auto direct = toggle(false);
+        REQUIRE(Pixel(*direct, mid, y)[0] > 100);
+        CHECK(toggle(true)->Pixels == direct->Pixels);
         engine.Stop();
     }, 30000, 1024);
 }

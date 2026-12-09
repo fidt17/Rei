@@ -22,6 +22,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
     private const string SPOT_RESOLUTION = "_spotShadowResolution";
     private const string MSAA_SAMPLES = "_msaaSamples";
     private const string FRAME_RATE_LIMIT = "_frameRateLimit";
+    private const string AMBIENT_OCCLUSION = "_ambientOcclusion";
     private static readonly int[] MsaaSamples = { 0, 2, 4, 8 };
     private static readonly int[] FrameRateLimits = { 0, 30, 60, 120 };
 
@@ -37,6 +38,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
     public IReadOnlyList<string> FrameRateLimitOptions { get; } =
         FrameRateLimits.Select(limit => limit == 0 ? "Unlimited" : $"{limit} FPS").ToArray();
     public ObservableCollection<BaseViewModel> QualityRows => Rows("_fxaa");
+    public ObservableCollection<BaseViewModel> LightingRows => Rows(AMBIENT_OCCLUSION);
     public ObservableCollection<BaseViewModel> AdditionalLightRows => Rows("_maxPointLights", "_maxSpotLights", "_maxSpotShadowCasters");
     public ObservableCollection<BaseViewModel> ShadowRows => Rows(SHADOW_DISTANCE, CASCADE_COUNT);
     public ObservableCollection<BaseViewModel> TransitionRows => Rows("_cascadeBlendPercent", "_shadowDistanceFadePercent");
@@ -137,6 +139,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
         }
         if (_profile.FindPropertyRow("_toneMapping") is EnumPropertyViewModel toneMapping) toneMapping.PropertyName.Value = "Tone Mapping";
         if (_profile.FindPropertyRow("_fxaa") is BooleanPropertyViewModel fxaa) fxaa.PropertyName.Value = "FXAA";
+        if (_profile.FindPropertyRow(AMBIENT_OCCLUSION) is BooleanPropertyViewModel ao) ao.PropertyName.Value = "Ambient Occlusion";
         LabelRange("_maxPointLights", "Max Point Lights");
         LabelRange("_maxSpotLights", "Max Spot Lights");
         LabelRange(CASCADE_COUNT, "Cascade Count");
@@ -144,7 +147,7 @@ public sealed class ProjectRenderingSettingsViewModel : BaseViewModel
         LabelRange("_cascadeBlendPercent", "Blend (%)");
         LabelRange("_shadowDistanceFadePercent", "Fade (%)");
         LabelRange("_maxSpotShadowCasters", "Spot Casters");
-        foreach (var name in new[] { nameof(QualityRows), nameof(AdditionalLightRows), nameof(ShadowRows), nameof(TransitionRows), nameof(PostProcessingRows) })
+        foreach (var name in new[] { nameof(QualityRows), nameof(LightingRows), nameof(AdditionalLightRows), nameof(ShadowRows), nameof(TransitionRows), nameof(PostProcessingRows) })
             this.RaisePropertyChanged(name);
         RefreshSettings(null);
     }

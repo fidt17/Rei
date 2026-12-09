@@ -117,6 +117,8 @@ namespace rei::render
                 SetInt("_SpotShadowDepth", GetSpotShadowTextureUnit());
             if (std::ranges::find(shadowSamplers, "_DirectionalShadowDepth") != shadowSamplers.end())
                 SetInt("_DirectionalShadowDepth", GetDirectionalShadowTextureUnit());
+            const auto ambientOcclusion = GetLocation(AMBIENT_OCCLUSION_MAP);
+            if (ambientOcclusion >= 0) SetInt(ambientOcclusion, GetAmbientOcclusionTextureUnit());
         }
     }
 

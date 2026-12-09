@@ -16,11 +16,16 @@ uniform vec4 _DirectionalLightColor;
 uniform sampler2DArrayShadow _SpotShadowDepth;
 uniform int _SpotShadowLayers[NR_SPOT_LIGHTS];
 
+uniform sampler2D _ReiAmbientOcclusionMap;
+uniform bool _ReiAmbientOcclusionEnabled;
+
 out vec4 FragColor;
 
 vec4 REI_CalculateAmbientLight()
 {
     vec4 ambient = _AmbientLight.Strength * _AmbientLight.Color;
+    if (_ReiAmbientOcclusionEnabled)
+        ambient.rgb *= texelFetch(_ReiAmbientOcclusionMap, ivec2(gl_FragCoord.xy), 0).r;
     ambient.a = 1;
     
     return ambient;

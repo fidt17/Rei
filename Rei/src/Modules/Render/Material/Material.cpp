@@ -319,6 +319,7 @@ namespace rei::render
         REI_PROFILE_SCOPE(profiling::markers::MATERIAL_PROPERTIES.Id);
         for (const auto& [uniformName, binding] : _propertyBindings)
         {
+            if (uniformName == Shader::AMBIENT_OCCLUSION_MAP || uniformName == Shader::AMBIENT_OCCLUSION_ENABLED) continue;
             const auto location = shader.GetLocation(uniformName);
             if (location < 0) continue;
             std::visit([&](const auto& value)
@@ -364,7 +365,7 @@ namespace rei::render
         const auto& samplerUniformNames = shader.GetUniformNamesByType(GL_SAMPLER_2D);
         for (const auto& uniformName : samplerUniformNames)
         {
-            if (uniformName.empty() || boundTextureUniforms.contains(uniformName)) continue;
+            if (uniformName.empty() || uniformName == Shader::AMBIENT_OCCLUSION_MAP || boundTextureUniforms.contains(uniformName)) continue;
             const auto& fallbackTexture = GetWhiteFallbackTexture();
             if (!fallbackTexture.IsLoaded()) return;
             shader.SetInt(uniformName, textureSlot);

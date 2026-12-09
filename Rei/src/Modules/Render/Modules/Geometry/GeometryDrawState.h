@@ -8,6 +8,7 @@ namespace rei::render
 {
     class CameraModule;
     class LightingRenderModule;
+    class Material;
     class Shader;
 
     class GeometryDrawState
@@ -18,8 +19,9 @@ namespace rei::render
         GeometryDrawState(const GeometryDrawState&) = delete;
         GeometryDrawState& operator=(const GeometryDrawState&) = delete;
 
-        void ApplyObject(const Shader& shader, const glm::mat4& modelMatrix, const math::Bounds& bounds, ecs::Entity entity);
-        void ApplyBatch(const Shader& shader, const glm::mat4& modelMatrix, const LightShaderBindings::ObjectLights& lights);
+        bool ReceivesAmbientOcclusion(const Material& material) const;
+        void ApplyObject(const Shader& shader, const glm::mat4& modelMatrix, const math::Bounds& bounds, ecs::Entity entity, bool receivesAmbientOcclusion = false);
+        void ApplyBatch(const Shader& shader, const glm::mat4& modelMatrix, const LightShaderBindings::ObjectLights& lights, bool receivesAmbientOcclusion);
 
     private:
         void SetBlending(bool enabled);

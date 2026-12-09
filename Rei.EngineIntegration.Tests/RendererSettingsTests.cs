@@ -21,6 +21,7 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
         output.WriteLine($"Artifacts: {engine.RunDirectory}");
         await engine.StartAsync();
         await AssertPropertyAsync(engine, "_exposure", 0, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", false, PROFILE_ID);
         await AssertPropertyAsync(engine, "_fxaa", true, PROFILE_ID);
         await AssertPropertyAsync(engine, "_msaaSamples", 4, PROFILE_ID);
         await AssertPropertyAsync(engine, "_directionalShadowDistance", 50, PROFILE_ID);
@@ -37,6 +38,8 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
         await SetAsync(engine, "_directionalShadowCascades", 3, PROFILE_ID);
         await SetAsync(engine, "_fxaa", false, PROFILE_ID);
         await SetAsync(engine, "_msaaSamples", 0, PROFILE_ID);
+        await SetAsync(engine, "_ambientOcclusion", true, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", true, PROFILE_ID);
         await AssertPropertyAsync(engine, "_exposure", -0.75, PROFILE_ID);
         await AssertPropertyAsync(engine, "_maxPointLights", 6, PROFILE_ID);
         await AssertPropertyAsync(engine, "_directionalShadowCascades", 3, PROFILE_ID);
@@ -44,6 +47,7 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
 
         await engine.RunOperationAsync("rei_editor_start_playmode");
         await AssertRendererAsync(engine, -0.75, 6);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", true, PROFILE_ID);
         await AssertPropertyAsync(engine, "_msaaSamples", 0, PROFILE_ID);
         var path = Path.Combine(engine.ProjectDirectory, "Project", "Settings", "Rendering", "Renderer Settings.asset");
         using (var saved = JsonDocument.Parse(await File.ReadAllTextAsync(path)))
@@ -52,12 +56,15 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
             Assert.Equal(-0.75, fields.GetProperty("_exposure").GetProperty("Value").GetDouble());
             Assert.Equal(3, fields.GetProperty("_directionalShadowCascades").GetProperty("Value").GetInt32());
             Assert.False(fields.GetProperty("_fxaa").GetProperty("Value").GetBoolean());
+            Assert.True(fields.GetProperty("_ambientOcclusion").GetProperty("Value").GetBoolean());
             Assert.Equal(0, fields.GetProperty("_msaaSamples").GetProperty("Value").GetInt32());
         }
 
         await SetAsync(engine, "_exposure", 2, PROFILE_ID);
         await SetAsync(engine, "_fxaa", true, PROFILE_ID);
         await SetAsync(engine, "_msaaSamples", 2, PROFILE_ID);
+        await SetAsync(engine, "_ambientOcclusion", false, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", false, PROFILE_ID);
         await AssertRendererAsync(engine, 2, 6);
         await AssertPropertyAsync(engine, "_fxaa", true, PROFILE_ID);
         await AssertPropertyAsync(engine, "_msaaSamples", 2, PROFILE_ID);
@@ -66,6 +73,7 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
         await AssertPropertyAsync(engine, "_exposure", -0.75, PROFILE_ID);
         await AssertPropertyAsync(engine, "_fxaa", false, PROFILE_ID);
         await AssertPropertyAsync(engine, "_msaaSamples", 0, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", true, PROFILE_ID);
 
         await engine.RestartAsync();
         await WaitForProfileAsync(engine);
@@ -73,17 +81,20 @@ public sealed class RendererSettingsTests(ITestOutputHelper output)
         await AssertPropertyAsync(engine, "_directionalShadowCascades", 3, PROFILE_ID);
         await AssertPropertyAsync(engine, "_fxaa", false, PROFILE_ID);
         await AssertPropertyAsync(engine, "_msaaSamples", 0, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", true, PROFILE_ID);
 
         await engine.RestartAsync(async _ =>
         {
             var legacy = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
             Assert.True(legacy["SerializedData"]!.AsObject().Remove("_fxaa"));
             Assert.True(legacy["SerializedData"]!.AsObject().Remove("_msaaSamples"));
+            Assert.True(legacy["SerializedData"]!.AsObject().Remove("_ambientOcclusion"));
             await File.WriteAllTextAsync(path, legacy.ToJsonString());
         });
         await WaitForProfileAsync(engine);
         await AssertPropertyAsync(engine, "_fxaa", true, PROFILE_ID);
         await AssertPropertyAsync(engine, "_msaaSamples", 4, PROFILE_ID);
+        await AssertPropertyAsync(engine, "_ambientOcclusion", false, PROFILE_ID);
     }
 
     [EngineFact]

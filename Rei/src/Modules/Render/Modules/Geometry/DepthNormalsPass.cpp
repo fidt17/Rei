@@ -91,6 +91,12 @@ namespace rei::render
         return true;
     }
 
+    bool DepthNormalsPass::Includes(const Material& material)
+    {
+        return material.UseDepth() && material.GetSortingOrder() < SORTING_ORDER_POST_PROCESSING
+            && material.GetShader().GetBlendMode() != ShaderBlendMode::Alpha;
+    }
+
     void DepthNormalsPass::Draw(const std::span<const FrameMesh> meshes, const CameraModule& camera, const Shader& shader) const
     {
         const auto& view = camera.GetViewMatrix();
@@ -99,12 +105,10 @@ namespace rei::render
         for (const auto& mesh : meshes)
         {
             const auto& material = mesh.DrawMaterial;
-            if (!material.UseDepth() || material.GetSortingOrder() >= SORTING_ORDER_POST_PROCESSING) continue;
-            const auto blend = material.GetShader().GetBlendMode();
-            if (blend == ShaderBlendMode::Alpha) continue;
+            if (!Includes(material)) continue;
             if (!math::IntersectsClipVolume(mesh.ModelAsset.GetBounds(), worldToClip * mesh.ModelMatrix)) continue;
 
-            const bool cutout = blend == ShaderBlendMode::Cutout;
+            const bool cutout = material.GetShader().GetBlendMode() == ShaderBlendMode::Cutout;
             if (cutout) material.Use(shader);
             shader.SetInt("_ClipAlpha", cutout);
             shader.SetViewMatrices(projection, view, mesh.ModelMatrix);
