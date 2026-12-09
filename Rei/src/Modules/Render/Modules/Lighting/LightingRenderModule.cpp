@@ -54,17 +54,6 @@ namespace rei::render
         LightShaderBindings::BindShadowMaps(_shadowMaps);
     }
 
-    void LightingRenderModule::RenderSpotLightPreview(const RenderMode mode, const std::span<const FrameMesh> meshes)
-    {
-        const auto casters = _shadowCasters.Collect(meshes);
-        if (_spotDepthMap.RenderPreview(_snapshot.SpotLights, _snapshot.Settings.SpotShadows.Resolution, casters))
-        {
-            if (mode == RenderMode::SpotLightDepth) _spotDepthPreview.Render(_spotDepthMap);
-            else _spotShadowMask.Render(_spotDepthMap, _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix(), casters);
-        }
-        _shadowCasters.Clear();
-    }
-
     void LightingRenderModule::OnAfterRender()
     {
         LightShaderBindings::UnbindShadowMaps(_shadowMaps);
@@ -75,8 +64,6 @@ namespace rei::render
 
     void LightingRenderModule::Dispose()
     {
-        _spotShadowMask.Dispose();
-        _spotDepthPreview.Dispose();
         _spotDepthMap.Dispose();
         _directionalDepthMap.Dispose();
         _shadowMaps = {};

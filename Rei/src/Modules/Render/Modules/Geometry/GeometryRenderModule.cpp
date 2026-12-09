@@ -85,16 +85,6 @@ namespace rei::render
         RenderComponents<SpriteRenderer>(range, drawState);
     }
 
-    void GeometryRenderModule::RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const
-    {
-        REI_PROFILE_SCOPE(profiling::markers::DEPTH_PREVIEW_GEOMETRY.Id);
-        if (!material.IsLoaded()) return;
-
-        GeometryDrawState drawState(_camera, _lighting);
-        RenderComponentsWithOverrideMaterial<MeshRenderer>(*material.Get(), drawState);
-        RenderComponentsWithOverrideMaterial<SpriteRenderer>(*material.Get(), drawState);
-    }
-
     template <typename TRenderer>
     void GeometryRenderModule::RenderComponents(const GeometrySortingRange range, GeometryDrawState& drawState) const
     {
@@ -108,27 +98,6 @@ namespace rei::render
             drawState.ApplyObject(material.GetShader(), matrix, model != nullptr ? model->GetBounds() : math::Bounds{}, entity);
             if constexpr (std::is_same_v<TRenderer, MeshRenderer>) renderer.Render(material);
             else renderer.Render();
-        });
-    }
-
-    template <typename TRenderer>
-    void GeometryRenderModule::RenderComponentsWithOverrideMaterial(const Material& material, GeometryDrawState& drawState) const
-    {
-        ForEachEnabledRenderer<TRenderer>([&](TRenderer& renderer, const ecs::Entity entity)
-        {
-            const auto& model = renderer.GetModel();
-            if (!model.IsLoaded()) return;
-
-            drawState.ApplyObject(material.GetShader(), _modelMatrices.Get(renderer.GetTransform()), model->GetBounds(), entity);
-            if constexpr (std::is_same_v<TRenderer, MeshRenderer>)
-            {
-                renderer.Render(material);
-            }
-            else
-            {
-                material.Use();
-                for (const auto& mesh : model->GetMeshes()) mesh.Render();
-            }
         });
     }
 }

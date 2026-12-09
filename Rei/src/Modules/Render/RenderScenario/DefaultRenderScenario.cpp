@@ -45,7 +45,6 @@ rei::render::DefaultRenderScenario::DefaultRenderScenario(
       _customRenderModules(customRenderModules),
       _cameraModule(std::make_shared<CameraModule>()),
       _gizmos(std::make_shared<Gizmos>(_cameraModule)),
-      _bvh(std::make_shared<BVHRenderModule>(_gizmos)),
       _lighting(std::make_shared<LightingRenderModule>(_cameraModule)),
       _geometry(*_cameraModule, *_lighting, _modelMatrices),
       _outline(std::make_shared<OutlineRenderModule>(_cameraModule)),
@@ -73,8 +72,6 @@ void rei::render::DefaultRenderScenario::Setup()
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-    _depthMaterial = GetAssetManager().GetById<Material>(REI_DEPTH_MATERIAL_ID);
 
     _gizmos->Setup();
     _outline->Setup();
@@ -119,18 +116,10 @@ void rei::render::DefaultRenderScenario::RenderScene(const RenderMode mode)
     switch (mode)
     {
         case RenderMode::WireframeLines:
-        case RenderMode::WireframePoints:
-            RenderInWireframeMode(mode);
-            break;
-        case RenderMode::SpotLightDepth:
-        case RenderMode::SpotLightShadowMask:
-            RenderSpotLightPreview(mode);
+            RenderInWireframeMode();
             break;
         case RenderMode::Depth:
-            RenderInDepthMode();
-            break;
-        case RenderMode::CameraDepth:
-        case RenderMode::CameraNormals:
+        case RenderMode::Normals:
             RenderCameraBuffers(mode);
             break;
         default:
@@ -222,10 +211,6 @@ void rei::render::DefaultRenderScenario::RenderSceneHelpers()
     }
 
     _gizmos->Render(GetEngine().IsEditor());
-    if (_cameraModule->GetCamera().Get().GetRenderMode() == BVH)
-    {
-        _bvh->Render();
-    }
 }
 
 void rei::render::DefaultRenderScenario::RenderToScreen(const RenderMode mode) const
@@ -255,26 +240,14 @@ void rei::render::DefaultRenderScenario::RenderUiAndOverlayGeometry() const
     _geometry.Render(SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE);
 }
 
-void rei::render::DefaultRenderScenario::RenderInWireframeMode(const RenderMode mode) const
+void rei::render::DefaultRenderScenario::RenderInWireframeMode() const
 {
-    glPolygonMode(GL_FRONT_AND_BACK, mode == WireframeLines ? GL_LINE : GL_POINT);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     SetBackgroundColor(_cameraModule->GetBackgroundColor());
     ClearScreen();
 
     RenderSceneGeometry();
     RenderUiAndOverlayGeometry();
-}
-
-void rei::render::DefaultRenderScenario::RenderInDepthMode() const
-{
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    _outline->RenderPass();
-    SetBackgroundColor(Color::Clear());
-    ClearScreen();
-
-    _geometry.RenderWithOverrideMaterial(_depthMaterial);
-    _outline->RenderOutlineFrame();
-    _uiRenderModule->Render();
 }
 
 void rei::render::DefaultRenderScenario::RenderCameraBuffers(const RenderMode mode)
@@ -290,18 +263,9 @@ void rei::render::DefaultRenderScenario::RenderCameraBuffers(const RenderMode mo
     glViewport(0, 0, _cameraModule->GetWidth(), _cameraModule->GetHeight());
     if (!rendered) return;
 
-    const bool normals = mode == CameraNormals;
+    const bool normals = mode == Normals;
     const auto texture = normals ? _depthNormals.GetNormalTexture() : _depthNormals.GetDepthTexture();
     _depthNormalsPreview.Render(texture, _cameraModule->GetProjectionMatrix(), normals);
-}
-
-void rei::render::DefaultRenderScenario::RenderSpotLightPreview(const RenderMode mode)
-{
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    constexpr f32 background[] = {0.025f, 0.025f, 0.025f, 1.0f};
-    glClearBufferfv(GL_COLOR, 0, background);
-    _lighting->RenderSpotLightPreview(mode, _frameMeshes.Collect(_modelMatrices));
-    _frameMeshes.Clear();
 }
 
 void rei::render::DefaultRenderScenario::Dispose()

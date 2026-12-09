@@ -11,9 +11,8 @@ rei::render::PostProcessingModule::PostProcessingModule(const std::shared_ptr<Ca
 void rei::render::PostProcessingModule::Setup()
 {
     _activeShader = nullptr;
-    _overlayOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_TEXTURE_MATERIAL_ID), {}};
-    _grayscaleOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_GRAYSCALE_MATERIAL_ID), {}};
-    _inversionOutput = {GetAssetManager().GetById<Material>(REI_OVERLAY_INVERSION_MATERIAL_ID), {}};
+    _overlayMaterial = GetAssetManager().GetById<Material>(REI_OVERLAY_TEXTURE_MATERIAL_ID);
+    _uniforms = {};
     _fxaaShader = GetAssetManager().GetOptionalById<Shader>(REI_SHADER_FXAA_ASSET_ID);
 }
 
@@ -23,12 +22,11 @@ void rei::render::PostProcessingModule::OnBeforeRender(const RendererSettings& s
 
     const auto& camera = _cameraModule->GetCamera().Get();
     const auto mode = camera.GetRenderMode();
-    auto& output = GetOutput(mode);
-    if (!output.Material.IsLoaded()) return;
+    if (!_overlayMaterial.IsLoaded()) return;
 
-    const auto& shader = output.Material->GetShader();
+    const auto& shader = _overlayMaterial->GetShader();
     _activeShader = &(mode == LightingOnly ? shader.GetLightingOnlyVariant() : shader);
-    UpdateUniforms(*_activeShader, settings, output.Uniforms);
+    UpdateUniforms(*_activeShader, settings, _uniforms);
     _fxaaEnabled = settings.IsFxaaEnabled() && UsesSceneAntiAliasing(mode) && _fxaaShader.IsLoaded();
 }
 
@@ -49,13 +47,6 @@ void rei::render::PostProcessingModule::OnAfterRender()
 {
     _activeShader = nullptr;
     _fxaaEnabled = false;
-}
-
-rei::render::PostProcessingModule::OutputState& rei::render::PostProcessingModule::GetOutput(const RenderMode renderMode)
-{
-    if (renderMode == Grayscale) return _grayscaleOutput;
-    if (renderMode == Inversion) return _inversionOutput;
-    return _overlayOutput;
 }
 
 void rei::render::PostProcessingModule::UpdateUniforms(const Shader& shader, const RendererSettings& settings, UniformState& state)

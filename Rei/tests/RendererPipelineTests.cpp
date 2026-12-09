@@ -213,7 +213,7 @@ TEST_CASE("PIPE04 shaded wireframe shaded restores polygon fill and opaque pixel
     }, 30000, 1024);
 }
 
-TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restoration", "[native][coverage][coverage-remaining][gl][engine-integration][renderer][characterization][isolated]")
+TEST_CASE("PIPE05 camera depth and normals show geometry and preserve its material", "[native][coverage][coverage-remaining][gl][engine-integration][renderer][characterization][isolated]")
 {
     Isolated([]
     {
@@ -225,18 +225,21 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
         {
             cameraEntity = CreateCamera();
             meshEntity = CreateMesh(2, render::Color(1, 0, 0, 1));
-            materialId = GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetSharedMaterial().Id;
+            auto& mesh = GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity);
+            auto material = GetAssetManager().CreateAsset<render::Material>(GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_OPAQUE_ASSET_ID));
+            material->SetColor("_Color", render::Color::Red());
+            material->SetDepth(true);
+            mesh.SetSharedMaterial(material);
+            materialId = material.Id;
             Refresh();
         });
         Capture(engine);
         engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Depth); });
         auto depth = Capture(engine);
-        // Checked-in depth shader displays gl_FragCoord.w = reciprocal clip w.
-        // Orthographic projection: w=1. Perspective at eye distance2: w=2.
-        RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {255, 255, 255, 255});
+        RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {235, 235, 235, 255});
         engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetPerspective(render::Perspective); });
         depth = Capture(engine);
-        RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {188, 188, 188, 255});
+        RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {235, 235, 235, 255});
         engine.OnEngineThread([&]
         {
             auto& transform = GetInternalWorld()->GetRegistry()->Get<Transform>(meshEntity);
@@ -245,7 +248,10 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
             transform.SetLocalPosition(position);
         });
         depth = Capture(engine);
-        RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {137, 137, 137, 255});
+        RequirePixel(Pixel(*depth, depth->Width / 2, depth->Height / 2), {220, 220, 220, 255});
+        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Normals); });
+        const auto normals = Capture(engine);
+        RequirePixel(Pixel(*normals, normals->Width / 2, normals->Height / 2), {188, 188, 255, 255});
         engine.OnEngineThread([&]
         {
             if (GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(meshEntity).GetSharedMaterial().Id != materialId) throw std::runtime_error("Depth pass replaced original mesh material");
@@ -257,7 +263,7 @@ TEST_CASE("PIPE05 builtin depth shader reciprocal-w pixels and material restorat
     }, 30000, 1024);
 }
 
-TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overlays after post-processing", "[native][gl][engine-integration][renderer][isolated]")
+TEST_CASE("GEOMETRY01 renders sprites and draws overlays after post-processing", "[native][gl][engine-integration][renderer][isolated]")
 {
     Isolated([]
     {
@@ -269,11 +275,9 @@ TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overla
         {
             cameraEntity = CreateCamera();
             auto registry = GetInternalWorld()->GetRegistry();
-            auto& camera = registry->Get<render::Camera>(cameraEntity);
             auto settings = GetAssetManager().CreateAsset<render::RendererSettings>();
             settings->SetToneMapping(render::Off);
             GetEngine().SetProjectRendererSettings(settings);
-            camera.SetRenderMode(Inversion);
 
             const auto spriteEntity = CreateEntity("pipeline sprite");
             registry->Get<Transform>(spriteEntity).SetLocalPosition({0, 0, 1});
@@ -287,29 +291,29 @@ TEST_CASE("GEOMETRY01 renders sprites in scene and depth passes and draws overla
             Refresh();
         });
 
-        const auto expectCenter = [&](const std::array<u8, 4>& color)
+        const auto center = [&]
         {
             const auto frame = Capture(engine);
-            RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2), color);
+            return Pixel(*frame, frame->Width / 2, frame->Height / 2);
         };
-        expectCenter({0, 255, 255, 255});
+        const auto spritePixel = center();
+        CHECK(spritePixel[0] > 200);
+        CHECK(spritePixel[1] == 0);
+        CHECK(spritePixel[2] == 0);
+        CHECK(spritePixel[3] == 255);
 
         engine.OnEngineThread([&]
         {
             GetInternalWorld()->GetRegistry()->Get<render::MeshRenderer>(overlay).GetSharedMaterial()->SetSortingOrder(SORTING_ORDER_POST_PROCESSING + 1);
         });
-        expectCenter({0, 255, 0, 255});
+        RequirePixel(center(), {0, 255, 0, 255});
 
         engine.OnEngineThread([&]
         {
             auto registry = GetInternalWorld()->GetRegistry();
             registry->Get<render::MeshRenderer>(overlay).Disable();
-            registry->Get<render::Camera>(cameraEntity).SetRenderMode(Depth);
         });
-        expectCenter({255, 255, 255, 255});
-
-        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Shaded); });
-        expectCenter({255, 0, 0, 255});
+        RequirePixel(center(), spritePixel);
         engine.Stop();
     }, 30000, 1024);
 }

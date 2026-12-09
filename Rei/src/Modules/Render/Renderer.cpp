@@ -143,15 +143,6 @@ namespace rei::render
         const auto overlayTextureShader = GetAssetManager().GetById<Shader>(REI_SHADER_OVERLAY_TEXTURE_ASSET_ID);
         auto overlayTextureMaterial = GetAssetManager().CreateAssetWithId<Material>(REI_OVERLAY_TEXTURE_MATERIAL_ID,overlayTextureShader);
         
-        const auto grayscaleShader = GetAssetManager().GetById<Shader>(REI_SHADER_GRAYSCALE_ASSET_ID);
-        auto grayscaleMaterial = GetAssetManager().CreateAssetWithId<Material>(REI_OVERLAY_GRAYSCALE_MATERIAL_ID,grayscaleShader);
-        
-        const auto inversionShader = GetAssetManager().GetById<Shader>(REI_SHADER_INVERSION_ASSET_ID);
-        auto inversionMaterial = GetAssetManager().CreateAssetWithId<Material>(REI_OVERLAY_INVERSION_MATERIAL_ID,inversionShader);
-        
-        const auto depthShader = GetAssetManager().GetById<Shader>(REI_SHADER_DEPTH_ASSET_ID);
-        auto depthMaterial = GetAssetManager().CreateAssetWithId<Material>(REI_DEPTH_MATERIAL_ID,depthShader);
-        
         const auto colorShader = GetAssetManager().GetById<Shader>(REI_SHADER_COLOR_ASSET_ID);
         auto colorMaterial = GetAssetManager().CreateAssetWithId<Material>(REI_COLOR_MATERIAL_ID,colorShader);
         
@@ -159,6 +150,6 @@ namespace rei::render
         auto editorGridMaterial = GetAssetManager().CreateAssetWithId<Material>(REI_EDITOR_GRID_MATERIAL_ID,editorGridShader);
 
         _engineMaterials = {errorMaterial, lightSourceMaterial, outlineMaterial, overlayTextureMaterial,
-                           grayscaleMaterial, inversionMaterial, depthMaterial, colorMaterial, editorGridMaterial};
+                           colorMaterial, editorGridMaterial};
     }
 }

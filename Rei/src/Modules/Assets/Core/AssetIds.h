@@ -9,9 +9,6 @@
 #define REI_LIGHT_SOURCE_MATERIAL_ID "REI_LIGHT_SOURCE_MATERIAL"
 #define REI_OUTLINE_MATERIAL_ID "REI_OUTLINE_MATERIAL"
 #define REI_OVERLAY_TEXTURE_MATERIAL_ID "REI_OVERLAY_TEXTURE_MATERIAL"
-#define REI_OVERLAY_GRAYSCALE_MATERIAL_ID "REI_OVERLAY_GRAYSCALE_MATERIAL"
-#define REI_OVERLAY_INVERSION_MATERIAL_ID "REI_OVERLAY_INVERSION_MATERIAL"
-#define REI_DEPTH_MATERIAL_ID "REI_DEPTH_MATERIAL"
 #define REI_COLOR_MATERIAL_ID "REI_COLOR_MATERIAL"
 #define REI_EDITOR_GRID_MATERIAL_ID "REI_EDITOR_GRID_MATERIAL"
 #define REI_SPRITE_MATERIAL_ID "rei_sprite.mat"
@@ -26,13 +23,10 @@
 // Post Processing
 #define REI_SHADER_ALPHA_OUTLINE_ASSET_ID "rei_post_processing_alpha_outline.rshader"
 #define REI_SHADER_OVERLAY_TEXTURE_ASSET_ID "rei_post_processing_overlay_texture.rshader"
-#define REI_SHADER_GRAYSCALE_ASSET_ID "rei_post_processing_grayscale.rshader"
-#define REI_SHADER_INVERSION_ASSET_ID "rei_post_processing_inversion.rshader"
 #define REI_SHADER_FXAA_ASSET_ID "rei_post_processing_fxaa.rshader"
 
 // Special
 #define REI_SHADER_LIGHT_SOURCE_ASSET_ID "rei_light_source.rshader"
-#define REI_SHADER_DEPTH_ASSET_ID "rei_depth.rshader"
 #define REI_SHADER_DIRECTIONAL_CASCADES_ASSET_ID "rei_directional_cascades.rshader"
 #define REI_SHADER_ERROR_ASSET_ID "rei_error.rshader"
 

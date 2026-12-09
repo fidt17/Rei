@@ -27,20 +27,12 @@ namespace rei::render
             ToneMappingMode ToneMapping = Off;
         };
 
-        struct OutputState
-        {
-            assets::AssetRef<Material> Material;
-            UniformState Uniforms;
-        };
-
-        OutputState& GetOutput(RenderMode renderMode);
         static void UpdateUniforms(const Shader& shader, const RendererSettings& settings, UniformState& state);
         void DrawTexture(const Shader& shader, u32 texture) const;
         void RenderFxaa(const Shader& outputShader, const FrameBuffer& frameBuffer, i32 width, i32 height);
 
-        OutputState _overlayOutput;
-        OutputState _grayscaleOutput;
-        OutputState _inversionOutput;
+        assets::AssetRef<Material> _overlayMaterial;
+        UniformState _uniforms;
         const Shader* _activeShader = nullptr;
         std::shared_ptr<CameraModule> _cameraModule;
         assets::AssetRef<Shader> _fxaaShader;

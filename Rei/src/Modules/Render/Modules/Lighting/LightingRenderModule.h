@@ -3,9 +3,6 @@
 
 #include "Frame/LightSelector.h"
 #include "LightShaderBindings.h"
-#include "Modules/Render/RenderScenario/RenderMode.h"
-#include "Shadows/Debug/SpotLightDepthPreview.h"
-#include "Shadows/Debug/SpotLightShadowMask.h"
 #include "Shadows/Depth/ShadowCasterList.h"
 #include "Shadows/Maps/DirectionalLightDepthMap.h"
 #include "Shadows/Maps/SpotLightDepthMap.h"
@@ -24,7 +21,6 @@ namespace rei::render
 
         void OnBeforeRender(const RendererSettings& settings = RendererSettings::Fallback());
         void RenderShadowMaps(std::span<const FrameMesh> meshes);
-        void RenderSpotLightPreview(RenderMode mode, std::span<const FrameMesh> meshes);
         void OnAfterRender();
         void Dispose();
 
@@ -45,8 +41,6 @@ namespace rei::render
         ShadowCasterList _shadowCasters;
         DirectionalLightDepthMap _directionalDepthMap;
         SpotLightDepthMap _spotDepthMap;
-        SpotLightDepthPreview _spotDepthPreview;
-        SpotLightShadowMask _spotShadowMask;
         ShadowMaps _shadowMaps;
         LightSelector _selector;
         LightShaderBindings _bindings;

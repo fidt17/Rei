@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
-    </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
-    </ClCompile>
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.h">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
-    </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.cpp">
-      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Debug</Filter>
-    </ClCompile>
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\SpotLightDepthMap.h">
       <Filter>src\Modules\Render\Modules\Lighting\Shadows\Maps</Filter>
     </ClInclude>
@@ -1186,12 +1174,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Modules\Render\Modules\Overlay\BVHRenderModule.h">
-      <Filter>src\Modules\Render\Modules\Overlay</Filter>
-    </ClInclude>
-    <ClCompile Include="src\Modules\Render\Modules\Overlay\BVHRenderModule.cpp">
-      <Filter>src\Modules\Render\Modules\Overlay</Filter>
-    </ClCompile>
     <ClInclude Include="src\Modules\Render\Modules\Overlay\Gizmos.h">
       <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClInclude>

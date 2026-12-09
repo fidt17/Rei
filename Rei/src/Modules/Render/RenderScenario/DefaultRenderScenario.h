@@ -9,7 +9,6 @@
 #include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/Material/Material.h"
-#include "Modules/Render/Modules/Overlay/BVHRenderModule.h"
 #include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Modules/Geometry/DepthNormalsPass.h"
 #include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
@@ -49,10 +48,8 @@ namespace rei::render
         void RenderSceneGeometry() const;
         void RenderUiAndOverlayGeometry() const;
 
-        void RenderInWireframeMode(RenderMode mode) const;
-        void RenderInDepthMode() const;
+        void RenderInWireframeMode() const;
         void RenderCameraBuffers(RenderMode mode);
-        void RenderSpotLightPreview(RenderMode mode);
 
     public:
         void SetCamera(const ecs::ComponentRef<Camera>& camera) override
@@ -65,7 +62,6 @@ namespace rei::render
         const std::vector<std::unique_ptr<CustomRenderModule>>& _customRenderModules;
         std::shared_ptr<CameraModule> _cameraModule;
         std::shared_ptr<Gizmos> _gizmos;
-        std::shared_ptr<BVHRenderModule> _bvh;
         FrameModelMatrices _modelMatrices;
         FrameMeshCollector _frameMeshes;
         std::shared_ptr<LightingRenderModule> _lighting;
@@ -87,7 +83,6 @@ namespace rei::render
         FrameBuffer _mainFrameBuffer{0, 0, FrameBufferFormat::LinearHdr};
         FrameCapture _frameCapture;
 
-        assets::AssetRef<Material> _depthMaterial{};
         assets::AssetRef<Material> _directionalCascadeMaterial;
     };
 }

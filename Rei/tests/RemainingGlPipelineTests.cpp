@@ -12,31 +12,6 @@
 using namespace rei;
 using namespace rei::tests;
 
-TEST_CASE("PIPE12 shaded points shaded restores filled interior pixels", "[native][coverage][coverage-remaining][gl][engine-integration][renderer][isolated]")
-{
-    Isolated([]
-    {
-        NativeEngineFixture engine(internal::engine::PlayMode, "renderer", PrepareRenderResources);
-        engine.Start();
-        ecs::Entity cameraEntity = ecs::NULL_ENTITY;
-        engine.OnEngineThread([&]
-        {
-            cameraEntity = CreateCamera();
-            CreateMesh(1, render::Color(1, 0, 0, 1));
-            Refresh();
-        });
-        auto frame = Capture(engine);
-        RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2 - 3), {255, 0, 0, 255});
-        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(WireframePoints); });
-        frame = Capture(engine);
-        RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2 - 3), {0, 0, 0, 255});
-        engine.OnEngineThread([&] { GetInternalWorld()->GetRegistry()->Get<render::Camera>(cameraEntity).SetRenderMode(Shaded); });
-        frame = Capture(engine);
-        RequirePixel(Pixel(*frame, frame->Width / 2, frame->Height / 2 - 3), {255, 0, 0, 255});
-        engine.Stop();
-    }, 30000, 1024);
-}
-
 TEST_CASE("GL33 imported PNG reaches actual image shader with source orientation and colors", "[native][coverage][coverage-remaining][gl][texture][importer][isolated]")
 {
     IsolatedGl([]

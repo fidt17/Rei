@@ -19,17 +19,10 @@ public sealed class RenderOptionsViewModelTests
     [Theory]
     [InlineData("Shaded", RenderMode.Shaded)]
     [InlineData("Wireframe (Lines)", RenderMode.WireframeLines)]
-    [InlineData("Wireframe (Points)", RenderMode.WireframePoints)]
     [InlineData("Depth", RenderMode.Depth)]
-    [InlineData("Spot Light Depth", RenderMode.SpotLightDepth)]
-    [InlineData("Spot Light Shadow Mask", RenderMode.SpotLightShadowMask)]
     [InlineData("Directional Shadow Cascades", RenderMode.DirectionalShadowCascades)]
     [InlineData("Lighting Only", RenderMode.LightingOnly)]
-    [InlineData("Camera Depth", RenderMode.CameraDepth)]
-    [InlineData("Camera Normals", RenderMode.CameraNormals)]
-    [InlineData("Grayscale", RenderMode.Grayscale)]
-    [InlineData("Inversion", RenderMode.Inversion)]
-    [InlineData("BVH", RenderMode.BVH)]
+    [InlineData("Normals", RenderMode.Normals)]
     public void SelectionMapsToEngineMode(string name, RenderMode expected)
     {
         var api = new TestRenderApi();
@@ -43,8 +36,16 @@ public sealed class RenderOptionsViewModelTests
         Assert.Equal((expected, false), Assert.Single(api.Requests));
     }
 
+    [Fact]
+    public void ListsOnlySupportedModes()
+    {
+        using var vm = new RenderModeSelectionViewModel(new TestRenderApi(), new TestEngineRunner(), new RenderSettingsService());
+        Assert.Equal(new[] { "Shaded", "Lighting Only", "Wireframe (Lines)", "Depth", "Normals", "Directional Shadow Cascades" }, vm.Options);
+    }
+
     /// <summary>Unknown options leave state untouched and unsupported saved modes fall back to Shaded.</summary>
     [Theory]
+    [InlineData("Inversion")]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("not-a-mode")]
@@ -69,10 +70,10 @@ public sealed class RenderOptionsViewModelTests
         var settings = new RenderSettingsService();
         var runner = new TestEngineRunner();
         var vm = new RenderModeSelectionViewModel(api, runner, settings);
-        settings.RenderMode = RenderMode.BVH;
+        settings.RenderMode = RenderMode.Normals;
         runner.Active.Value = true;
         Assert.True(vm.EngineActive);
-        Assert.Equal("BVH", vm.SelectedRenderMode);
+        Assert.Equal("Normals", vm.SelectedRenderMode);
         vm.Dispose();
         api.Requests.Clear();
         runner.Active.Value = false;

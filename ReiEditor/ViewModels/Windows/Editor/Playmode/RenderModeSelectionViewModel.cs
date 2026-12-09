@@ -75,16 +75,9 @@ public class RenderModeSelectionViewModel : BaseViewModel
         _modeNames.Add("Shaded", RenderMode.Shaded);
         _modeNames.Add("Lighting Only", RenderMode.LightingOnly);
         _modeNames.Add("Wireframe (Lines)", RenderMode.WireframeLines);
-        _modeNames.Add("Wireframe (Points)", RenderMode.WireframePoints);
         _modeNames.Add("Depth", RenderMode.Depth);
-        _modeNames.Add("Camera Depth", RenderMode.CameraDepth);
-        _modeNames.Add("Camera Normals", RenderMode.CameraNormals);
-        _modeNames.Add("Spot Light Depth", RenderMode.SpotLightDepth);
-        _modeNames.Add("Spot Light Shadow Mask", RenderMode.SpotLightShadowMask);
+        _modeNames.Add("Normals", RenderMode.Normals);
         _modeNames.Add("Directional Shadow Cascades", RenderMode.DirectionalShadowCascades);
-        _modeNames.Add("Grayscale", RenderMode.Grayscale);
-        _modeNames.Add("Inversion", RenderMode.Inversion);
-        _modeNames.Add("BVH", RenderMode.BVH);
         
         foreach (var keyValuePair in _modeNames)
         {

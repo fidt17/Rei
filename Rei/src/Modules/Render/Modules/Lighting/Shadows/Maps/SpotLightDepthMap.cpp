@@ -29,7 +29,7 @@ i32 rei::render::SpotLightDepthMap::FindLayer(const ecs::Entity light) const
     return -1;
 }
 
-void rei::render::SpotLightDepthMap::UpdateProjections(std::span<const LightSnapshot::SpotLightData> lights, const i32 limit, const std::optional<glm::mat4>& worldToCameraClip)
+void rei::render::SpotLightDepthMap::UpdateProjections(std::span<const LightSnapshot::SpotLightData> lights, const i32 limit, const glm::mat4& worldToCameraClip)
 {
     _layerCount = 0;
     if (limit == 0) return;
@@ -37,19 +37,19 @@ void rei::render::SpotLightDepthMap::UpdateProjections(std::span<const LightSnap
     for (const auto& light : lights)
     {
         if (light.Range <= NEAR_CLIP || light.OuterAngle <= 0) continue;
-        if (worldToCameraClip && (!light.CastShadows || light.Strength <= 0)) continue;
+        if (!light.CastShadows || light.Strength <= 0) continue;
 
         const auto position = glm::vec3(light.Position);
         const auto direction = glm::vec3(light.Direction);
         const auto view = glm::lookAt(position, position + direction, glm::vec3(light.Up));
         const auto projection = glm::perspective(glm::radians(light.OuterAngle), 1.0f, NEAR_CLIP, light.Range);
         const auto coneSlope = 1.0f / projection[0][0];
-        if (worldToCameraClip && !IntersectsCamera(*worldToCameraClip, view, position, light.Range, coneSlope))
+        if (!IntersectsCamera(worldToCameraClip, view, position, light.Range, coneSlope))
         {
             ++culled;
             continue;
         }
-        _projections[_layerCount++] = {light.Entity, projection * view, light.Range, coneSlope};
+        _projections[_layerCount++] = {light.Entity, projection * view};
         if (_layerCount == limit) break;
     }
     if (culled != 0) profiling::Count(profiling::markers::SPOT_SHADOW_CULLED_LIGHTS.Id, culled);
@@ -64,13 +64,6 @@ bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotL
     if (!RenderDepth(settings.Resolution, casters)) return false;
     profiling::Count(profiling::markers::SPOT_SHADOW_MAPS.Id, _layerCount);
     return true;
-}
-
-bool rei::render::SpotLightDepthMap::RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, const i32 resolution, const std::span<const ShadowCaster> casters)
-{
-    // Preview shows the first projectable light even when its beam is outside the camera.
-    UpdateProjections(lights, 1, std::nullopt);
-    return RenderDepth(resolution, casters);
 }
 
 bool rei::render::SpotLightDepthMap::RenderDepth(const i32 resolution, const std::span<const ShadowCaster> casters)

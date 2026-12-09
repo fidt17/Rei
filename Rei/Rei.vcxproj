@@ -770,7 +770,6 @@
     <ClInclude Include="src\Modules\Render\Mesh\VertexObjects\QuadVertexObject.h" />
     <ClInclude Include="src\Modules\Render\Mesh\VertexObjects\RingVertexObject.h" />
     <ClInclude Include="src\Modules\Render\Model\Model.h" />
-    <ClInclude Include="src\Modules\Render\Modules\Overlay\BVHRenderModule.h" />
     <ClInclude Include="src\Modules\Render\Modules\Overlay\Gizmos.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\LightGizmoGeometry.h" />
     <ClInclude Include="src\Modules\Render\Modules\Overlay\GridRenderModule.h" />
@@ -810,8 +809,6 @@
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterContour.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowProjection.h" />
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.h" />
-    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\DefaultRenderScenario.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\FrameCapture.h" />
     <ClInclude Include="src\Modules\Render\RenderScenario\FrameBuffer.h" />
@@ -1041,7 +1038,6 @@
     <ClCompile Include="src\Modules\Render\Mesh\VertexObjects\QuadVertexObject.cpp" />
     <ClCompile Include="src\Modules\Render\Mesh\VertexObjects\RingVertexObject.cpp" />
     <ClCompile Include="src\Modules\Render\Model\Model.cpp" />
-    <ClCompile Include="src\Modules\Render\Modules\Overlay\BVHRenderModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Overlay\Gizmos.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Overlay\GridRenderModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Frame\LightCollector.cpp" />
@@ -1064,8 +1060,6 @@
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterList.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterContour.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.cpp" />
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.cpp" />
-    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\DefaultRenderScenario.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\FrameCapture.cpp" />
     <ClCompile Include="src\Modules\Render\RenderScenario\FrameBuffer.cpp" />
@@ -1390,10 +1384,9 @@
     <Content Include="resources\shaders\includes\include_shader_common.rshader_include" />
     <Content Include="resources\shaders\includes\include_vertex_common.rshader_include" />
     <Content Include="resources\shaders\post_processing\post_processing_alpha_outline.rshader" />
-    <Content Include="resources\shaders\post_processing\post_processing_grayscale.rshader" />
-    <Content Include="resources\shaders\post_processing\post_processing_inversion.rshader" />
     <Content Include="resources\shaders\post_processing\post_processing_overlay_texture.rshader" />
-    <Content Include="resources\shaders\special\depth.rshader" />
+    <Content Include="resources\shaders\special\depth_normals.rshader" />
+    <Content Include="resources\shaders\special\depth_normals_preview.rshader" />
     <Content Include="resources\shaders\special\directional_cascades.rshader" />
     <Content Include="resources\shaders\special\error.rshader" />
     <Content Include="resources\shaders\special\light_source.rshader" />

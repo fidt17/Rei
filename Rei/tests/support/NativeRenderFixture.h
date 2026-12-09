@@ -49,7 +49,6 @@ namespace rei::tests
             {REI_SHADER_SPRITE_ASSET_ID, "shaders/standard/sprite.rshader"},
             {REI_SHADER_ERROR_ASSET_ID, "shaders/special/error.rshader"},
             {REI_SHADER_LIGHT_SOURCE_ASSET_ID, "shaders/special/light_source.rshader"},
-            {REI_SHADER_DEPTH_ASSET_ID, "shaders/special/depth.rshader"},
             {REI_SHADER_DEPTH_NORMALS_ASSET_ID, "shaders/special/depth_normals.rshader"},
             {REI_SHADER_DEPTH_NORMALS_PREVIEW_ASSET_ID, "shaders/special/depth_normals_preview.rshader"},
             {REI_SHADER_DIRECTIONAL_CASCADES_ASSET_ID, "shaders/special/directional_cascades.rshader"},
@@ -58,9 +57,7 @@ namespace rei::tests
             {REI_SHADER_IMAGE_ASSET_ID, "shaders/standard/image.rshader"},
             {"rei_image.rshader", "shaders/standard/image.rshader"},
             {REI_SHADER_OVERLAY_TEXTURE_ASSET_ID, "shaders/post_processing/post_processing_overlay_texture.rshader"},
-            {REI_SHADER_FXAA_ASSET_ID, "shaders/post_processing/post_processing_fxaa.rshader"},
-            {REI_SHADER_GRAYSCALE_ASSET_ID, "shaders/post_processing/post_processing_grayscale.rshader"},
-            {REI_SHADER_INVERSION_ASSET_ID, "shaders/post_processing/post_processing_inversion.rshader"}
+            {REI_SHADER_FXAA_ASSET_ID, "shaders/post_processing/post_processing_fxaa.rshader"}
         })
         {
             if (cutoutShadows || id != REI_SHADER_SHADOW_CUTOUT_ASSET_ID) pack.push_back({id, id, source(path)});
@@ -68,9 +65,7 @@ namespace rei::tests
         for (const auto& [id, shader] : std::vector<std::pair<std::string, std::string>>{
             {REI_IMAGE_MATERIAL_ID, "rei_image.rshader"}, {REI_COLOR_MATERIAL_ID, REI_SHADER_COLOR_ASSET_ID},
             {REI_SPRITE_MATERIAL_ID, REI_SHADER_SPRITE_ASSET_ID},
-            {REI_OVERLAY_TEXTURE_MATERIAL_ID, REI_SHADER_OVERLAY_TEXTURE_ASSET_ID},
-            {REI_OVERLAY_GRAYSCALE_MATERIAL_ID, REI_SHADER_GRAYSCALE_ASSET_ID},
-            {REI_OVERLAY_INVERSION_MATERIAL_ID, REI_SHADER_INVERSION_ASSET_ID}
+            {REI_OVERLAY_TEXTURE_MATERIAL_ID, REI_SHADER_OVERLAY_TEXTURE_ASSET_ID}
         }) pack.push_back({id, id, JsonAsset({{"ShaderAssetId", shader}, {"UseDepth", false}, {"Properties", nlohmann::json::object()}})});
         pack.push_back({REI_WHITE_FALLBACK_TEXTURE_ID, "white", RenderTextureBytes({255, 255, 255, 255})});
         const auto font = ReadBytes(resources / "fonts/Roboto-Regular.ttf");

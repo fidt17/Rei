@@ -1300,46 +1300,6 @@ TEST_CASE("RENDER09 overlay postprocessing preserves flat input color", "[native
     });
 }
 
-TEST_CASE("RENDER10 grayscale postprocessing outputs weighted luminance", "[native][coverage][coverage-remaining][gl][postprocessing][isolated][proposed-policy]")
-{
-    IsolatedGl([]
-    {
-        NativeRenderFixture fixture;
-        auto camera = MakeCamera(fixture);
-        camera->GetCamera().Get().SetRenderMode(Grayscale);
-        render::PostProcessingModule module(camera);
-        module.Setup();
-        render::FrameBuffer source(32, 32);
-        glClearColor(1, 0, 0, 1);
-        glClear(GL_COLOR_BUFFER_BIT);
-        render::FrameBuffer target(32, 32);
-        glDisable(GL_DEPTH_TEST);
-        module.OnBeforeRender();
-        module.Render(source);
-        RequirePixel(ReadPixel(), {127, 127, 127, 255});
-    });
-}
-
-TEST_CASE("RENDER11 inversion postprocessing outputs component complements", "[native][coverage][coverage-remaining][gl][postprocessing][isolated]")
-{
-    IsolatedGl([]
-    {
-        NativeRenderFixture fixture;
-        auto camera = MakeCamera(fixture);
-        camera->GetCamera().Get().SetRenderMode(Inversion);
-        render::PostProcessingModule module(camera);
-        module.Setup();
-        render::FrameBuffer source(32, 32);
-        glClearColor(1, 0.25f, 0, 1);
-        glClear(GL_COLOR_BUFFER_BIT);
-        render::FrameBuffer target(32, 32);
-        glDisable(GL_DEPTH_TEST);
-        module.OnBeforeRender();
-        module.Render(source);
-        RequirePixel(ReadPixel(), {0, 225, 255, 255});
-    });
-}
-
 TEST_CASE("CAPTURE01 frame capture accepts one pending callback and rejects empty or busy", "[native][coverage][coverage-remaining][gl][capture][isolated]")
 {
     IsolatedGl([]
