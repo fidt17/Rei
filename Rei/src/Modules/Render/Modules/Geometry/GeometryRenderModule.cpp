@@ -43,7 +43,7 @@ namespace rei::render
         const GeometrySortingRange range{minSortingOrder, maxSortingOrder};
         GeometryDrawState drawState(_camera, _lighting);
         CollectVisibleMeshes(meshes, range);
-        _meshPass.Render(_visibleMeshes, range, drawState);
+        _meshPass.Render(_visibleMeshes, range, _camera.GetViewMatrix(), drawState);
         _visibleMeshes.clear();
         RenderComponents<SpriteRenderer>(range, drawState);
     }

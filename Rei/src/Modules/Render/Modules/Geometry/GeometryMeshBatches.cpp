@@ -59,6 +59,11 @@ namespace rei::render
         PrepareBatches(meshes);
     }
 
+    bool GeometryMeshBatches::CanReorder(const Material& material)
+    {
+        return material.UseDepth() && material.GetShader().GetBlendMode() == ShaderBlendMode::Opaque;
+    }
+
     void GeometryMeshBatches::GroupCompatibleMeshes(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)
     {
         std::unordered_map<GroupKey, size_t, GroupKeyHash> groupsByKey;
@@ -70,15 +75,13 @@ namespace rei::render
             const auto order = material.GetSortingOrder();
             if (!range.Contains(order)) continue;
 
-            const auto& shader = material.GetShader();
-            // A merged draw executes at its first member. Keep it on the same side of ordered draws.
-            const bool canReorder = material.UseDepth() && shader.GetBlendMode() == ShaderBlendMode::Opaque;
+            const bool canReorder = CanReorder(material);
             if (order != sortingOrder || !canReorder) groupsByKey.clear();
             sortingOrder = order;
             if (!canReorder || mesh.Entity == ecs::NULL_ENTITY || mesh.ModelAsset.GetMeshes().size() != 1
                 || !material.SupportsMeshInstancing()) continue;
 
-            const auto lights = _lighting.SelectLights(shader, mesh.ModelAsset.GetBounds(), mesh.ModelMatrix, mesh.Entity);
+            const auto lights = _lighting.SelectLights(material.GetShader(), mesh.ModelAsset.GetBounds(), mesh.ModelMatrix, mesh.Entity);
             const auto [entry, firstUse] = groupsByKey.try_emplace({&mesh.ModelAsset, &material, lights}, _groups.size());
             if (firstUse) _groups.push_back({{}, lights});
             _groups[entry->second].Members.push_back(index);
@@ -103,7 +106,7 @@ namespace rei::render
                 _instanceMatrices.Add(geometry, meshes[index].ModelMatrix);
                 _batchByMesh[index] = _batches.size();
             }
-            _batches.push_back({firstIndex, group.Members.size(), offset, *program, group.Lights});
+            _batches.push_back({firstIndex, group.Members, offset, *program, group.Lights});
         }
     }
 

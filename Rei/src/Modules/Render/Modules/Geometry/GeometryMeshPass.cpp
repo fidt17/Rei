@@ -9,26 +9,25 @@
 
 namespace rei::render
 {
-    void GeometryMeshPass::Render(const std::span<const FrameMesh> meshes, const GeometrySortingRange range, GeometryDrawState& drawState)
+    void GeometryMeshPass::Render(const std::span<const FrameMesh> meshes, const GeometrySortingRange range,
+        const glm::mat4& view, GeometryDrawState& drawState)
     {
         _batches.Build(meshes, range);
+        const auto commands = _draws.Build(meshes, range, view, _batches);
         _batches.UploadMatrices();
 
         u64 individualDraws = 0;
         u64 instancedMeshes = 0;
-        for (size_t index = 0; index < meshes.size(); ++index)
+        for (const auto& command : commands)
         {
-            const auto& object = meshes[index];
-            const auto* batch = _batches.FindBatch(index);
-            if (batch == nullptr)
+            const auto& object = meshes[command.MeshIndex];
+            if (command.Batch)
             {
-                if (range.Contains(object.DrawMaterial.GetSortingOrder())) individualDraws += RenderMesh(object, object.DrawMaterial, drawState);
+                RenderBatch(object, *command.Batch, drawState);
+                instancedMeshes += command.Batch->Members.size();
             }
-            else if (index == batch->FirstMesh)
-            {
-                RenderBatch(object, *batch, drawState);
-                instancedMeshes += batch->Count;
-            }
+            else
+                individualDraws += RenderMesh(object, object.DrawMaterial, drawState);
         }
 
         const auto batchCount = _batches.GetBatchCount();
@@ -52,7 +51,7 @@ namespace rei::render
     {
         drawState.ApplyBatch(batch.Program, first.ModelMatrix, batch.Lights);
         first.DrawMaterial.Use(batch.Program);
-        first.ModelAsset.GetMeshes().front().RenderUploadedInstances(batch.MatrixOffset, batch.Count);
+        first.ModelAsset.GetMeshes().front().RenderUploadedInstances(batch.MatrixOffset, batch.Members.size());
     }
 
     size_t GeometryMeshPass::RenderMesh(const FrameMesh& object, const Material& material, GeometryDrawState& drawState)

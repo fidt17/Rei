@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GeometryMeshBatches.h"
+#include "GeometryDrawList.h"
 
 namespace rei::render
 {
@@ -12,7 +12,7 @@ namespace rei::render
     public:
         explicit GeometryMeshPass(const LightingRenderModule& lighting) : _batches(lighting) {}
 
-        void Render(std::span<const FrameMesh> meshes, GeometrySortingRange range, GeometryDrawState& drawState);
+        void Render(std::span<const FrameMesh> meshes, GeometrySortingRange range, const glm::mat4& view, GeometryDrawState& drawState);
         void RenderWithOverrideMaterial(std::span<const FrameMesh> meshes, const Material& material, GeometrySortingRange range,
             GeometryDrawState& drawState) const;
 
@@ -21,5 +21,6 @@ namespace rei::render
         static size_t RenderMesh(const FrameMesh& object, const Material& material, GeometryDrawState& drawState);
 
         GeometryMeshBatches _batches;
+        GeometryDrawList _draws;
     };
 }

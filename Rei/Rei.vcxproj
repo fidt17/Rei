@@ -781,6 +781,7 @@
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryMeshBatches.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryMeshPass.h" />
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryDrawList.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometrySortingRange.h" />
     <ClInclude Include="src\Modules\Render\Modules\Gizmos.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\LightingRenderModule.h" />
@@ -913,6 +914,7 @@
     <ClCompile Include="src\Modules\Render\FrameMeshCollector.cpp" />
     <ClCompile Include="src\Modules\Render\Batching\MeshBatchBuilder.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryMeshPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryDrawList.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryMeshBatches.cpp" />
     <ClCompile Include="src\Modules\Render\Shaders\MeshShaderVariant.cpp" />

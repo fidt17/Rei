@@ -2,6 +2,9 @@
 #include "catch_amalgamated.hpp"
 #include "Common/Diagnostics/DiagnosticsService.h"
 #include "Common/Profiling/ProfileMarkers.h"
+#include "Modules/Render/FrameMeshCollector.h"
+#include "Modules/Render/Modules/Geometry/GeometryDrawList.h"
+#include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "support/NativeRenderPipelineFixture.h"
 #include "rei_behaviours/render/SpriteRenderer.h"
 #include "rei_behaviours/render/light/AmbientLight.h"
@@ -466,6 +469,58 @@ TEST_CASE("MATERIAL_INSTANCE01 real engine mesh material instance isolates draws
             shared->SetColor("_Color", render::Color::Green());
         });
         checkCenter({0, 255, 0, 255});
+        engine.Stop();
+    }, 30000, 1024);
+}
+
+TEST_CASE("MESH_ORDER01 sorts opaque commands by nearest depth within ordering boundaries",
+    "[native][gl][engine-integration][renderer][mesh-batching][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "opaque depth sorting", PrepareRenderResources);
+        engine.Start();
+        engine.OnEngineThread([]
+        {
+            ECS_WORLD(GetInternalWorld());
+            const auto entity = CreateMesh(2, render::Color::Red());
+            auto& renderer = GET(entity, render::MeshRenderer);
+            const auto& model = *renderer.GetModel().Get();
+            auto shared = renderer.GetSharedMaterial();
+            shared->GetShaderAsset() = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_OPAQUE_ASSET_ID);
+            const auto opaque = render::Material::CreateInstanceFrom(*shared.Get());
+            auto alpha = render::Material::CreateInstanceFrom(*shared.Get());
+            alpha->GetShaderAsset() = GetAssetManager().GetById<render::Shader>(REI_SHADER_COLOR_ASSET_ID);
+            auto later = render::Material::CreateInstanceFrom(*shared.Get());
+            later->SetSortingOrder(SORTING_ORDER_DEFAULT + 1);
+            const auto make = [&](const render::Material& material, const f32 depth, const ecs::Entity id = ecs::NULL_ENTITY)
+            {
+                auto matrix = glm::mat4(1);
+                matrix[3].z = -depth;
+                return render::FrameMesh{id, model, material, matrix};
+            };
+            const std::array meshes{
+                make(*opaque.Get(), 5),
+                make(*shared.Get(), 12, entity), make(*shared.Get(), 2, entity), make(*shared.Get(), 9, entity),
+                make(*alpha.Get(), 1),
+                make(*opaque.Get(), 8), make(*opaque.Get(), 3), make(*opaque.Get(), 3),
+                make(*later.Get(), 1)
+            };
+
+            const render::GeometrySortingRange range{SORTING_ORDER_DEFAULT, SORTING_ORDER_DEFAULT + 1};
+            const render::LightingRenderModule lighting(nullptr);
+            render::GeometryMeshBatches batches(lighting);
+            batches.Build(meshes, range);
+            render::GeometryDrawList draws;
+            const auto commands = draws.Build(meshes, range, glm::mat4(1), batches);
+            const std::array<size_t, 7> expected{1, 0, 4, 6, 7, 5, 8};
+            REQUIRE(commands.size() == expected.size());
+            for (size_t index = 0; index < commands.size(); ++index)
+                CHECK(commands[index].MeshIndex == expected[index]);
+            REQUIRE(commands.front().Batch);
+            const std::array<size_t, 3> originalMembers{1, 2, 3};
+            CHECK(std::ranges::equal(commands.front().Batch->Members, originalMembers));
+        });
         engine.Stop();
     }, 30000, 1024);
 }

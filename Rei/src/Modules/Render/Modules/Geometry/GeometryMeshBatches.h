@@ -10,6 +10,7 @@ namespace rei::render
 {
     struct FrameMesh;
     class LightingRenderModule;
+    class Material;
     class Shader;
 
     class GeometryMeshBatches
@@ -18,7 +19,7 @@ namespace rei::render
         struct Batch
         {
             size_t FirstMesh;
-            size_t Count;
+            std::span<const size_t> Members;
             size_t MatrixOffset;
             const Shader& Program;
             LightShaderBindings::ObjectLights Lights;
@@ -27,6 +28,7 @@ namespace rei::render
         explicit GeometryMeshBatches(const LightingRenderModule& lighting) : _lighting(lighting) {}
 
         void Build(std::span<const FrameMesh> meshes, GeometrySortingRange range);
+        static bool CanReorder(const Material& material);
         const Batch* FindBatch(size_t meshIndex) const;
         size_t GetBatchCount() const { return _batches.size(); }
         void UploadMatrices() const;
