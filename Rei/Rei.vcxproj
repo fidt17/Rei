@@ -778,6 +778,9 @@
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Frame\LightSelector.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.h" />
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoBlurPass.h" />
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoMaskTarget.h" />
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoRasterScope.h" />
     <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoPass.h" />
     <ClInclude Include="src\Modules\Render\Modules\Overlay\CameraBufferPreview.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.h" />
@@ -1045,6 +1048,8 @@
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Frame\LightSelector.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoBlurPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoMaskTarget.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoPass.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Overlay\CameraBufferPreview.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\LightingRenderModule.cpp" />
@@ -1390,6 +1395,7 @@
     <Content Include="resources\shaders\special\depth_normals.rshader" />
     <Content Include="resources\shaders\special\camera_buffer_preview.rshader" />
     <Content Include="resources\shaders\special\ssao.rshader" />
+    <Content Include="resources\shaders\special\ssao_blur.rshader" />
     <Content Include="resources\shaders\special\directional_cascades.rshader" />
     <Content Include="resources\shaders\special\error.rshader" />
     <Content Include="resources\shaders\special\light_source.rshader" />

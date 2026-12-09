@@ -9,6 +9,7 @@
 #include "Modules/Render/FrameModelMatrices.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/Material/Material.h"
+#include "Modules/Render/Modules/AmbientOcclusion/SsaoBlurPass.h"
 #include "Modules/Render/Modules/AmbientOcclusion/SsaoPass.h"
 #include "Modules/Render/Modules/CameraModule.h"
 #include "Modules/Render/Modules/Geometry/DepthNormalsPass.h"
@@ -51,6 +52,7 @@ namespace rei::render
 
         void RenderInWireframeMode() const;
         void RenderCameraBuffers(RenderMode mode);
+        u32 RenderAmbientOcclusion();
 
     public:
         void SetCamera(const ecs::ComponentRef<Camera>& camera) override
@@ -69,6 +71,7 @@ namespace rei::render
         GeometryRenderModule _geometry;
         DepthNormalsPass _depthNormals;
         SsaoPass _ssao;
+        SsaoBlurPass _ssaoBlur;
         CameraBufferPreview _cameraBufferPreview;
         std::shared_ptr<OutlineRenderModule> _outline;
         std::shared_ptr<PostProcessingModule> _postProcessingModule;

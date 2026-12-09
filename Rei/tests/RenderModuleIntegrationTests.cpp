@@ -5,6 +5,7 @@
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/FrameModelMatrices.h"
+#include "Modules/Render/Modules/AmbientOcclusion/SsaoBlurPass.h"
 #include "Modules/Render/Modules/AmbientOcclusion/SsaoPass.h"
 #include "Modules/Render/Modules/Geometry/DepthNormalsPass.h"
 #include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
@@ -260,6 +261,70 @@ TEST_CASE("SSAO darkens near a depth step and preserves a flat plane and empty b
             draw(-2.0f);
             CHECK(mask[40 * size + size / 2] == 255);
         }
+        CHECK(glGetError() == GL_NO_ERROR);
+        glDeleteTextures(static_cast<i32>(textures.size()), textures.data());
+    });
+}
+
+TEST_CASE("SSAO blur smooths a surface while preserving depth and normal boundaries", "[native][gl][ssao][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const auto camera = MakeCamera(fixture);
+        render::SsaoBlurPass pass;
+        constexpr i32 size = 96;
+        camera->GetCamera().Get().SetOutputSize(size, size);
+        camera->GetCamera().Get().SetPerspective(render::Perspective);
+        camera->OnBeforeRender();
+        const auto projectDepth = [&](const f32 z)
+        {
+            const auto clip = camera->GetProjectionMatrix() * glm::vec4(0, 0, z, 1);
+            return clip.z / clip.w * 0.5f + 0.5f;
+        };
+
+        std::vector<f32> depth(size * size, projectDepth(-3.0f));
+        std::vector<glm::vec4> normals(size * size, {0, 0, 1, 1});
+        std::vector<u8> raw(size * size);
+        for (i32 y = 0; y < size; ++y)
+        {
+            for (i32 x = 0; x < size; ++x)
+            {
+                const auto index = y * size + x;
+                if (x < 32) depth[index] = projectDepth(-4.0f);
+                if (x >= 64) normals[index] = {1, 0, 0, 1};
+                if (y < 16) normals[index].a = 0.0f;
+                raw[index] = y < 16 ? 0 : x < 32 || x >= 64 ? 240 : ((x + y) % 2 == 0 ? 40 : 120);
+            }
+        }
+
+        std::array<u32, 3> textures{};
+        glGenTextures(static_cast<i32>(textures.size()), textures.data());
+        const auto upload = [&](const u32 texture, const i32 internalFormat, const u32 format, const u32 type, const void* pixels)
+        {
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, size, size, 0, format, type, pixels);
+        };
+        upload(textures[0], GL_R8, GL_RED, GL_UNSIGNED_BYTE, raw.data());
+        upload(textures[1], GL_R32F, GL_RED, GL_FLOAT, depth.data());
+        upload(textures[2], GL_RGBA32F, GL_RGBA, GL_FLOAT, normals.data());
+
+        REQUIRE(pass.Render(textures[0], textures[1], textures[2], *camera));
+        glBindTexture(GL_TEXTURE_2D, pass.GetTexture());
+        std::vector<u8> filtered(size * size);
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_UNSIGNED_BYTE, filtered.data());
+        const auto pixel = [&](const i32 x, const i32 y) { return filtered[y * size + x]; };
+
+        CHECK(std::abs(pixel(48, 48) - 80) <= 4);
+        CHECK(std::abs(pixel(48, 49) - 80) <= 4);
+        CHECK(std::abs(pixel(32, 48) - 80) <= 4);
+        CHECK(std::abs(pixel(63, 48) - 80) <= 4);
+        CHECK(pixel(31, 48) == 240);
+        CHECK(pixel(64, 48) == 240);
+        CHECK(pixel(48, 15) == 255);
+        CHECK(std::abs(pixel(48, 16) - 80) <= 4);
         CHECK(glGetError() == GL_NO_ERROR);
         glDeleteTextures(static_cast<i32>(textures.size()), textures.data());
     });

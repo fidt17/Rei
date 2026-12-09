@@ -41,6 +41,7 @@ namespace rei::profiling::markers
     inline constexpr auto OVERLAY_GEOMETRY = MakeScope("Rei.Render.Geometry.Overlay");
     inline constexpr auto DEPTH_PREVIEW_GEOMETRY = MakeScope("Rei.Render.Geometry.DepthPreview");
     inline constexpr auto SSAO = MakeScope("Rei.Render.AmbientOcclusion");
+    inline constexpr auto SSAO_BLUR = MakeScope("Rei.Render.AmbientOcclusion.Blur");
     inline constexpr auto SHADOW_MESH_BATCHING = MakeScope("Rei.Render.Shadows.MeshBatching");
     inline constexpr auto SHADOW_MESH_SUBMIT = MakeScope("Rei.Render.Shadows.MeshSubmit");
     inline constexpr auto MESH_INSTANCE_UPLOAD = MakeScope("Rei.Render.Mesh.InstanceUpload");
@@ -157,7 +158,7 @@ namespace rei::profiling::markers
 
     inline constexpr std::array ALL = {WINDOW, UPDATE, BEHAVIOURS, BEHAVIOUR_CALLBACK, FIXED_BEHAVIOURS, FIXED_BEHAVIOUR_CALLBACK,
         APP, DIAGNOSTICS, PICK_3D, PICK_SELECTION, PICK_UI, TASKS,
-        RENDER, PREPARE, SCENE, OUTLINE_PASS, FRAME_MESH_COLLECT, GEOMETRY, GEOMETRY_FRUSTUM_CULL, GEOMETRY_MESH_BATCHING, OVERLAY_GEOMETRY, DEPTH_PREVIEW_GEOMETRY, SSAO,
+        RENDER, PREPARE, SCENE, OUTLINE_PASS, FRAME_MESH_COLLECT, GEOMETRY, GEOMETRY_FRUSTUM_CULL, GEOMETRY_MESH_BATCHING, OVERLAY_GEOMETRY, DEPTH_PREVIEW_GEOMETRY, SSAO, SSAO_BLUR,
         SHADOWS, SHADOW_COLLECT_CASTERS, SHADOW_MESH_BATCHING, SHADOW_MESH_SUBMIT, MESH_INSTANCE_UPLOAD, DIRECTIONAL_SHADOWS, SPOT_SHADOWS, CASCADE_1, CASCADE_2, CASCADE_3, CASCADE_4,
         LIGHTING_APPLY, OBJECT_DATA, MODEL_MATRIX, MESH_SUBMIT,
         HELPERS, GIZMOS_SELECTED, GIZMO_SELECTION_CALLBACK, OUTPUT, FXAA, MSAA_RESOLVE, OUTLINE_COMPOSITE,

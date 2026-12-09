@@ -55,6 +55,15 @@
     <ClInclude Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.h">
       <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoBlurPass.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoMaskTarget.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoRasterScope.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoPass.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -66,6 +75,12 @@
     </ClInclude>
     <ClCompile Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.cpp">
       <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoBlurPass.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoMaskTarget.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoPass.cpp">
       <Filter>Source Files</Filter>

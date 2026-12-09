@@ -38,6 +38,7 @@
 #define REI_SHADER_DEPTH_NORMALS_ASSET_ID "rei_depth_normals.rshader"
 #define REI_SHADER_CAMERA_BUFFER_PREVIEW_ASSET_ID "rei_camera_buffer_preview.rshader"
 #define REI_SHADER_SSAO_ASSET_ID "rei_ssao.rshader"
+#define REI_SHADER_SSAO_BLUR_ASSET_ID "rei_ssao_blur.rshader"
 #define REI_SHADER_COLOR_ASSET_ID "rei_color.rshader"
 #define REI_SHADER_COLOR_OPAQUE_ASSET_ID "rei_color_opaque.rshader"
 #define REI_SHADER_SPRITE_ASSET_ID "rei_sprite.rshader"

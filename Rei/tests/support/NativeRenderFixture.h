@@ -52,6 +52,7 @@ namespace rei::tests
             {REI_SHADER_DEPTH_NORMALS_ASSET_ID, "shaders/special/depth_normals.rshader"},
             {REI_SHADER_CAMERA_BUFFER_PREVIEW_ASSET_ID, "shaders/special/camera_buffer_preview.rshader"},
             {REI_SHADER_SSAO_ASSET_ID, "shaders/special/ssao.rshader"},
+            {REI_SHADER_SSAO_BLUR_ASSET_ID, "shaders/special/ssao_blur.rshader"},
             {REI_SHADER_DIRECTIONAL_CASCADES_ASSET_ID, "shaders/special/directional_cascades.rshader"},
             {REI_SHADER_ALPHA_OUTLINE_ASSET_ID, "shaders/post_processing/post_processing_alpha_outline.rshader"},
             {REI_SHADER_EDITOR_GRID_ASSET_ID, "shaders/editor/editor_grid.rshader"},
