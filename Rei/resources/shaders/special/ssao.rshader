@@ -1,0 +1,96 @@
+#ifdef VERTEX
+    void main()
+    {
+        gl_Position = vec4(aPos.xy, 0.0, 1.0);
+        _TexCoords = aTexCoords;
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform sampler2D _Depth;
+    uniform sampler2D _Normals;
+    uniform mat4 _CameraProjection;
+    uniform mat4 _InverseProjection;
+
+    const float Radius = 0.75;
+    const float Bias = 0.02;
+    const int SampleCount = 24;
+    // Hemisphere offsets, with more samples near the surface.
+    const vec3 Samples[SampleCount] = vec3[SampleCount](
+        vec3(0.18504, 0.00000, 0.00386),
+        vec3(-0.12646, 0.11584, 0.09362),
+        vec3(0.00637, -0.07260, 0.19635),
+        vec3(0.12663, 0.16517, 0.08971),
+        vec3(-0.12630, -0.02234, 0.21068),
+        vec3(0.21579, -0.13727, 0.08413),
+        vec3(-0.04865, 0.18099, 0.22677),
+        vec3(-0.14419, -0.27763, 0.07365),
+        vec3(0.23923, 0.08737, 0.24111),
+        vec3(-0.34938, 0.14422, 0.05572),
+        vec3(0.14028, -0.29977, 0.25094),
+        vec3(0.13456, 0.42901, 0.02816),
+        vec3(-0.36003, -0.20865, 0.25388),
+        vec3(0.10435, -0.02294, 0.51520),
+        vec3(-0.29301, 0.41677, 0.24787),
+        vec3(-0.03476, -0.26822, 0.54522),
+        vec3(0.46643, 0.39311, 0.23101),
+        vec3(-0.40627, 0.01680, 0.56672),
+        vec3(0.50784, -0.50537, 0.20157),
+        vec3(-0.02505, 0.54177, 0.57788),
+        vec3(-0.53007, -0.63520, 0.15792),
+        vec3(0.67602, 0.09096, 0.57701),
+        vec3(-0.77232, 0.53736, 0.09854),
+        vec3(0.18147, -0.80664, 0.56250)
+    );
+
+    mat3 SampleBasis(vec3 normal)
+    {
+        vec3 axis = abs(normal.z) < 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+        vec3 tangent = normalize(cross(axis, normal));
+        vec3 bitangent = cross(normal, tangent);
+        // A stable 4x4 rotation pattern replaces the noise texture from the tutorial.
+        ivec2 pixel = ivec2(gl_FragCoord.xy) & ivec2(3);
+        float angle = float((pixel.x * 7 + pixel.y * 4) & 15) * (6.2831853 / 16.0);
+        tangent = tangent * cos(angle) + bitangent * sin(angle);
+        return mat3(tangent, cross(normal, tangent), normal);
+    }
+
+    float ReadViewZ(float depth)
+    {
+        vec4 view = _InverseProjection[2] * (depth * 2.0 - 1.0) + _InverseProjection[3];
+        return view.z / view.w;
+    }
+
+    float ComputeAccessibility()
+    {
+        vec4 surface = REI_Sample(_Normals);
+        if (surface.a == 0.0 || dot(surface.xyz, surface.xyz) < 0.0001) return 1.0;
+
+        float depth = REI_Sample(_Depth).r;
+        vec4 origin = _InverseProjection * vec4(vec3(_TexCoords, depth) * 2.0 - 1.0, 1.0);
+        vec3 position = origin.xyz / origin.w;
+        mat3 basis = SampleBasis(normalize(surface.xyz));
+        float occlusion = 0.0;
+
+        for (int i = 0; i < SampleCount; ++i)
+        {
+            vec3 samplePosition = position + basis * Samples[i] * Radius;
+            vec4 clip = _CameraProjection * vec4(samplePosition, 1.0);
+            if (clip.w <= 0.0 || any(greaterThanEqual(abs(clip.xyz), vec3(clip.w)))) continue;
+
+            vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+            float sceneDepth = texture(_Depth, uv).r;
+            if (sceneDepth >= 1.0) continue;
+            float sceneZ = ReadViewZ(sceneDepth);
+            if (sceneZ < samplePosition.z + Bias) continue;
+            occlusion += 1.0 - smoothstep(Radius * 0.5, Radius, abs(position.z - sceneZ));
+        }
+
+        return 1.0 - occlusion / float(SampleCount);
+    }
+
+    void main()
+    {
+        FragColor = vec4(vec3(ComputeAccessibility()), 1.0);
+    }
+#endif

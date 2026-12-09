@@ -77,6 +77,7 @@ public class RenderModeSelectionViewModel : BaseViewModel
         _modeNames.Add("Wireframe (Lines)", RenderMode.WireframeLines);
         _modeNames.Add("Depth", RenderMode.Depth);
         _modeNames.Add("Normals", RenderMode.Normals);
+        _modeNames.Add("Ambient Occlusion", RenderMode.AmbientOcclusion);
         _modeNames.Add("Directional Shadow Cascades", RenderMode.DirectionalShadowCascades);
         
         foreach (var keyValuePair in _modeNames)

@@ -7,5 +7,6 @@ public enum RenderMode
     Depth = 3,
     DirectionalShadowCascades = 9,
     LightingOnly = 10,
-    Normals = 12
+    Normals = 12,
+    AmbientOcclusion = 13
 }

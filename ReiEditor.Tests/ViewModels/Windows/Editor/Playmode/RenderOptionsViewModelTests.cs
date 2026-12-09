@@ -23,6 +23,7 @@ public sealed class RenderOptionsViewModelTests
     [InlineData("Directional Shadow Cascades", RenderMode.DirectionalShadowCascades)]
     [InlineData("Lighting Only", RenderMode.LightingOnly)]
     [InlineData("Normals", RenderMode.Normals)]
+    [InlineData("Ambient Occlusion", RenderMode.AmbientOcclusion)]
     public void SelectionMapsToEngineMode(string name, RenderMode expected)
     {
         var api = new TestRenderApi();
@@ -40,7 +41,7 @@ public sealed class RenderOptionsViewModelTests
     public void ListsOnlySupportedModes()
     {
         using var vm = new RenderModeSelectionViewModel(new TestRenderApi(), new TestEngineRunner(), new RenderSettingsService());
-        Assert.Equal(new[] { "Shaded", "Lighting Only", "Wireframe (Lines)", "Depth", "Normals", "Directional Shadow Cascades" }, vm.Options);
+        Assert.Equal(new[] { "Shaded", "Lighting Only", "Wireframe (Lines)", "Depth", "Normals", "Ambient Occlusion", "Directional Shadow Cascades" }, vm.Options);
     }
 
     /// <summary>Unknown options leave state untouched and unsupported saved modes fall back to Shaded.</summary>

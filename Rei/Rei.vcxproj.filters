@@ -55,7 +55,10 @@
     <ClInclude Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.h">
       <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClInclude>
-    <ClInclude Include="src\Modules\Render\Modules\Overlay\DepthNormalsPreview.h">
+    <ClInclude Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoPass.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\CameraBufferPreview.h">
       <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClInclude>
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.h">
@@ -64,7 +67,10 @@
     <ClCompile Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.cpp">
       <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClCompile>
-    <ClCompile Include="src\Modules\Render\Modules\Overlay\DepthNormalsPreview.cpp">
+    <ClCompile Include="src\Modules\Render\Modules\AmbientOcclusion\SsaoPass.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\CameraBufferPreview.cpp">
       <Filter>src\Modules\Render\Modules\Overlay</Filter>
     </ClCompile>
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.cpp">

@@ -8,13 +8,19 @@
 
 #ifdef FRAGMENT
     uniform sampler2D _Buffer;
-    uniform bool _ShowNormals;
+    uniform int _View;
     uniform mat4 _InverseProjection;
 
     void main()
     {
         vec4 value = REI_Sample(_Buffer);
-        if (_ShowNormals)
+        if (_View == 2)
+        {
+            FragColor = vec4(vec3(value.r), 1.0);
+            return;
+        }
+
+        if (_View == 1)
         {
             FragColor = vec4(value.a > 0.0 ? value.xyz * 0.5 + 0.5 : vec3(0.0), 1.0);
             return;

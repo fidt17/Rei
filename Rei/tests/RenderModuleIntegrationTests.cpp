@@ -5,6 +5,7 @@
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/FrameModelMatrices.h"
+#include "Modules/Render/Modules/AmbientOcclusion/SsaoPass.h"
 #include "Modules/Render/Modules/Geometry/DepthNormalsPass.h"
 #include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
@@ -190,6 +191,77 @@ TEST_CASE("Alpha cutoff matches geometry and handles unavailable shadow shaders"
         }
         glDeleteFramebuffers(1, &shadowRead);
         shadows.Dispose();
+    });
+}
+
+TEST_CASE("SSAO darkens near a depth step and preserves a flat plane and empty background", "[native][gl][ssao][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const auto camera = MakeCamera(fixture);
+        render::SsaoPass pass;
+        constexpr i32 size = 96;
+        camera->GetCamera().Get().SetOutputSize(size, size);
+        std::vector<f32> depth(size * size);
+        std::vector<glm::vec4> normals(size * size, {0, 0, 1, 1});
+        std::vector<u8> mask(size * size);
+        std::array<u32, 2> textures{};
+        glGenTextures(static_cast<i32>(textures.size()), textures.data());
+
+        const auto bindTexture = [&](const u32 texture)
+        {
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        };
+
+        for (const auto projection : {render::Orthographic, render::Perspective})
+        {
+            camera->GetCamera().Get().SetPerspective(projection);
+            camera->OnBeforeRender();
+            const auto projectDepth = [&](const f32 z)
+            {
+                const auto clip = camera->GetProjectionMatrix() * glm::vec4(0, 0, z, 1);
+                return clip.z / clip.w * 0.5f + 0.5f;
+            };
+            const auto draw = [&](const f32 foregroundZ)
+            {
+                const auto nearDepth = projectDepth(foregroundZ);
+                const auto farDepth = projectDepth(-4.0f);
+                for (i32 y = 0; y < size; ++y)
+                {
+                    for (i32 x = 0; x < size; ++x)
+                    {
+                        const auto index = y * size + x;
+                        depth[index] = y < 8 ? 1.0f : x < size / 2 ? nearDepth : farDepth;
+                        normals[index].a = y < 8 ? 0.0f : 1.0f;
+                    }
+                }
+
+                bindTexture(textures[0]);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, size, size, 0, GL_RED, GL_FLOAT, depth.data());
+                bindTexture(textures[1]);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, size, size, 0, GL_RGBA, GL_FLOAT, normals.data());
+                REQUIRE(pass.Render(textures[0], textures[1], *camera));
+                glBindTexture(GL_TEXTURE_2D, pass.GetTexture());
+                glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_UNSIGNED_BYTE, mask.data());
+            };
+
+            draw(-3.7f);
+            bool foundContact = false;
+            for (i32 y = 32; y < 48; ++y)
+                for (i32 x = size / 2; x < size / 2 + 4; ++x)
+                    foundContact |= mask[y * size + x] < 245;
+            CHECK(foundContact);
+            CHECK(mask[48 * size + 80] == 255);
+            CHECK(mask[2 * size + 48] == 255);
+
+            draw(-2.0f);
+            CHECK(mask[40 * size + size / 2] == 255);
+        }
+        CHECK(glGetError() == GL_NO_ERROR);
+        glDeleteTextures(static_cast<i32>(textures.size()), textures.data());
     });
 }
 

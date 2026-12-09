@@ -120,6 +120,7 @@ void rei::render::DefaultRenderScenario::RenderScene(const RenderMode mode)
             break;
         case RenderMode::Depth:
         case RenderMode::Normals:
+        case RenderMode::AmbientOcclusion:
             RenderCameraBuffers(mode);
             break;
         default:
@@ -258,20 +259,25 @@ void rei::render::DefaultRenderScenario::RenderCameraBuffers(const RenderMode mo
     const bool rendered = _depthNormals.Render(meshes, *_cameraModule);
     _frameMeshes.Clear();
 
-    SetBackgroundColor(Color(0, 0, 0, 1));
+    SetBackgroundColor(mode == AmbientOcclusion ? Color::White() : Color(0, 0, 0, 1));
     ClearScreen();
     glViewport(0, 0, _cameraModule->GetWidth(), _cameraModule->GetHeight());
     if (!rendered) return;
 
-    const bool normals = mode == Normals;
-    const auto texture = normals ? _depthNormals.GetNormalTexture() : _depthNormals.GetDepthTexture();
-    _depthNormalsPreview.Render(texture, _cameraModule->GetProjectionMatrix(), normals);
+    auto texture = mode == Normals ? _depthNormals.GetNormalTexture() : _depthNormals.GetDepthTexture();
+    if (mode == AmbientOcclusion)
+    {
+        if (!_ssao.Render(_depthNormals.GetDepthTexture(), _depthNormals.GetNormalTexture(), *_cameraModule)) return;
+        texture = _ssao.GetTexture();
+    }
+    _cameraBufferPreview.Render(texture, _cameraModule->GetProjectionMatrix(), mode);
 }
 
 void rei::render::DefaultRenderScenario::Dispose()
 {
     _lighting->Dispose();
     _depthNormals.Dispose();
+    _ssao.Dispose();
     _gpuScene.Dispose();
     _gpuGeometry.Dispose();
     _gpuOverlayGeometry.Dispose();
