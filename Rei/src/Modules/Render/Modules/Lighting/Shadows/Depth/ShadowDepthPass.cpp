@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "ShadowDepthPass.h"
-#include "Common/Math/ClipVolume.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "ShadowCasterList.h"
 #include "Modules/Render/Mesh/Mesh.h"
@@ -14,8 +13,9 @@ namespace
     class ShadowRasterScope
     {
     public:
-        ShadowRasterScope(const u32 framebuffer, const i32 resolution, const u32 program)
-            : _depthTest(glIsEnabled(GL_DEPTH_TEST)), _polygonOffset(glIsEnabled(GL_POLYGON_OFFSET_FILL))
+        ShadowRasterScope(const u32 framebuffer, const i32 resolution, const u32 program, const bool clampDepth)
+            : _depthTest(glIsEnabled(GL_DEPTH_TEST)), _polygonOffset(glIsEnabled(GL_POLYGON_OFFSET_FILL)),
+              _depthClamp(glIsEnabled(GL_DEPTH_CLAMP) == GL_TRUE), _restoreDepthClamp(_depthClamp != clampDepth)
         {
             glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &_framebuffer);
             glGetIntegerv(GL_VIEWPORT, _viewport);
@@ -24,6 +24,7 @@ namespace
             glGetFloatv(GL_POLYGON_OFFSET_UNITS, &_offsetUnits);
 
             glEnable(GL_DEPTH_TEST);
+            if (_restoreDepthClamp) SetDepthClamp(clampDepth);
             glDepthMask(GL_TRUE);
             glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
             glEnable(GL_POLYGON_OFFSET_FILL);
@@ -40,6 +41,7 @@ namespace
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _framebuffer);
             glViewport(_viewport[0], _viewport[1], _viewport[2], _viewport[3]);
             if (!_depthTest) glDisable(GL_DEPTH_TEST);
+            if (_restoreDepthClamp) SetDepthClamp(_depthClamp);
             glDepthMask(_depthWrite);
             glUseProgram(0);
             rei::render::Shader::InvalidateProgramBinding();
@@ -49,10 +51,18 @@ namespace
         ShadowRasterScope& operator=(const ShadowRasterScope&) = delete;
 
     private:
+        static void SetDepthClamp(const bool enabled)
+        {
+            if (enabled) glEnable(GL_DEPTH_CLAMP);
+            else glDisable(GL_DEPTH_CLAMP);
+        }
+
         i32 _framebuffer;
         i32 _viewport[4];
         GLboolean _depthTest;
         GLboolean _polygonOffset;
+        bool _depthClamp;
+        bool _restoreDepthClamp;
         GLboolean _depthWrite;
         f32 _offsetFactor;
         f32 _offsetUnits;
@@ -140,37 +150,36 @@ bool rei::render::ShadowDepthPass::Initialize()
     return false;
 }
 
-bool rei::render::ShadowDepthPass::Render(const std::span<const glm::mat4> worldToLight, const std::span<const ShadowCaster> casters, const std::span<LayerProfile> layerProfiles, const u64 drawCounter)
+bool rei::render::ShadowDepthPass::Render(const std::span<const ShadowProjection> layers, const std::span<const ShadowCaster> casters, const std::span<LayerProfile> layerProfiles, const u64 drawCounter)
 {
-    if (worldToLight.empty() || worldToLight.size() > static_cast<size_t>(_layerCapacity) || !Initialize()) return false;
+    if (layers.empty() || layers.size() > static_cast<size_t>(_layerCapacity) || !Initialize()) return false;
 
-    const ShadowRasterScope rasterScope(_framebuffer, _resolution, _program);
-    for (i32 layer = 0; layer < static_cast<i32>(worldToLight.size()); ++layer)
+    const ShadowRasterScope rasterScope(_framebuffer, _resolution, _program, _depthMode == DepthMode::Clamp);
+    for (i32 layer = 0; layer < static_cast<i32>(layers.size()); ++layer)
     {
         if (static_cast<size_t>(layer) < layerProfiles.size())
         {
             auto& profile = layerProfiles[layer];
             REI_PROFILE_SCOPE(profile.Marker, profile.Timer);
-            const auto result = RenderLayer(layer, worldToLight[layer], casters);
+            const auto result = RenderLayer(layer, layers[layer], casters);
             profiling::Count(profile.CasterSubmissions, result.CasterSubmissions);
             profiling::Count(profile.MeshDraws, result.Draws);
         }
         else
         {
-            const auto result = RenderLayer(layer, worldToLight[layer], casters);
+            const auto result = RenderLayer(layer, layers[layer], casters);
             if (drawCounter != 0) profiling::Count(drawCounter, result.Draws);
         }
     }
     return true;
 }
 
-rei::render::ShadowDepthPass::LayerResult rei::render::ShadowDepthPass::RenderLayer(const i32 layer,
-    const glm::mat4& worldToLight, const std::span<const ShadowCaster> casters)
+rei::render::ShadowDepthPass::LayerResult rei::render::ShadowDepthPass::RenderLayer(const i32 layerIndex, const ShadowProjection& projection, const std::span<const ShadowCaster> casters)
 {
-    glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layer);
+    glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, _texture, 0, layerIndex);
     constexpr f32 emptyDepth = 1.0f;
     glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
-    const auto culled = BuildBatches(worldToLight, casters);
+    const auto culled = BuildBatches(projection, casters);
     const auto draws = DrawBatches();
     _batches.Clear();
 
@@ -180,15 +189,16 @@ rei::render::ShadowDepthPass::LayerResult rei::render::ShadowDepthPass::RenderLa
     return {submitted, draws};
 }
 
-u64 rei::render::ShadowDepthPass::BuildBatches(const glm::mat4& worldToLight, const std::span<const ShadowCaster> casters)
+u64 rei::render::ShadowDepthPass::BuildBatches(const ShadowProjection& projection, const std::span<const ShadowCaster> casters)
 {
     REI_PROFILE_SCOPE(profiling::markers::SHADOW_MESH_BATCHING.Id);
     u64 culled = 0;
     u64 instances = 0;
+    const auto nearPlane = _depthMode == DepthMode::Clamp ? math::ClipNearPlane::Ignore : math::ClipNearPlane::Test;
     for (const auto& caster : casters)
     {
-        const auto modelToLightClip = worldToLight * caster.ModelMatrix;
-        if (!math::IntersectsClipVolume(caster.LocalBounds.get(), modelToLightClip))
+        const auto modelToLightClip = projection.WorldToLightClip * caster.ModelMatrix;
+        if (!math::IntersectsClipVolume(caster.LocalBounds.get(), modelToLightClip, nearPlane, projection.OrthographicCasterBounds))
         {
             ++culled;
             continue;

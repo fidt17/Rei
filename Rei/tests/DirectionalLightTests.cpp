@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "catch_amalgamated.hpp"
 #include "Common/Math/ClipVolume.h"
+#include "Common/Profiling/ProfileMarkers.h"
 #include "glm/gtc/matrix_transform.hpp"
 #include "support/NativeRenderPipelineFixture.h"
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
@@ -38,9 +39,9 @@ TEST_CASE("Directional shadow clip volume retains boxes touching orthographic pl
     math::Bounds box;
     box.Include({-0.5f, -0.5f, -0.5f});
     box.Include({0.5f, 0.5f, 0.5f});
-    const auto intersects = [&](const glm::vec3& position)
+    const auto intersects = [&](const glm::vec3& position, const math::ClipNearPlane nearPlane = math::ClipNearPlane::Test)
     {
-        return math::IntersectsClipVolume(box, projection * glm::translate(glm::mat4(1), position));
+        return math::IntersectsClipVolume(box, projection * glm::translate(glm::mat4(1), position), nearPlane);
     };
 
     CHECK(intersects({4.5f, 0, -3}));
@@ -52,8 +53,79 @@ TEST_CASE("Directional shadow clip volume retains boxes touching orthographic pl
     CHECK_FALSE(intersects({0, 0, -10.6f}));
     CHECK_FALSE(intersects({0, 0, -0.4f}));
 
+    CHECK(intersects({0, 0, 200}, math::ClipNearPlane::Ignore));
+    CHECK_FALSE(intersects({4.6f, 0, 200}, math::ClipNearPlane::Ignore));
+    CHECK_FALSE(intersects({0, 0, -10.6f}, math::ClipNearPlane::Ignore));
+
     const auto mirrored = glm::scale(glm::translate(glm::mat4(1), {5, 0, -3}), {-2, 1, 1});
     CHECK(math::IntersectsClipVolume(box, projection * mirrored));
+}
+
+TEST_CASE("Directional caster rectangle keeps filter borders and shadows from upstream", "[native][directional-light]")
+{
+    const math::ClipRectangle rectangle{{-0.25f, -0.5f}, {0.5f, 0.25f}};
+    math::Bounds box;
+    box.Include({-0.125f, -0.125f, -0.125f});
+    box.Include({0.125f, 0.125f, 0.125f});
+    const auto intersects = [&](const glm::vec3& position)
+    {
+        return math::IntersectsClipVolume(box, glm::translate(glm::mat4(1), position), math::ClipNearPlane::Ignore, rectangle);
+    };
+
+    CHECK(intersects({0.625f, 0, 0}));
+    CHECK(intersects({0, -0.625f, -10}));
+    CHECK_FALSE(intersects({0.63f, 0, 0}));
+    CHECK_FALSE(intersects({0, -0.63f, -10}));
+    CHECK_FALSE(intersects({0, 0, 1.2f}));
+}
+
+TEST_CASE("Directional shadow pass submits only casters overlapping the cascade rectangle", "[native][gl][lighting][directional-light][engine-integration][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "cascade caster rectangle", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity sideCaster = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            auto& camera = GET(CreateCamera(), render::Camera);
+            camera.SetPerspective(render::Perspective);
+            camera.REI_SET(SerializedField("_fov", 10.0f));
+            GetEngine().SetProjectRendererSettings(GetAssetManager().CreateAsset<render::RendererSettings>());
+
+            CreateMesh(10, render::Color::White());
+            sideCaster = CreateMesh(10, render::Color::White());
+            GET(sideCaster, Transform).SetLocalPosition({8, 0, 0});
+            const auto sun = CreateEntity("rectangular cascade sun");
+            GetEntityManager().AddBehaviour(sun, 7320, nlohmann::json(), false);
+            GET(sun, render::DirectionalLight).SetCastShadows(true);
+            Refresh();
+        });
+
+        const auto nearCascadeSubmissions = [&]
+        {
+            engine.OnEngineThread([] { REQUIRE(std::string_view(GetProfiler().RequestCapture(1).Status) == "queued"); });
+            engine.WaitForNextFrames(3);
+            const auto snapshot = GetProfiler().CopySnapshot(profiling::SnapshotView::LastCapture);
+            REQUIRE(snapshot.State == profiling::CaptureState::Complete);
+            for (u32 index = 0; index < snapshot.MetricCount; ++index)
+            {
+                if (snapshot.Metrics[index].Id == profiling::markers::CASCADE_1_CASTER_SUBMISSIONS.Id)
+                    return snapshot.Metrics[index].Value;
+            }
+            throw std::runtime_error("Missing directional cascade caster counter");
+        };
+
+        CHECK(nearCascadeSubmissions() == 1);
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(sideCaster, Transform).SetLocalPosition({0, 0, 1});
+        });
+        CHECK(nearCascadeSubmissions() == 2);
+        engine.Stop();
+    }, 30000, 1024);
 }
 
 TEST_CASE("Directional light casts an orthographic shadow and ignores light position", "[native][gl][lighting][directional-light][engine-integration][isolated]")
@@ -181,6 +253,23 @@ TEST_CASE("Directional light casts an orthographic shadow and ignores light posi
             registry->Get<render::Camera>(camera).SetPerspective(render::Orthographic);
             registry->Get<Transform>(caster).SetLocalScale({0.26f, 0.26f, 0.26f});
         });
+        REQUIRE(shadowAtDepth(4) == shadowed);
+
+        const auto moveCasterAlongLight = [&](const f32 distance)
+        {
+            engine.OnEngineThread([&]
+            {
+                ECS_WORLD(GetInternalWorld());
+                const auto direction = GET(light, render::DirectionalLight).GetWorldDirection();
+                const auto receiverPosition = GET(receiver, Transform).GetWorldPosition();
+                const auto centerOfReceiver = receiverPosition + math::Vector3(0, 0, 4);
+                GET(caster, Transform).SetWorldPosition(centerOfReceiver + direction * distance);
+                CHECK(glIsEnabled(GL_DEPTH_CLAMP) == GL_FALSE);
+            });
+            return center(Capture(engine));
+        };
+        CHECK(moveCasterAlongLight(-250.0f) < lit / 2);
+        CHECK(moveCasterAlongLight(250.0f) == lit);
         REQUIRE(shadowAtDepth(4) == shadowed);
 
         engine.OnEngineThread([&]

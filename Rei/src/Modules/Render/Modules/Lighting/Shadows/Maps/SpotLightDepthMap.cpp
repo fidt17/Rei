@@ -47,10 +47,10 @@ bool rei::render::SpotLightDepthMap::Render(std::span<const LightSnapshot::SpotL
     UpdateProjections(lights, limit, requireShadowCaster);
     if (_layerCount == 0) return false;
     _depthPass.SetResolution(resolution);
-    std::array<glm::mat4, MAX_LIGHTS> matrices;
+    std::array<ShadowProjection, MAX_LIGHTS> layers;
     for (i32 layer = 0; layer < _layerCount; ++layer)
-        matrices[layer] = _projections[layer].WorldToLightClip;
-    return _depthPass.Render({matrices.data(), static_cast<size_t>(_layerCount)}, casters, {}, profiling::markers::SPOT_SHADOW_MESH_DRAWS.Id);
+        layers[layer].WorldToLightClip = _projections[layer].WorldToLightClip;
+    return _depthPass.Render({layers.data(), static_cast<size_t>(_layerCount)}, casters, {}, profiling::markers::SPOT_SHADOW_MESH_DRAWS.Id);
 }
 
 void rei::render::SpotLightDepthMap::Dispose()
