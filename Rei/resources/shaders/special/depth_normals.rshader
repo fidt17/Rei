@@ -1,0 +1,21 @@
+#ifdef VERTEX
+    void main()
+    {
+        REI_CalculateFragPosAndNormal();
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform bool _ClipAlpha;
+    uniform sampler2D _MainTex;
+    uniform vec4 _Color = vec4(1.0);
+    uniform float _AlphaCutoff = 0.5;
+
+    void main()
+    {
+        if (_ClipAlpha) REI_ClipAlpha(REI_Sample(_MainTex).a * _Color.a, _AlphaCutoff);
+        float lengthSquared = dot(_Normal, _Normal);
+        vec3 normal = lengthSquared > 0.0 ? _Normal * inversesqrt(lengthSquared) : vec3(0.0);
+        FragColor = vec4(normal, 1.0);
+    }
+#endif

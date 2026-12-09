@@ -778,6 +778,8 @@
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Frame\LightSnapshot.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Frame\LightSelector.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.h" />
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.h" />
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\DepthNormalsPreview.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryMeshBatches.h" />
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryMeshPass.h" />
@@ -1045,6 +1047,8 @@
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Frame\LightCollector.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Frame\LightSelector.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\DepthNormalsPreview.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\LightingRenderModule.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\LightShaderBindings.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Overlay\OutlineRenderModule.cpp" />

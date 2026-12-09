@@ -5,6 +5,7 @@
 #include "Modules/Components/ActiveTag.h"
 #include "Modules/Render/FrameMeshCollector.h"
 #include "Modules/Render/FrameModelMatrices.h"
+#include "Modules/Render/Modules/Geometry/DepthNormalsPass.h"
 #include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
@@ -189,6 +190,73 @@ TEST_CASE("Alpha cutoff matches geometry and handles unavailable shadow shaders"
         }
         glDeleteFramebuffers(1, &shadowRead);
         shadows.Dispose();
+    });
+}
+
+TEST_CASE("Camera buffer pass preserves signed view normals and cutout depth", "[native][gl][camera-buffers][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const auto camera = MakeCamera(fixture);
+        camera->GetCamera().Get().SetPerspective(render::Perspective);
+        camera->OnBeforeRender();
+
+        const auto litShader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_CUTOUT_ASSET_ID);
+        const auto alphaShader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID);
+        const auto texture = fixture.Scene.Assets->CreateAsset<render::Texture>(1, 1, GL_RGBA, std::vector<u8>{255, 255, 255, 128});
+        render::Material cutout(litShader);
+        cutout.SetTexture("_MainTex", texture);
+        cutout.SetFloat("_AlphaCutoff", 0.25f);
+        const render::Material alpha(alphaShader);
+
+        const glm::vec3 normal{-0.6f, 0.0f, -0.8f};
+        render::Model model("camera buffer quad", render::Mesh("quad", {
+            {{-1, -1, 0}, normal, {0, 0}}, {{1, -1, 0}, normal, {1, 0}},
+            {{1, 1, 0}, normal, {1, 1}}, {{-1, 1, 0}, normal, {0, 1}}
+        }, {0, 1, 2, 0, 2, 3}));
+        model.PostLoad();
+        glm::mat4 nearTransform(1);
+        nearTransform[3].z = 3.0f;
+        glm::mat4 farTransform(1);
+        farTransform[3].z = 4.0f;
+        const std::array meshes{
+            render::FrameMesh{ecs::NULL_ENTITY, model, alpha, nearTransform},
+            render::FrameMesh{ecs::NULL_ENTITY, model, cutout, farTransform}
+        };
+
+        render::DepthNormalsPass pass;
+        u32 readTarget = 0;
+        glGenFramebuffers(1, &readTarget);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, readTarget);
+
+        const auto read = [&]
+        {
+            REQUIRE(pass.Render(meshes, *camera));
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, pass.GetDepthTexture(), 0);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, pass.GetNormalTexture(), 0);
+            glReadBuffer(GL_COLOR_ATTACHMENT0);
+            REQUIRE(glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+            std::array<f32, 4> rgba{};
+            f32 depth = -1;
+            glReadPixels(16, 16, 1, 1, GL_RGBA, GL_FLOAT, rgba.data());
+            glReadPixels(16, 16, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+            return std::pair{rgba, depth};
+        };
+
+        const auto [rgba, depth] = read();
+        const auto clip = camera->GetProjectionMatrix() * camera->GetViewMatrix() * farTransform[3];
+        const auto normalInView = glm::mat3(camera->GetViewMatrix()) * normal;
+        CHECK(std::abs(depth - (clip.z / clip.w * 0.5f + 0.5f)) < 0.0001f);
+        for (int axis = 0; axis < 3; ++axis) CHECK(std::abs(rgba[axis] - normalInView[axis]) < 0.001f);
+        CHECK(rgba[3] == 1.0f);
+
+        cutout.SetFloat("_AlphaCutoff", 0.75f);
+        const auto [clearNormals, clearDepth] = read();
+        CHECK(clearDepth == 1.0f);
+        CHECK(clearNormals == std::array<f32, 4>{});
+        CHECK(glGetError() == GL_NO_ERROR);
+        glDeleteFramebuffers(1, &readTarget);
     });
 }
 

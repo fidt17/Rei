@@ -16,5 +16,7 @@ public enum RenderMode
     SpotLightDepth = 7,
     SpotLightShadowMask = 8,
     DirectionalShadowCascades = 9,
-    LightingOnly = 10
+    LightingOnly = 10,
+    CameraDepth = 11,
+    CameraNormals = 12
 }

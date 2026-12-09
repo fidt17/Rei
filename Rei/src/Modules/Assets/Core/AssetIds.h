@@ -41,6 +41,8 @@
 #define REI_SHADER_SIMPLE_LIT_OPAQUE_ASSET_ID "rei_simple_lit_opaque.rshader"
 #define REI_SHADER_SIMPLE_LIT_CUTOUT_ASSET_ID "rei_simple_lit_cutout.rshader"
 #define REI_SHADER_SHADOW_CUTOUT_ASSET_ID "rei_shadow_cutout.rshader"
+#define REI_SHADER_DEPTH_NORMALS_ASSET_ID "rei_depth_normals.rshader"
+#define REI_SHADER_DEPTH_NORMALS_PREVIEW_ASSET_ID "rei_depth_normals_preview.rshader"
 #define REI_SHADER_COLOR_ASSET_ID "rei_color.rshader"
 #define REI_SHADER_COLOR_OPAQUE_ASSET_ID "rei_color_opaque.rshader"
 #define REI_SHADER_SPRITE_ASSET_ID "rei_sprite.rshader"

@@ -129,6 +129,10 @@ void rei::render::DefaultRenderScenario::RenderScene(const RenderMode mode)
         case RenderMode::Depth:
             RenderInDepthMode();
             break;
+        case RenderMode::CameraDepth:
+        case RenderMode::CameraNormals:
+            RenderCameraBuffers(mode);
+            break;
         default:
             RenderShadowedScene(mode);
             break;
@@ -273,6 +277,24 @@ void rei::render::DefaultRenderScenario::RenderInDepthMode() const
     _uiRenderModule->Render();
 }
 
+void rei::render::DefaultRenderScenario::RenderCameraBuffers(const RenderMode mode)
+{
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    const FrameModelMatrices::Scope matrices(_modelMatrices);
+    const auto meshes = _frameMeshes.Collect(_modelMatrices);
+    const bool rendered = _depthNormals.Render(meshes, *_cameraModule);
+    _frameMeshes.Clear();
+
+    SetBackgroundColor(Color(0, 0, 0, 1));
+    ClearScreen();
+    glViewport(0, 0, _cameraModule->GetWidth(), _cameraModule->GetHeight());
+    if (!rendered) return;
+
+    const bool normals = mode == CameraNormals;
+    const auto texture = normals ? _depthNormals.GetNormalTexture() : _depthNormals.GetDepthTexture();
+    _depthNormalsPreview.Render(texture, _cameraModule->GetProjectionMatrix(), normals);
+}
+
 void rei::render::DefaultRenderScenario::RenderSpotLightPreview(const RenderMode mode)
 {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -285,6 +307,7 @@ void rei::render::DefaultRenderScenario::RenderSpotLightPreview(const RenderMode
 void rei::render::DefaultRenderScenario::Dispose()
 {
     _lighting->Dispose();
+    _depthNormals.Dispose();
     _gpuScene.Dispose();
     _gpuGeometry.Dispose();
     _gpuOverlayGeometry.Dispose();

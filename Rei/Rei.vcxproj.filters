@@ -64,9 +64,21 @@
     <ClCompile Include="src\Modules\Render\Modules\CameraModule.cpp">
       <Filter>src\Modules\Render\Modules</Filter>
     </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.h">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Modules\Render\Modules\Overlay\DepthNormalsPreview.h">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClInclude>
     <ClInclude Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.h">
       <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClInclude>
+    <ClCompile Include="src\Modules\Render\Modules\Geometry\DepthNormalsPass.cpp">
+      <Filter>src\Modules\Render\Modules\Geometry</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Modules\Overlay\DepthNormalsPreview.cpp">
+      <Filter>src\Modules\Render\Modules\Overlay</Filter>
+    </ClCompile>
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryRenderModule.cpp">
       <Filter>src\Modules\Render\Modules\Geometry</Filter>
     </ClCompile>

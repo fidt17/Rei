@@ -11,11 +11,13 @@
 #include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Modules/Overlay/BVHRenderModule.h"
 #include "Modules/Render/Modules/CameraModule.h"
+#include "Modules/Render/Modules/Geometry/DepthNormalsPass.h"
 #include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
 #include "Modules/Render/Modules/Overlay/Gizmos.h"
 #include "Modules/Render/Modules/Overlay/GridRenderModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
 #include "Modules/Render/Modules/Overlay/DebugOverlayModule.h"
+#include "Modules/Render/Modules/Overlay/DepthNormalsPreview.h"
 #include "Modules/Render/Modules/Overlay/OutlineRenderModule.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
@@ -49,6 +51,7 @@ namespace rei::render
 
         void RenderInWireframeMode(RenderMode mode) const;
         void RenderInDepthMode() const;
+        void RenderCameraBuffers(RenderMode mode);
         void RenderSpotLightPreview(RenderMode mode);
 
     public:
@@ -67,6 +70,8 @@ namespace rei::render
         FrameMeshCollector _frameMeshes;
         std::shared_ptr<LightingRenderModule> _lighting;
         GeometryRenderModule _geometry;
+        DepthNormalsPass _depthNormals;
+        DepthNormalsPreview _depthNormalsPreview;
         std::shared_ptr<OutlineRenderModule> _outline;
         std::shared_ptr<PostProcessingModule> _postProcessingModule;
         std::shared_ptr<GridRenderModule> _gridRenderModule;

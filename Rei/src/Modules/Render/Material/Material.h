@@ -59,6 +59,7 @@ namespace rei::render
 
         friend class GeometryMeshPass;
         friend class ShadowDepthPass;
+        friend class DepthNormalsPass;
         void Use(const Shader& shader) const;
         void SyncShaderBindings(const Shader& shader) const;
         const assets::AssetRef<Texture>& GetWhiteFallbackTexture() const;

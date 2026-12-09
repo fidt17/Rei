@@ -50,6 +50,8 @@ namespace rei::tests
             {REI_SHADER_ERROR_ASSET_ID, "shaders/special/error.rshader"},
             {REI_SHADER_LIGHT_SOURCE_ASSET_ID, "shaders/special/light_source.rshader"},
             {REI_SHADER_DEPTH_ASSET_ID, "shaders/special/depth.rshader"},
+            {REI_SHADER_DEPTH_NORMALS_ASSET_ID, "shaders/special/depth_normals.rshader"},
+            {REI_SHADER_DEPTH_NORMALS_PREVIEW_ASSET_ID, "shaders/special/depth_normals_preview.rshader"},
             {REI_SHADER_DIRECTIONAL_CASCADES_ASSET_ID, "shaders/special/directional_cascades.rshader"},
             {REI_SHADER_ALPHA_OUTLINE_ASSET_ID, "shaders/post_processing/post_processing_alpha_outline.rshader"},
             {REI_SHADER_EDITOR_GRID_ASSET_ID, "shaders/editor/editor_grid.rshader"},

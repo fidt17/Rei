@@ -1,0 +1,36 @@
+#ifdef VERTEX
+    void main()
+    {
+        gl_Position = vec4(aPos.xy, 0.0, 1.0);
+        _TexCoords = aTexCoords;
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform sampler2D _Buffer;
+    uniform bool _ShowNormals;
+    uniform mat4 _InverseProjection;
+
+    void main()
+    {
+        vec4 value = REI_Sample(_Buffer);
+        if (_ShowNormals)
+        {
+            FragColor = vec4(value.a > 0.0 ? value.xyz * 0.5 + 0.5 : vec3(0.0), 1.0);
+            return;
+        }
+
+        if (value.r >= 1.0)
+        {
+            FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+        }
+
+        vec3 clip = vec3(_TexCoords, value.r) * 2.0 - 1.0;
+        vec4 view = _InverseProjection * vec4(clip, 1.0);
+        float distance = abs(view.z / view.w);
+        // Keep depth differences visible in scenes with a distant far plane.
+        float brightness = 1.0 / (1.0 + distance / 10.0);
+        FragColor = vec4(vec3(brightness), 1.0);
+    }
+#endif

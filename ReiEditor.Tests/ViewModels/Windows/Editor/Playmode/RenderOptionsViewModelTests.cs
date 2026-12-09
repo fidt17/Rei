@@ -25,6 +25,8 @@ public sealed class RenderOptionsViewModelTests
     [InlineData("Spot Light Shadow Mask", RenderMode.SpotLightShadowMask)]
     [InlineData("Directional Shadow Cascades", RenderMode.DirectionalShadowCascades)]
     [InlineData("Lighting Only", RenderMode.LightingOnly)]
+    [InlineData("Camera Depth", RenderMode.CameraDepth)]
+    [InlineData("Camera Normals", RenderMode.CameraNormals)]
     [InlineData("Grayscale", RenderMode.Grayscale)]
     [InlineData("Inversion", RenderMode.Inversion)]
     [InlineData("BVH", RenderMode.BVH)]
