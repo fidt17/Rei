@@ -34,6 +34,7 @@ namespace rei::render
                     if (directive == "#pragma rei mesh_instancing") pragmas.MeshInstancing = true;
                     else if (directive == "#pragma rei blend opaque") pragmas.BlendMode = ShaderBlendMode::Opaque;
                     else if (directive == "#pragma rei blend alpha") pragmas.BlendMode = ShaderBlendMode::Alpha;
+                    else if (directive == "#pragma rei blend cutout") pragmas.BlendMode = ShaderBlendMode::Cutout;
                     else throw std::runtime_error("Unknown Rei shader pragma: " + std::string(directive));
                     std::fill_n(content.begin() + start, line.size(), ' ');
                 }

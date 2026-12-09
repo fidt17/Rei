@@ -15,7 +15,8 @@ namespace rei::render
         for (const auto& mesh : meshes)
         {
             if (!mesh.DrawMaterial.UseDepth()) continue;
-            _casters.push_back({mesh.ModelAsset.GetMeshes(), mesh.ModelMatrix, mesh.ModelAsset.GetBounds()});
+            auto& caster = _casters.emplace_back(mesh.ModelAsset.GetMeshes(), mesh.ModelMatrix, mesh.ModelAsset.GetBounds());
+            if (mesh.DrawMaterial.GetShader().GetBlendMode() == ShaderBlendMode::Cutout) caster.CutoutMaterial = mesh.DrawMaterial;
         }
         profiling::Count(profiling::markers::SHADOW_CASTERS.Id, _casters.size());
         return _casters;

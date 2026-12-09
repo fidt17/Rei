@@ -61,7 +61,7 @@ namespace rei::render
 
     bool GeometryMeshBatches::CanReorder(const Material& material)
     {
-        return material.UseDepth() && material.GetShader().GetBlendMode() == ShaderBlendMode::Opaque;
+        return material.UseDepth() && material.GetShader().GetBlendMode() != ShaderBlendMode::Alpha;
     }
 
     void GeometryMeshBatches::GroupCompatibleMeshes(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)

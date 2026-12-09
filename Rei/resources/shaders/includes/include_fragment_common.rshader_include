@@ -200,6 +200,11 @@ vec4 REI_Sample(sampler2D sampler)
     return texture(sampler, _TexCoords);
 }
 
+void REI_ClipAlpha(float alpha, float cutoff)
+{
+    if (alpha < clamp(cutoff, 0.0, 1.0)) discard;
+}
+
 vec4 REI_ShadeSimpleLit(sampler2D mainTexture, vec4 tint, float shininess)
 {
     vec3 ambient = REI_CalculateAmbientLight().rgb;

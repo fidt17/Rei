@@ -1,0 +1,22 @@
+#pragma rei blend opaque
+
+#ifdef VERTEX
+    uniform mat4 _ModelToLightClip;
+
+    void main()
+    {
+        gl_Position = _ModelToLightClip * vec4(aPos, 1.0);
+        _TexCoords = aTexCoords;
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform vec4 _Color = vec4(1.0);
+    uniform sampler2D _MainTex;
+    uniform float _AlphaCutoff = 0.5;
+
+    void main()
+    {
+        REI_ClipAlpha(REI_Sample(_MainTex).a * _Color.a, _AlphaCutoff);
+    }
+#endif

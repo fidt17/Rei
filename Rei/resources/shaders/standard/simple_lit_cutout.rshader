@@ -1,0 +1,23 @@
+#pragma rei mesh_instancing
+#pragma rei blend cutout
+
+#ifdef VERTEX
+    void main()
+    {
+        REI_CalculateFragPosAndNormal();
+        REI_CalculatePointLightPositions();
+    }
+#endif
+
+#ifdef FRAGMENT
+    uniform float _Shininess = 32.0;
+    uniform vec4 _Color = vec4(1.0);
+    uniform sampler2D _MainTex;
+    uniform float _AlphaCutoff = 0.5;
+
+    void main()
+    {
+        REI_ClipAlpha(REI_Sample(_MainTex).a * _Color.a, _AlphaCutoff);
+        FragColor = vec4(REI_ShadeSimpleLit(_MainTex, _Color, _Shininess).rgb, 1.0);
+    }
+#endif

@@ -46,8 +46,16 @@ namespace rei::render
         LayerResult RenderLayer(i32 layerIndex, const ShadowProjection& projection, std::span<const ShadowCaster> casters);
         u64 BuildBatches(const ShadowProjection& projection, std::span<const ShadowCaster> casters);
         u64 DrawBatches() const;
+        u64 DrawCutouts() const;
+
+        struct ProjectedCutout
+        {
+            std::reference_wrapper<const ShadowCaster> Caster;
+            glm::mat4 ModelToLightClip;
+        };
 
         MeshBatchBuilder _batches;
+        std::vector<ProjectedCutout> _cutouts;
         i32 _resolution;
         i32 _layerCapacity;
         DepthMode _depthMode;

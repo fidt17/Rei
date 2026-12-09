@@ -2,6 +2,7 @@
 #include "ShadowDepthPass.h"
 #include "Common/Profiling/ProfileMarkers.h"
 #include "ShadowCasterList.h"
+#include "Modules/Render/Material/Material.h"
 #include "Modules/Render/Mesh/Mesh.h"
 #include "Modules/Render/Shaders/Shader.h"
 #include "Modules/Render/Shaders/ShaderUtility.h"
@@ -181,12 +182,15 @@ rei::render::ShadowDepthPass::LayerResult rei::render::ShadowDepthPass::RenderLa
     glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
     const auto culled = BuildBatches(projection, casters);
     const auto draws = DrawBatches();
+    const auto totalDraws = draws + DrawCutouts();
     _batches.Clear();
+    _cutouts.clear();
+    profiling::Count(profiling::markers::SHADOW_MESH_DRAWS.Id, totalDraws);
 
     const auto submitted = casters.size() - culled;
     profiling::Count(profiling::markers::SHADOW_CASTER_SUBMISSIONS.Id, submitted);
     if (culled > 0) profiling::Count(profiling::markers::SHADOW_CULLED_CASTERS.Id, culled);
-    return {submitted, draws};
+    return {submitted, totalDraws};
 }
 
 u64 rei::render::ShadowDepthPass::BuildBatches(const ShadowProjection& projection, const std::span<const ShadowCaster> casters)
@@ -206,7 +210,8 @@ u64 rei::render::ShadowDepthPass::BuildBatches(const ShadowProjection& projectio
             ++culled;
             continue;
         }
-        for (const auto& mesh : caster.Meshes) _batches.Add(mesh, modelToLightClip);
+        if (caster.CutoutMaterial) _cutouts.push_back({caster, modelToLightClip});
+        else for (const auto& mesh : caster.Meshes) _batches.Add(mesh, modelToLightClip);
         instances += caster.Meshes.size();
     }
     profiling::Count(profiling::markers::SHADOW_MESH_INSTANCES.Id, instances);
@@ -244,7 +249,26 @@ u64 rei::render::ShadowDepthPass::DrawBatches() const
             }
         }
     }
-    profiling::Count(profiling::markers::SHADOW_MESH_DRAWS.Id, draws);
+    return draws;
+}
+
+u64 rei::render::ShadowDepthPass::DrawCutouts() const
+{
+    if (_cutouts.empty()) return 0;
+
+    REI_PROFILE_SCOPE(profiling::markers::SHADOW_MESH_SUBMIT.Id);
+    const auto shader = GetAssetManager().GetById<Shader>(REI_SHADER_SHADOW_CUTOUT_ASSET_ID);
+    Shader::InvalidateProgramBinding();
+
+    u64 draws = 0;
+    for (const auto& [projectedCaster, modelToLightClip] : _cutouts)
+    {
+        const auto& caster = projectedCaster.get();
+        caster.CutoutMaterial->get().Use(*shader.Get());
+        shader->SetMatrix4f("_ModelToLightClip", modelToLightClip);
+        for (const auto& mesh : caster.Meshes) mesh.Render();
+        draws += caster.Meshes.size();
+    }
     return draws;
 }
 

@@ -5,6 +5,7 @@ namespace rei::render
     enum class ShaderBlendMode
     {
         Alpha,
-        Opaque
+        Opaque,
+        Cutout
     };
 }

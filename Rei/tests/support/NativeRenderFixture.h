@@ -44,6 +44,8 @@ namespace rei::tests
             {REI_SHADER_TEXT_ASSET_ID, "shaders/standard/text.rshader"},
             {REI_SHADER_SIMPLE_LIT_ASSET_ID, "shaders/standard/simple_lit.rshader"},
             {REI_SHADER_SIMPLE_LIT_OPAQUE_ASSET_ID, "shaders/standard/simple_lit_opaque.rshader"},
+            {REI_SHADER_SIMPLE_LIT_CUTOUT_ASSET_ID, "shaders/standard/simple_lit_cutout.rshader"},
+            {REI_SHADER_SHADOW_CUTOUT_ASSET_ID, "shaders/special/shadow_cutout.rshader"},
             {REI_SHADER_SPRITE_ASSET_ID, "shaders/standard/sprite.rshader"},
             {REI_SHADER_ERROR_ASSET_ID, "shaders/special/error.rshader"},
             {REI_SHADER_LIGHT_SOURCE_ASSET_ID, "shaders/special/light_source.rshader"},

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ReiEditor.Models.Services.Render;
 
@@ -8,7 +9,7 @@ namespace ReiEditor.Models.Services.Assets.Shaders;
 public class ShaderUniformParser : IShaderUniformParser
 {
     private static readonly Regex UniformRegex = new(
-        @"uniform\s+(?:(?:lowp|mediump|highp)\s+)?(?<type>[A-Za-z0-9_]+)\s+(?<name>[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]+\])?)\s*(?:=\s*[^;]+)?;",
+        @"uniform\s+(?:(?:lowp|mediump|highp)\s+)?(?<type>[A-Za-z0-9_]+)\s+(?<name>[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]+\])?)\s*(?:=\s*(?<initializer>[^;]+))?;",
         RegexOptions.Compiled);
 
     private static readonly Regex CommentsRegex = new(
@@ -30,7 +31,12 @@ public class ShaderUniformParser : IShaderUniformParser
             var name = match.Groups["name"].Value.Trim();
             if (string.IsNullOrWhiteSpace(sourceType) || string.IsNullOrWhiteSpace(name)) continue;
 
-            uniforms.Add(new ShaderUniformInfo(name, sourceType, MapType(sourceType)));
+            var type = MapType(sourceType);
+            var initializer = match.Groups["initializer"].Value;
+            float? floatDefault = type == ShaderUniformType.Float
+                && float.TryParse(initializer, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                && float.IsFinite(value) ? value : null;
+            uniforms.Add(new ShaderUniformInfo(name, sourceType, type) { FloatDefault = floatDefault });
         }
 
         return uniforms;

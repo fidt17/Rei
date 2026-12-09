@@ -31,6 +31,21 @@ public sealed class ShaderUniformParserTests
     }
 
     /// <summary>
+    /// An unset material property displays the shader literal, and an explicit zero overrides it.
+    /// </summary>
+    [Theory]
+    [InlineData("0.5", null, 0.5f)]
+    [InlineData("5e-1", "0", 0f)]
+    [InlineData("SOME_CONSTANT", null, 0f)]
+    public void DisplaysLiteralFloatDefaultForUnsetMaterialProperty(string initializer, string? materialValue, float expected)
+    {
+        var uniform = Assert.Single(new ShaderUniformParser().ParseUniforms($"uniform float _AlphaCutoff = {initializer};"));
+        var property = MaterialShaderPropertyUtils.CreateSerializedProperty(uniform, materialValue);
+
+        Assert.Equal(expected, Assert.IsType<float>(property.Value));
+    }
+
+    /// <summary>
     /// Separate block and line comments cannot hide intervening declarations or expose commented declarations.
     /// </summary>
     [Fact]

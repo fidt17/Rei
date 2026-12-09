@@ -8,6 +8,8 @@
 #include "Modules/Render/Modules/Geometry/GeometryRenderModule.h"
 #include "Modules/Render/Modules/UIRenderModule.h"
 #include "Modules/Render/Modules/Lighting/LightingRenderModule.h"
+#include "Modules/Render/Modules/Lighting/Shadows/Depth/ShadowCasterList.h"
+#include "Modules/Render/Modules/Lighting/Shadows/Depth/ShadowDepthPass.h"
 #include "Modules/Render/Modules/PostProcessingModule.h"
 #include "Modules/Render/RenderScenario/DefaultRenderScenario.h"
 #include "Modules/Render/Renderer.h"
@@ -125,6 +127,65 @@ namespace
             REQUIRE(color == std::array<f32, 4>{0, 0, 0, 1});
         }
     }
+}
+
+TEST_CASE("Alpha cutoff matches geometry and shadow depth", "[native][gl][shader][alpha-cutout][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        const auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_CUTOUT_ASSET_ID);
+        const auto texture = fixture.Scene.Assets->CreateAsset<render::Texture>(1, 1, GL_RGBA, std::vector<u8>{255, 255, 255, 128});
+        render::Material material(shader);
+        material.SetTexture("_MainTex", texture);
+        render::Model model("test quad", render::Mesh("quad", {
+            {{-0.5f, -0.5f, 0}, {0, 0, 1}, {0, 0}}, {{0.5f, -0.5f, 0}, {0, 0, 1}, {1, 0}},
+            {{0.5f, 0.5f, 0}, {0, 0, 1}, {1, 1}}, {{-0.5f, 0.5f, 0}, {0, 0, 1}, {0, 1}}
+        }, {0, 1, 2, 0, 2, 3}));
+        model.PostLoad();
+        const auto& mesh = model.GetMeshes().front();
+        const glm::mat4 identity(1);
+        const std::array frameMeshes{render::FrameMesh{ecs::NULL_ENTITY, model, material, identity}};
+        const std::array projections{render::ShadowProjection{identity, {}, {}}};
+        render::ShadowCasterList casters;
+        render::ShadowDepthPass shadows(32, 1);
+        render::FrameBuffer target(32, 32);
+
+        u32 shadowRead = 0;
+        glGenFramebuffers(1, &shadowRead);
+        const auto readDepth = []
+        {
+            f32 depth = -1;
+            glReadPixels(16, 16, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+            return depth;
+        };
+        for (const auto cutoff : {0.75f, 0.25f, 0.75f})
+        {
+            CAPTURE(cutoff);
+            material.SetFloat("_AlphaCutoff", cutoff);
+            const auto expectedDepth = cutoff > 0.5f ? 1.0f : 0.5f;
+
+            target.EnableBuffer(32, 32);
+            glViewport(0, 0, 32, 32);
+            glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_TRUE);
+            constexpr f32 emptyDepth = 1.0f;
+            glClearBufferfv(GL_DEPTH, 0, &emptyDepth);
+            material.Use();
+            shader->SetViewMatrices(identity, identity, identity);
+            mesh.Render();
+            CHECK(std::abs(readDepth() - expectedDepth) < 0.0001f);
+
+            REQUIRE(shadows.Render(projections, casters.Collect(frameMeshes)));
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, shadowRead);
+            glFramebufferTextureLayer(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadows.GetTexture(), 0, 0);
+            glReadBuffer(GL_NONE);
+            REQUIRE(glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+            CHECK(std::abs(readDepth() - expectedDepth) < 0.0001f);
+        }
+        glDeleteFramebuffers(1, &shadowRead);
+        shadows.Dispose();
+    });
 }
 
 TEST_CASE("MESH_SHADER01 custom shader opts into mesh instancing and preserves normal rendering", "[native][gl][shader][mesh-instancing][isolated]")

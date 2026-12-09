@@ -15,7 +15,7 @@ public static class MaterialShaderPropertyUtils
     {
         return uniform.Type switch
         {
-            ShaderUniformType.Float => CreateFloatProperty(uniform.Name, uniform.SourceType, rawValue),
+            ShaderUniformType.Float => CreateFloatProperty(uniform, rawValue),
             ShaderUniformType.Integer => CreateIntegerProperty(uniform.Name, uniform.SourceType, rawValue),
             ShaderUniformType.Color => CreateColorProperty(uniform.Name, rawValue),
             ShaderUniformType.Texture => CreateTextureProperty(uniform.Name, rawValue),
@@ -50,10 +50,10 @@ public static class MaterialShaderPropertyUtils
         };
     }
 
-    private static SerializedProperty CreateFloatProperty(string propertyName, string sourceType, object? rawValue)
+    private static SerializedProperty CreateFloatProperty(ShaderUniformInfo uniform, object? rawValue)
     {
-        var value = ConvertToFloat(rawValue, 0f);
-        return new SerializedProperty(propertyName, SerializedTypeEnum.Float, value, sourceType, null);
+        var value = ConvertToFloat(rawValue, uniform.FloatDefault ?? 0f);
+        return new SerializedProperty(uniform.Name, SerializedTypeEnum.Float, value, uniform.SourceType, null);
     }
 
     private static SerializedProperty CreateIntegerProperty(string propertyName, string sourceType, object? rawValue)
