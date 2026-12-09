@@ -14,6 +14,7 @@ namespace rei::render
             std::string Fragment;
             std::string MeshInstancedVertex;
             ShaderBlendMode BlendMode;
+            bool LightingOnly;
         };
 
         REI_API static ShaderGenerator& GetInstance();

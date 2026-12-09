@@ -22,7 +22,7 @@ namespace rei::tests
         return bytes;
     }
 
-    inline void PrepareRenderResources(TemporaryDirectory& files)
+    inline void PackRenderResources(TemporaryDirectory& files, const bool cutoutShadows)
     {
         // Copy only the checked-in shader text; never read or mutate a user's pack.
         const auto resources = std::filesystem::absolute(std::filesystem::path(__FILE__)).parent_path().parent_path().parent_path() / "resources";
@@ -59,7 +59,10 @@ namespace rei::tests
             {REI_SHADER_FXAA_ASSET_ID, "shaders/post_processing/post_processing_fxaa.rshader"},
             {REI_SHADER_GRAYSCALE_ASSET_ID, "shaders/post_processing/post_processing_grayscale.rshader"},
             {REI_SHADER_INVERSION_ASSET_ID, "shaders/post_processing/post_processing_inversion.rshader"}
-        }) pack.push_back({id, id, source(path)});
+        })
+        {
+            if (cutoutShadows || id != REI_SHADER_SHADOW_CUTOUT_ASSET_ID) pack.push_back({id, id, source(path)});
+        }
         for (const auto& [id, shader] : std::vector<std::pair<std::string, std::string>>{
             {REI_IMAGE_MATERIAL_ID, "rei_image.rshader"}, {REI_COLOR_MATERIAL_ID, REI_SHADER_COLOR_ASSET_ID},
             {REI_SPRITE_MATERIAL_ID, REI_SHADER_SPRITE_ASSET_ID},
@@ -79,6 +82,11 @@ namespace rei::tests
         WriteAssetPack(files, pack);
     }
 
+    inline void PrepareRenderResources(TemporaryDirectory& files)
+    {
+        PackRenderResources(files, true);
+    }
+
     class NativeRenderFixture
     {
     public:
@@ -87,7 +95,8 @@ namespace rei::tests
         std::shared_ptr<api::EditorEventsRelay> Relay = std::make_shared<api::EditorEventsRelay>();
         std::shared_ptr<common::diagnostics::DiagnosticsService> Diagnostics = std::make_shared<common::diagnostics::DiagnosticsService>();
 
-        NativeRenderFixture() : Scene(PrepareRenderResources)
+        explicit NativeRenderFixture(const bool cutoutShadows = true)
+            : Scene([cutoutShadows](TemporaryDirectory& files) { PackRenderResources(files, cutoutShadows); })
         {
             Services::GetInstance()->SetEditorEventsRelay(Relay);
             Services::GetInstance()->SetDiagnostics(Diagnostics);

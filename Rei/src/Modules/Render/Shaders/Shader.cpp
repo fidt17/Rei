@@ -35,6 +35,7 @@ namespace rei::render
         _fragmentSource = std::move(sources.Fragment);
         _meshInstancedVertexSource = std::move(sources.MeshInstancedVertex);
         _blendMode = sources.BlendMode;
+        _supportsLightingOnly = sources.LightingOnly;
     }
 
     Shader::Shader(Shader&& other) noexcept
@@ -52,7 +53,10 @@ namespace rei::render
           _meshInstancedVertexSource(std::move(other._meshInstancedVertexSource)),
           _blendMode(other._blendMode),
           _meshInstancedVariant(std::move(other._meshInstancedVariant)),
-          _meshInstancingChecked(std::exchange(other._meshInstancingChecked, false))
+          _meshInstancingChecked(std::exchange(other._meshInstancingChecked, false)),
+          _supportsLightingOnly(other._supportsLightingOnly),
+          _lightingOnlyVariant(std::move(other._lightingOnlyVariant)),
+          _lightingOnlyChecked(std::exchange(other._lightingOnlyChecked, false))
     {
         other._id = 0;
         other._programRevision = 0;
@@ -81,6 +85,9 @@ namespace rei::render
         _blendMode = other._blendMode;
         _meshInstancedVariant = std::move(other._meshInstancedVariant);
         _meshInstancingChecked = std::exchange(other._meshInstancingChecked, false);
+        _supportsLightingOnly = other._supportsLightingOnly;
+        _lightingOnlyVariant = std::move(other._lightingOnlyVariant);
+        _lightingOnlyChecked = std::exchange(other._lightingOnlyChecked, false);
         _locations = std::move(other._locations);
         _uniformNamesByType = std::move(other._uniformNamesByType);
         other._id = 0;
@@ -257,6 +264,8 @@ namespace rei::render
     {
         _meshInstancedVariant.reset();
         _meshInstancingChecked = false;
+        _lightingOnlyVariant.reset();
+        _lightingOnlyChecked = false;
         if (_id != 0) glDeleteProgram(_id);
         _id = 0;
         _programRevision = 0;
@@ -411,6 +420,7 @@ namespace rei::render
         instance._fragmentSource = source._fragmentSource;
         instance._meshInstancedVertexSource = source._meshInstancedVertexSource;
         instance._blendMode = source._blendMode;
+        instance._supportsLightingOnly = source._supportsLightingOnly;
         instance.PostLoad();
         
         return instance;

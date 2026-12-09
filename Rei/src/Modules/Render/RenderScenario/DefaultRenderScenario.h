@@ -43,7 +43,7 @@ namespace rei::render
         void RenderHdrScene(std::span<const FrameMesh> meshes, RenderMode mode);
         void RenderDirectionalCascadePreview(std::span<const FrameMesh> meshes);
         void RenderSceneHelpers();
-        void RenderToScreen() const;
+        void RenderToScreen(RenderMode mode) const;
         void RenderSceneGeometry() const;
         void RenderUiAndOverlayGeometry() const;
 

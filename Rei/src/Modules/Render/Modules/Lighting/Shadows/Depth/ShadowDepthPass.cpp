@@ -252,19 +252,23 @@ u64 rei::render::ShadowDepthPass::DrawBatches() const
     return draws;
 }
 
-u64 rei::render::ShadowDepthPass::DrawCutouts() const
+u64 rei::render::ShadowDepthPass::DrawCutouts()
 {
     if (_cutouts.empty()) return 0;
 
+    if (!_cutoutShader.IsLoaded())
+        _cutoutShader = GetAssetManager().GetOptionalById<Shader>(REI_SHADER_SHADOW_CUTOUT_ASSET_ID);
+    const auto* shader = _cutoutShader.Get();
+    if (shader == nullptr) return 0;
+
     REI_PROFILE_SCOPE(profiling::markers::SHADOW_MESH_SUBMIT.Id);
-    const auto shader = GetAssetManager().GetById<Shader>(REI_SHADER_SHADOW_CUTOUT_ASSET_ID);
     Shader::InvalidateProgramBinding();
 
     u64 draws = 0;
     for (const auto& [projectedCaster, modelToLightClip] : _cutouts)
     {
         const auto& caster = projectedCaster.get();
-        caster.CutoutMaterial->get().Use(*shader.Get());
+        caster.CutoutMaterial->get().Use(*shader);
         shader->SetMatrix4f("_ModelToLightClip", modelToLightClip);
         for (const auto& mesh : caster.Meshes) mesh.Render();
         draws += caster.Meshes.size();
@@ -301,6 +305,7 @@ void rei::render::ShadowDepthPass::Unbind()
 void rei::render::ShadowDepthPass::Dispose()
 {
     Unbind();
+    _cutoutShader = assets::AssetRef<Shader>{};
     glDeleteFramebuffers(1, &_framebuffer);
     glDeleteTextures(1, &_texture);
     glDeleteProgram(_program);

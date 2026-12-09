@@ -38,12 +38,12 @@ namespace rei::render
     {
     }
 
-    void GeometryRenderModule::RenderScene(const std::span<const FrameMesh> meshes, const i32 minSortingOrder, const i32 maxSortingOrder)
+    void GeometryRenderModule::RenderScene(const std::span<const FrameMesh> meshes, const i32 minSortingOrder, const i32 maxSortingOrder, const bool lightingOnly)
     {
         const GeometrySortingRange range{minSortingOrder, maxSortingOrder};
         GeometryDrawState drawState(_camera, _lighting);
         CollectVisibleMeshes(meshes, range);
-        _meshPass.Render(_visibleMeshes, range, _camera.GetViewMatrix(), drawState);
+        _meshPass.Render(_visibleMeshes, range, _camera.GetViewMatrix(), drawState, lightingOnly);
         _visibleMeshes.clear();
         RenderComponents<SpriteRenderer>(range, drawState);
     }

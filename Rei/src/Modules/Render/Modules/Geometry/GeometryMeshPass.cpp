@@ -10,9 +10,9 @@
 namespace rei::render
 {
     void GeometryMeshPass::Render(const std::span<const FrameMesh> meshes, const GeometrySortingRange range,
-        const glm::mat4& view, GeometryDrawState& drawState)
+        const glm::mat4& view, GeometryDrawState& drawState, const bool lightingOnly)
     {
-        _batches.Build(meshes, range);
+        _batches.Build(meshes, range, lightingOnly);
         const auto commands = _draws.Build(meshes, range, view, _batches);
         _batches.UploadMatrices();
 
@@ -27,7 +27,11 @@ namespace rei::render
                 instancedMeshes += command.Batch->Members.size();
             }
             else
-                individualDraws += RenderMesh(object, object.DrawMaterial, drawState);
+            {
+                const auto& material = object.DrawMaterial;
+                const auto& shader = material.GetShader();
+                individualDraws += RenderMesh(object, material, lightingOnly ? shader.GetLightingOnlyVariant() : shader, drawState);
+            }
         }
 
         const auto batchCount = _batches.GetBatchCount();
@@ -43,7 +47,7 @@ namespace rei::render
     {
         for (const auto& mesh : meshes)
         {
-            if (range.Contains(mesh.DrawMaterial.GetSortingOrder())) RenderMesh(mesh, material, drawState);
+            if (range.Contains(mesh.DrawMaterial.GetSortingOrder())) RenderMesh(mesh, material, material.GetShader(), drawState);
         }
     }
 
@@ -54,11 +58,11 @@ namespace rei::render
         first.ModelAsset.GetMeshes().front().RenderUploadedInstances(batch.MatrixOffset, batch.Members.size());
     }
 
-    size_t GeometryMeshPass::RenderMesh(const FrameMesh& object, const Material& material, GeometryDrawState& drawState)
+    size_t GeometryMeshPass::RenderMesh(const FrameMesh& object, const Material& material, const Shader& shader, GeometryDrawState& drawState)
     {
         const auto& submeshes = object.ModelAsset.GetMeshes();
-        drawState.ApplyObject(material.GetShader(), object.ModelMatrix, object.ModelAsset.GetBounds(), object.Entity);
-        material.Use();
+        drawState.ApplyObject(shader, object.ModelMatrix, object.ModelAsset.GetBounds(), object.Entity);
+        material.Use(shader);
         for (const auto& mesh : submeshes) mesh.Render();
         return submeshes.size();
     }

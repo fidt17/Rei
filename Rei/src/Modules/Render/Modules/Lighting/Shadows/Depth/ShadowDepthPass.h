@@ -2,11 +2,13 @@
 #include "ShadowProjection.h"
 #include "Common/Primitives.h"
 #include "Common/Profiling/GpuTimer.h"
+#include "Modules/Assets/Core/AssetRef.h"
 #include "Modules/Render/Batching/MeshBatchBuilder.h"
 #include <span>
 
 namespace rei::render
 {
+    class Shader;
     struct ShadowCaster;
 
     class ShadowDepthPass
@@ -46,7 +48,7 @@ namespace rei::render
         LayerResult RenderLayer(i32 layerIndex, const ShadowProjection& projection, std::span<const ShadowCaster> casters);
         u64 BuildBatches(const ShadowProjection& projection, std::span<const ShadowCaster> casters);
         u64 DrawBatches() const;
-        u64 DrawCutouts() const;
+        u64 DrawCutouts();
 
         struct ProjectedCutout
         {
@@ -56,6 +58,7 @@ namespace rei::render
 
         MeshBatchBuilder _batches;
         std::vector<ProjectedCutout> _cutouts;
+        assets::AssetRef<Shader> _cutoutShader;
         i32 _resolution;
         i32 _layerCapacity;
         DepthMode _depthMode;

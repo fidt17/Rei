@@ -41,7 +41,7 @@ namespace rei::render
         OutputState _overlayOutput;
         OutputState _grayscaleOutput;
         OutputState _inversionOutput;
-        OutputState* _activeOutput = nullptr;
+        const Shader* _activeShader = nullptr;
         std::shared_ptr<CameraModule> _cameraModule;
         assets::AssetRef<Shader> _fxaaShader;
         std::optional<FrameBuffer> _fxaaInput;

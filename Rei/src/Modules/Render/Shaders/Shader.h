@@ -69,6 +69,7 @@ namespace rei::render
         ShaderBlendMode GetBlendMode() const { return _blendMode; }
         bool SupportsMeshInstancing() const { return !_meshInstancedVertexSource.empty(); }
         const Shader* GetMeshInstancedVariant() const;
+        const Shader& GetLightingOnlyVariant() const;
 
         static REI_API Shader CreateInstanceFrom(const Shader& source);
         
@@ -85,6 +86,7 @@ namespace rei::render
             std::array<f32, 16> FloatDefault{};
         };
 
+        std::unique_ptr<Shader> CreateVariant(const std::string& vertex, std::string fragment) const;
         void CacheUniformNames();
         u64 GetUniformCacheRevision() const;
         void TrackMaterialUniform(i32 location, UniformValueCache::Kind kind) const;
@@ -113,5 +115,8 @@ namespace rei::render
         ShaderBlendMode _blendMode = ShaderBlendMode::Alpha;
         mutable std::unique_ptr<Shader> _meshInstancedVariant;
         mutable bool _meshInstancingChecked = false;
+        bool _supportsLightingOnly = false;
+        mutable std::unique_ptr<Shader> _lightingOnlyVariant;
+        mutable bool _lightingOnlyChecked = false;
     };
 }

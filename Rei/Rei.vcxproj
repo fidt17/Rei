@@ -917,7 +917,7 @@
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryDrawList.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryDrawState.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Geometry\GeometryMeshBatches.cpp" />
-    <ClCompile Include="src\Modules\Render\Shaders\MeshShaderVariant.cpp" />
+    <ClCompile Include="src\Modules\Render\Shaders\ShaderVariants.cpp" />
     <ClCompile Include="src\Modules\Render\Material\MaterialInstancing.cpp" />
     <ClCompile Include="src\Modules\Render\Mesh\MeshInstancing.cpp" />
     <ClCompile Include="src\Common\pch.cpp">

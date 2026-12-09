@@ -12,9 +12,12 @@ namespace rei::render
 {
     namespace
     {
+        constexpr std::string_view UTF8_BOM = "\xEF\xBB\xBF";
+
         struct ShaderPragmas
         {
             bool MeshInstancing = false;
+            bool LightingOnly = false;
             ShaderBlendMode BlendMode = ShaderBlendMode::Alpha;
         };
 
@@ -32,6 +35,7 @@ namespace rei::render
                     const auto directive = code.substr(first, code.find_last_not_of(" \t\r") - first + 1);
                     if (!directive.starts_with("#pragma rei ")) break;
                     if (directive == "#pragma rei mesh_instancing") pragmas.MeshInstancing = true;
+                    else if (directive == "#pragma rei lighting_only") pragmas.LightingOnly = true;
                     else if (directive == "#pragma rei blend opaque") pragmas.BlendMode = ShaderBlendMode::Opaque;
                     else if (directive == "#pragma rei blend alpha") pragmas.BlendMode = ShaderBlendMode::Alpha;
                     else if (directive == "#pragma rei blend cutout") pragmas.BlendMode = ShaderBlendMode::Cutout;
@@ -50,7 +54,11 @@ namespace rei::render
             for (const auto& includeAssetId : includeAssetIds)
             {
                 const auto includeAsset = GetAssetManager().GetById<assets::TextAsset>(includeAssetId);
-                block += "\n" + includeAsset->GetValue();
+                REI_THROW_IF(!includeAsset.IsLoaded(), "Unable to load shader include: " + includeAssetId);
+                auto source = std::string_view(includeAsset->GetValue());
+                if (source.starts_with(UTF8_BOM)) source.remove_prefix(UTF8_BOM.size());
+                block += '\n';
+                block += source;
             }
 
             block += "\n// --- SHADER " + blockName + " INCLUDES END ---\n";
@@ -85,12 +93,11 @@ namespace rei::render
 
     ShaderGenerator::Sources ShaderGenerator::ComposeSources(std::string content) const
     {
-        constexpr std::string_view utf8Bom = "\xEF\xBB\xBF";
-        if (content.starts_with(utf8Bom)) content.erase(0, utf8Bom.size());
+        if (content.starts_with(UTF8_BOM)) content.erase(0, UTF8_BOM.size());
 
         const auto pragmas = ExtractShaderPragmas(content);
         return {ComposeVertexSource(content), ComposeFragmentSource(content),
-            pragmas.MeshInstancing ? ComposeVertexSource(content, true) : std::string{}, pragmas.BlendMode};
+            pragmas.MeshInstancing ? ComposeVertexSource(content, true) : std::string{}, pragmas.BlendMode, pragmas.LightingOnly};
     }
 
     std::string ShaderGenerator::ComposeVertexSource(const std::string& content) const

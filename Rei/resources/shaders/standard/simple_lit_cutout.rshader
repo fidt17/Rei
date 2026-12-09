@@ -1,4 +1,5 @@
 #pragma rei mesh_instancing
+#pragma rei lighting_only
 #pragma rei blend cutout
 
 #ifdef VERTEX

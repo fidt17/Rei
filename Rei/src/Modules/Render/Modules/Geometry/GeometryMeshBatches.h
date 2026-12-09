@@ -27,7 +27,7 @@ namespace rei::render
 
         explicit GeometryMeshBatches(const LightingRenderModule& lighting) : _lighting(lighting) {}
 
-        void Build(std::span<const FrameMesh> meshes, GeometrySortingRange range);
+        void Build(std::span<const FrameMesh> meshes, GeometrySortingRange range, bool lightingOnly = false);
         static bool CanReorder(const Material& material);
         const Batch* FindBatch(size_t meshIndex) const;
         size_t GetBatchCount() const { return _batches.size(); }
@@ -42,7 +42,7 @@ namespace rei::render
         };
 
         void GroupCompatibleMeshes(std::span<const FrameMesh> meshes, GeometrySortingRange range);
-        void PrepareBatches(std::span<const FrameMesh> meshes);
+        void PrepareBatches(std::span<const FrameMesh> meshes, bool lightingOnly);
 
         const LightingRenderModule& _lighting;
         MeshBatchBuilder _instanceMatrices;

@@ -13,9 +13,14 @@
 
 namespace
 {
-    void SetBackgroundColor(const rei::render::Color& color)
+    void SetBackgroundColor(const rei::render::Color& color, const bool neutral = false)
     {
-        const auto linear = color.ToLinear();
+        auto linear = color.ToLinear();
+        if (neutral)
+        {
+            const auto luminance = 0.2126f * linear.r + 0.7152f * linear.g + 0.0722f * linear.b;
+            linear.r = linear.g = linear.b = luminance;
+        }
         glClearColor(linear.r, linear.g, linear.b, linear.a);
     }
 
@@ -156,14 +161,14 @@ void rei::render::DefaultRenderScenario::RenderShadowedScene(const RenderMode mo
         profiling::Count(profiling::markers::MSAA_SAMPLE_COUNT.Id, samples);
         _mainFrameBuffer.ResolveColor();
     }
-    RenderToScreen();
+    RenderToScreen(mode);
 }
 
 void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const FrameMesh> meshes, const RenderMode mode)
 {
-    const auto samples = mode == Shaded ? _msaaSamples : 0;
+    const auto samples = UsesSceneAntiAliasing(mode) ? _msaaSamples : 0;
     _mainFrameBuffer.EnableBuffer(_cameraModule->GetWidth(), _cameraModule->GetHeight(), samples);
-    SetBackgroundColor(_cameraModule->GetBackgroundColor());
+    SetBackgroundColor(_cameraModule->GetBackgroundColor(), mode == LightingOnly);
     ClearRenderTarget();
 
     if (GetEngine().IsEditor())
@@ -176,7 +181,13 @@ void rei::render::DefaultRenderScenario::RenderHdrScene(const std::span<const Fr
     if (mode == RenderMode::DirectionalShadowCascades)
         RenderDirectionalCascadePreview(meshes);
     else
-        _geometry.RenderScene(meshes, (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1);
+        _geometry.RenderScene(meshes, (std::numeric_limits<i32>::lowest)(), SORTING_ORDER_POST_PROCESSING - 1, mode == LightingOnly);
+
+    if (mode == LightingOnly)
+    {
+        REI_PROFILE_SCOPE(profiling::markers::OVERLAY_GEOMETRY.Id, _gpuOverlayGeometry);
+        _geometry.RenderScene(meshes, SORTING_ORDER_POST_PROCESSING + 1, SORTING_ORDER_MAX_VALUE, true);
+    }
 }
 
 void rei::render::DefaultRenderScenario::RenderDirectionalCascadePreview(const std::span<const FrameMesh> meshes)
@@ -213,7 +224,7 @@ void rei::render::DefaultRenderScenario::RenderSceneHelpers()
     }
 }
 
-void rei::render::DefaultRenderScenario::RenderToScreen() const
+void rei::render::DefaultRenderScenario::RenderToScreen(const RenderMode mode) const
 {
     ClearScreen();
     {
@@ -221,7 +232,8 @@ void rei::render::DefaultRenderScenario::RenderToScreen() const
         _postProcessingModule->Render(_mainFrameBuffer);
     }
     _outline->RenderOutlineFrame();
-    RenderUiAndOverlayGeometry();
+    if (mode == LightingOnly) _uiRenderModule->Render();
+    else RenderUiAndOverlayGeometry();
 }
 
 void rei::render::DefaultRenderScenario::RenderSceneGeometry() const

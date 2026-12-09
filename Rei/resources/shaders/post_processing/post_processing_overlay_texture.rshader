@@ -1,4 +1,6 @@
-﻿#ifdef VERTEX
+﻿#pragma rei lighting_only
+
+#ifdef VERTEX
     void main()
     {
         gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0); 
@@ -11,6 +13,11 @@
 
     void main()
     {   
-        FragColor = REI_ApplyToneMapping(REI_Sample(_tex));
+        vec4 color = REI_Sample(_tex);
+#ifdef REI_LIGHTING_ONLY
+        // Transparency has already been composited into the scene buffer.
+        color.a = 1.0;
+#endif
+        FragColor = REI_ApplyToneMapping(color);
     }
 #endif

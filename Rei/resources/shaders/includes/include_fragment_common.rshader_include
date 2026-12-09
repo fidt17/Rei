@@ -211,5 +211,8 @@ vec4 REI_ShadeSimpleLit(sampler2D mainTexture, vec4 tint, float shininess)
     vec3 direct = REI_CalculatePointLight(shininess) + REI_CalculateSpotLight(shininess)
         + REI_CalculateDirectionalLight(shininess);
     vec4 baseColor = REI_Sample(mainTexture) * tint;
+#ifdef REI_LIGHTING_ONLY
+    baseColor.rgb = vec3(0.5);
+#endif
     return vec4(baseColor.rgb * (ambient + direct), baseColor.a);
 }

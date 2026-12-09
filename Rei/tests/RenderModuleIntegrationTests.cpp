@@ -129,11 +129,14 @@ namespace
     }
 }
 
-TEST_CASE("Alpha cutoff matches geometry and shadow depth", "[native][gl][shader][alpha-cutout][isolated]")
+TEST_CASE("Alpha cutoff matches geometry and handles unavailable shadow shaders", "[native][gl][shader][alpha-cutout][isolated]")
 {
     IsolatedGl([]
     {
-        NativeRenderFixture fixture;
+        bool cutoutShadows = true;
+        SECTION("Geometry and shadow depth use the same cutoff") {}
+        SECTION("An unavailable shadow shader leaves its depth clear") { cutoutShadows = false; }
+        NativeRenderFixture fixture(cutoutShadows);
         const auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_CUTOUT_ASSET_ID);
         const auto texture = fixture.Scene.Assets->CreateAsset<render::Texture>(1, 1, GL_RGBA, std::vector<u8>{255, 255, 255, 128});
         render::Material material(shader);
@@ -181,7 +184,8 @@ TEST_CASE("Alpha cutoff matches geometry and shadow depth", "[native][gl][shader
             glFramebufferTextureLayer(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadows.GetTexture(), 0, 0);
             glReadBuffer(GL_NONE);
             REQUIRE(glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
-            CHECK(std::abs(readDepth() - expectedDepth) < 0.0001f);
+            const auto expectedShadowDepth = cutoutShadows ? expectedDepth : emptyDepth;
+            CHECK(std::abs(readDepth() - expectedShadowDepth) < 0.0001f);
         }
         glDeleteFramebuffers(1, &shadowRead);
         shadows.Dispose();
@@ -1104,6 +1108,108 @@ TEST_CASE("SHADER_CONTEXT01 shader batch rebinds shared programs when GL context
         shader->SetFloat("_Shininess", 3);
         REQUIRE(ReadFloatUniform(*shader.Get(), "_Shininess") == 3);
         REQUIRE(glGetError() == GL_NO_ERROR);
+    });
+}
+
+TEST_CASE("Lighting Only preserves light color and cutout coverage while neutralizing the material", "[native][gl][lighting-only][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        auto camera = MakeCamera(fixture);
+        const auto ambientEntity = fixture.Scene.Entity(101);
+        fixture.Scene.Add(ambientEntity, 7307, false);
+        fixture.Scene.Registry->Get<ActiveTag>(ambientEntity);
+        auto& ambient = fixture.Scene.Registry->Get<render::AmbientLight>(ambientEntity);
+        fixture.Scene.World->Refresh();
+        render::LightingRenderModule lighting(camera);
+        render::FrameModelMatrices matrices;
+        render::GeometryRenderModule geometry(*camera, lighting, matrices);
+
+        const auto shader = fixture.Scene.Assets->GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_CUTOUT_ASSET_ID);
+        const auto texture = fixture.Scene.Assets->CreateAsset<render::Texture>(1, 1, GL_RGBA, std::vector<u8>{255, 0, 0, 128});
+        render::Material material(shader);
+        material.SetTexture("_MainTex", texture);
+        material.SetFloat("_AlphaCutoff", 0.25f);
+        render::Model model("cutout quad", render::Mesh("quad", {
+            {{-0.5f, -0.5f, 0}, {0, 0, 1}, {0, 0}}, {{0.5f, -0.5f, 0}, {0, 0, 1}, {1, 0}},
+            {{0.5f, 0.5f, 0}, {0, 0, 1}, {1, 1}}, {{-0.5f, 0.5f, 0}, {0, 0, 1}, {0, 1}}
+        }, {0, 1, 2, 0, 2, 3}));
+        model.PostLoad();
+
+        const auto at = [&](const i32 entityId, const f32 x)
+        {
+            auto matrix = glm::mat4(1);
+            matrix[3] = glm::vec4(x, 0, 4, 1);
+            return render::FrameMesh{fixture.Scene.Entity(entityId), model, material, matrix};
+        };
+        const std::array meshes{at(102, 0), at(103, -1.5f), at(104, 1.5f)};
+        render::FrameBuffer target(32, 32, render::FrameBufferFormat::LinearHdr);
+        target.EnableBuffer(32, 32);
+        glViewport(0, 0, 32, 32);
+
+        const auto draw = [&](const bool lightingOnly, const std::span<const render::FrameMesh> visible)
+        {
+            lighting.OnBeforeRender();
+            glClearColor(0, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            geometry.RenderScene(visible, 0, SORTING_ORDER_POST_PROCESSING - 1, lightingOnly);
+            lighting.OnAfterRender();
+            return ReadPixel();
+        };
+        RequirePixel(draw(false, meshes), {255, 0, 0, 255});
+        RequirePixel(draw(true, meshes), {128, 128, 128, 255});
+        const auto& variant = shader->GetLightingOnlyVariant();
+        CHECK(&variant != shader.Get());
+        CHECK(variant.GetMeshInstancedVariant() != nullptr);
+        RequirePixel(draw(true, std::span(meshes).first(1)), {128, 128, 128, 255});
+
+        ambient.REI_SET(SerializedField("_strength", 0.5f));
+        RequirePixel(draw(true, meshes), {64, 64, 64, 255});
+        material.SetFloat("_AlphaCutoff", 0.75f);
+        RequirePixel(draw(true, meshes), {0, 0, 0, 255});
+        material.SetFloat("_AlphaCutoff", 0.25f);
+        RequirePixel(draw(false, meshes), {128, 0, 0, 255});
+
+        ambient.REI_SET(SerializedField("_color", {{"r", {{"Value", 0.0f}}}, {"g", {{"Value", 0.0f}}},
+            {"b", {{"Value", 1.0f}}}, {"a", {{"Value", 1.0f}}}}));
+        RequirePixel(draw(true, meshes), {0, 0, 64, 255});
+        CHECK(glGetError() == GL_NO_ERROR);
+    });
+}
+
+TEST_CASE("Lighting Only output preserves RGB light without blending in the back buffer", "[native][gl][lighting-only][isolated]")
+{
+    IsolatedGl([]
+    {
+        NativeRenderFixture fixture;
+        auto camera = MakeCamera(fixture);
+        render::PostProcessingModule module(camera);
+        module.Setup();
+        render::FrameBuffer source(32, 32, render::FrameBufferFormat::LinearHdr);
+        glClearColor(1, 0, 0, 0.5f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        render::FrameBuffer target(32, 32);
+        glClearColor(0, 0, 1, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_DEPTH_TEST);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        render::RendererSettings settings;
+        settings.SetFxaaEnabled(false);
+        settings.SetToneMapping(render::Off);
+        const auto draw = [&](const RenderMode mode)
+        {
+            camera->GetCamera().Get().SetRenderMode(mode);
+            module.OnBeforeRender(settings);
+            module.Render(source);
+            module.OnAfterRender();
+            return ReadPixel();
+        };
+        RequirePixel(draw(LightingOnly), {255, 0, 0, 255});
+        glDisable(GL_BLEND);
+        RequirePixel(draw(Shaded), {255, 0, 0, 128});
     });
 }
 

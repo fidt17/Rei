@@ -22,7 +22,7 @@ namespace rei::render
     public:
         GeometryRenderModule(const CameraModule& camera, const LightingRenderModule& lighting, FrameModelMatrices& modelMatrices);
 
-        void RenderScene(std::span<const FrameMesh> meshes, i32 minSortingOrder, i32 maxSortingOrder);
+        void RenderScene(std::span<const FrameMesh> meshes, i32 minSortingOrder, i32 maxSortingOrder, bool lightingOnly = false);
         void RenderSceneWithOverrideMaterial(std::span<const FrameMesh> meshes, const Material& material, i32 minSortingOrder, i32 maxSortingOrder) const;
         void Render(i32 minSortingOrder, i32 maxSortingOrder) const;
         void RenderWithOverrideMaterial(const assets::AssetRef<Material>& material) const;

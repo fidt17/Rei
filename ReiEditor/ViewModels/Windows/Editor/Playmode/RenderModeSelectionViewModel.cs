@@ -73,6 +73,7 @@ public class RenderModeSelectionViewModel : BaseViewModel
     private void ConfigureOptions()
     {
         _modeNames.Add("Shaded", RenderMode.Shaded);
+        _modeNames.Add("Lighting Only", RenderMode.LightingOnly);
         _modeNames.Add("Wireframe (Lines)", RenderMode.WireframeLines);
         _modeNames.Add("Wireframe (Points)", RenderMode.WireframePoints);
         _modeNames.Add("Depth", RenderMode.Depth);

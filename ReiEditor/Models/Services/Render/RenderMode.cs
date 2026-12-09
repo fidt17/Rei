@@ -15,5 +15,6 @@ public enum RenderMode
     BVH = 6,
     SpotLightDepth = 7,
     SpotLightShadowMask = 8,
-    DirectionalShadowCascades = 9
+    DirectionalShadowCascades = 9,
+    LightingOnly = 10
 }

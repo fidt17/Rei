@@ -51,12 +51,12 @@ namespace rei::render
         };
     }
 
-    void GeometryMeshBatches::Build(const std::span<const FrameMesh> meshes, const GeometrySortingRange range)
+    void GeometryMeshBatches::Build(const std::span<const FrameMesh> meshes, const GeometrySortingRange range, const bool lightingOnly)
     {
         REI_PROFILE_SCOPE(profiling::markers::GEOMETRY_MESH_BATCHING.Id);
         _batchByMesh.assign(meshes.size(), NO_BATCH);
         GroupCompatibleMeshes(meshes, range);
-        PrepareBatches(meshes);
+        PrepareBatches(meshes, lightingOnly);
     }
 
     bool GeometryMeshBatches::CanReorder(const Material& material)
@@ -88,14 +88,15 @@ namespace rei::render
         }
     }
 
-    void GeometryMeshBatches::PrepareBatches(const std::span<const FrameMesh> meshes)
+    void GeometryMeshBatches::PrepareBatches(const std::span<const FrameMesh> meshes, const bool lightingOnly)
     {
         for (const auto& group : _groups)
         {
             if (group.Members.size() < MIN_MESH_BATCH_SIZE) continue;
             const auto firstIndex = group.Members.front();
             const auto& first = meshes[firstIndex];
-            const auto* program = first.DrawMaterial.GetShader().GetMeshInstancedVariant();
+            const auto& shader = first.DrawMaterial.GetShader();
+            const auto* program = (lightingOnly ? shader.GetLightingOnlyVariant() : shader).GetMeshInstancedVariant();
             if (program == nullptr) continue;
 
             const auto& geometry = first.ModelAsset.GetMeshes().front();
