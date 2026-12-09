@@ -5,6 +5,7 @@
 #include "glm/gtc/matrix_transform.hpp"
 #include "support/NativeRenderPipelineFixture.h"
 #include "Modules/Render/Modules/Lighting/LightGizmoGeometry.h"
+#include "Modules/Render/Modules/Lighting/Shadows/Maps/DirectionalShadowCascades.h"
 #include "rei_behaviours/render/light/DirectionalLight.h"
 
 using namespace rei;
@@ -79,17 +80,46 @@ TEST_CASE("Directional caster rectangle keeps filter borders and shadows from up
     CHECK_FALSE(intersects({0, 0, 1.2f}));
 }
 
-TEST_CASE("Directional shadow pass submits only casters overlapping the cascade rectangle", "[native][gl][lighting][directional-light][engine-integration][isolated]")
+TEST_CASE("Directional caster contour clips empty corners and keeps the PCF border", "[native][directional-light]")
+{
+    const render::ShadowCasterContour::ClipPoints diamond{{
+        {0, 0.65f}, {0.65f, 0}, {0, -0.65f}, {-0.65f, 0},
+        {0, 0}, {0, 0.65f}, {0.2f, 0}, {0.2f, 0.2f}
+    }};
+    const auto raw = render::ShadowCasterContour::FromClipPoints(diamond, 0);
+    const auto padded = render::ShadowCasterContour::FromClipPoints(diamond, 0.03f);
+    REQUIRE_FALSE(padded.IsEmpty());
+
+    math::Bounds box;
+    box.Include({-0.04f, -0.04f, -0.04f});
+    box.Include({0.04f, 0.04f, 0.04f});
+    const auto translated = [](const glm::vec3& position) { return glm::translate(glm::mat4(1), position); };
+    CHECK(padded.Intersects(box, translated({0.25f, 0.25f, -200})));
+    CHECK_FALSE(padded.Intersects(box, translated({0.52f, 0.52f, -200})));
+    CHECK_FALSE(raw.Intersects(box, translated({0.38f, 0.38f, 0})));
+    CHECK(padded.Intersects(box, translated({0.38f, 0.38f, 0})));
+    CHECK_FALSE(padded.Intersects(box, translated({0.42f, 0.42f, 0})));
+    CHECK(padded.Intersects({}, translated({10, 10, 0})));
+
+    render::ShadowCasterContour::ClipPoints collinear;
+    for (size_t i = 0; i < collinear.size(); ++i) collinear[i] = glm::vec2(static_cast<f32>(i), 0);
+    CHECK(render::ShadowCasterContour::FromClipPoints(collinear, 0.03f).IsEmpty());
+}
+
+TEST_CASE("Directional shadow pass rejects casters outside the rectangle or contour", "[native][gl][lighting][directional-light][engine-integration][isolated]")
 {
     Isolated([]
     {
         NativeEngineFixture engine(internal::engine::PlayMode, "cascade caster rectangle", PrepareRenderResources);
         engine.Start();
         ecs::Entity sideCaster = ecs::NULL_ENTITY;
+        ecs::Entity cameraEntity = ecs::NULL_ENTITY;
+        ecs::Entity sun = ecs::NULL_ENTITY;
         engine.OnEngineThread([&]
         {
             ECS_WORLD(GetInternalWorld());
-            auto& camera = GET(CreateCamera(), render::Camera);
+            cameraEntity = CreateCamera();
+            auto& camera = GET(cameraEntity, render::Camera);
             camera.SetPerspective(render::Perspective);
             camera.REI_SET(SerializedField("_fov", 10.0f));
             GetEngine().SetProjectRendererSettings(GetAssetManager().CreateAsset<render::RendererSettings>());
@@ -97,7 +127,7 @@ TEST_CASE("Directional shadow pass submits only casters overlapping the cascade 
             CreateMesh(10, render::Color::White());
             sideCaster = CreateMesh(10, render::Color::White());
             GET(sideCaster, Transform).SetLocalPosition({8, 0, 0});
-            const auto sun = CreateEntity("rectangular cascade sun");
+            sun = CreateEntity("cascade sun");
             GetEntityManager().AddBehaviour(sun, 7320, nlohmann::json(), false);
             GET(sun, render::DirectionalLight).SetCastShadows(true);
             Refresh();
@@ -124,6 +154,30 @@ TEST_CASE("Directional shadow pass submits only casters overlapping the cascade 
             GET(sideCaster, Transform).SetLocalPosition({0, 0, 1});
         });
         CHECK(nearCascadeSubmissions() == 2);
+
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            auto& camera = GET(cameraEntity, render::Camera);
+            camera.SetPerspective(render::Orthographic);
+            GET(cameraEntity, Transform).SetRotation(math::Vector3(0, 0, 45));
+            const auto cameraProjection = camera.GetProjectionMatrix();
+            const auto halfWidth = 1.0f / std::abs(cameraProjection[0][0]);
+            const auto halfHeight = 1.0f / std::abs(cameraProjection[1][1]);
+            const auto corner = 0.9f * std::sqrt(0.5f) * (halfWidth + halfHeight);
+            auto& transform = GET(sideCaster, Transform);
+            transform.SetLocalPosition({corner, corner, 0});
+            transform.SetLocalScale({0.025f, 0.025f, 1});
+
+            render::DirectionalShadowCascades cascades;
+            REQUIRE(render::BuildDirectionalShadowCascades(GET(sun, render::DirectionalLight).GetWorldDirection(), camera.GetViewMatrix(),
+                cameraProjection, render::RendererSettings::Fallback().GetDirectionalShadows(), cascades));
+            const auto& cascade = cascades.Projections.front();
+            const auto modelToClip = cascade.WorldToLightClip * transform.CalculateWorldModelMatrix();
+            const auto& bounds = GET(sideCaster, render::MeshRenderer).GetModel()->GetBounds();
+            REQUIRE(math::IntersectsClipVolume(bounds, modelToClip, math::ClipNearPlane::Ignore, cascade.OrthographicCasterBounds));
+        });
+        CHECK(nearCascadeSubmissions() == 1);
         engine.Stop();
     }, 30000, 1024);
 }

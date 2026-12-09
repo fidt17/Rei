@@ -56,13 +56,18 @@ namespace
         return projection * glm::translate(glm::mat4(1), offset);
     }
 
-    rei::math::ClipRectangle BuildCasterRectangle(const SliceCorners& viewCorners, const glm::mat4& viewToLightClip, const i32 resolution)
+    rei::render::ShadowProjection BuildCascadeProjection(const SliceCorners& corners, const glm::mat4& worldToLight,
+        const glm::mat4& viewToLight, const i32 resolution)
     {
-        const glm::vec2 first(viewToLightClip * glm::vec4(viewCorners.front(), 1));
-        rei::math::ClipRectangle bounds{first, first};
-        for (const auto& corner : viewCorners)
+        const auto lightToClip = BuildStableProjection(corners, viewToLight, resolution);
+        const auto viewToLightClip = lightToClip * viewToLight;
+        rei::render::ShadowCasterContour::ClipPoints points;
+        for (size_t i = 0; i < points.size(); ++i)
+            points[i] = glm::vec2(viewToLightClip * glm::vec4(corners[i], 1));
+
+        rei::math::ClipRectangle bounds{points.front(), points.front()};
+        for (const auto& point : points)
         {
-            const glm::vec2 point(viewToLightClip * glm::vec4(corner, 1));
             bounds.Min = glm::min(bounds.Min, point);
             bounds.Max = glm::max(bounds.Max, point);
         }
@@ -70,7 +75,9 @@ namespace
         // Leave two texels for the 3x3 PCF filter and bilinear taps.
         constexpr f32 filterPaddingTexels = 2.0f;
         const auto padding = 2.0f * filterPaddingTexels / resolution;
-        return {glm::max(bounds.Min - padding, glm::vec2(-1)), glm::min(bounds.Max + padding, glm::vec2(1))};
+        return {lightToClip * worldToLight,
+            {glm::max(bounds.Min - padding, glm::vec2(-1)), glm::min(bounds.Max + padding, glm::vec2(1))},
+            rei::render::ShadowCasterContour::FromClipPoints(points, padding)};
     }
 }
 
@@ -101,11 +108,7 @@ bool rei::render::BuildDirectionalShadowCascades(const glm::vec3& lightDirection
         const auto blendStart = end - blendWidth;
         // The next map must already cover receivers in this slice's blend strip.
         const auto corners = GetSliceCorners(nearCorners, farCorners, previousBlendStart / depthSpan, end / depthSpan);
-        const auto lightToClip = BuildStableProjection(corners, viewToLight, settings.Resolution);
-        cascades.Projections[cascade] = {
-            lightToClip * worldToLight,
-            BuildCasterRectangle(corners, lightToClip * viewToLight, settings.Resolution)
-        };
+        cascades.Projections[cascade] = BuildCascadeProjection(corners, worldToLight, viewToLight, settings.Resolution);
         cascades.Depths[cascade] = {nearDepth + end, nearDepth + blendStart};
         previousEnd = end;
         previousBlendStart = blendStart;

@@ -198,7 +198,10 @@ u64 rei::render::ShadowDepthPass::BuildBatches(const ShadowProjection& projectio
     for (const auto& caster : casters)
     {
         const auto modelToLightClip = projection.WorldToLightClip * caster.ModelMatrix;
-        if (!math::IntersectsClipVolume(caster.LocalBounds.get(), modelToLightClip, nearPlane, projection.OrthographicCasterBounds))
+        const auto& bounds = caster.LocalBounds.get();
+        const auto& contour = projection.CasterContour;
+        if (!math::IntersectsClipVolume(bounds, modelToLightClip, nearPlane, projection.OrthographicCasterBounds)
+            || (!contour.IsEmpty() && !contour.Intersects(bounds, modelToLightClip)))
         {
             ++culled;
             continue;

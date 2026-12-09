@@ -19,6 +19,9 @@
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\SpotLightDepthMap.cpp">
       <Filter>src\Modules\Render\Modules\Lighting\Shadows\Maps</Filter>
     </ClCompile>
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterContour.h">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
+    </ClInclude>
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.h">
       <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
     </ClInclude>
@@ -26,6 +29,9 @@
       <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
     </ClInclude>
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterList.cpp">
+      <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterContour.cpp">
       <Filter>src\Modules\Render\Modules\Lighting\Shadows\Depth</Filter>
     </ClCompile>
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.cpp">

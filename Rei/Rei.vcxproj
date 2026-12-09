@@ -804,6 +804,7 @@
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\SpotLightDepthMap.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\DirectionalLightDepthMap.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\DirectionalShadowCascades.h" />
+    <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterContour.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowProjection.h" />
     <ClInclude Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.h" />
@@ -1055,6 +1056,7 @@
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\DirectionalLightDepthMap.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Maps\DirectionalShadowCascades.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterList.cpp" />
+    <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowCasterContour.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Depth\ShadowDepthPass.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightDepthPreview.cpp" />
     <ClCompile Include="src\Modules\Render\Modules\Lighting\Shadows\Debug\SpotLightShadowMask.cpp" />
