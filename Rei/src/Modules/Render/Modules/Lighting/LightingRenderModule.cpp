@@ -44,7 +44,8 @@ namespace rei::render
             _shadowMaps.Directional = &_directionalDepthMap;
         }
 
-        if (hasSpotLights && _spotDepthMap.Render(_snapshot.SpotLights, _snapshot.Settings.SpotShadows, casters))
+        if (hasSpotLights && _spotDepthMap.Render(_snapshot.SpotLights,
+            _cameraModule->GetProjectionMatrix() * _cameraModule->GetViewMatrix(), _snapshot.Settings.SpotShadows, casters))
         {
             _shadowMaps.Spot = &_spotDepthMap;
         }

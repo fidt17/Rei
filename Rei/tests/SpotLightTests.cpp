@@ -422,7 +422,7 @@ TEST_CASE("MESH_BATCH02 instanced and separate shadow draws produce equal depth"
         engine.Start();
         engine.OnEngineThread([]
         {
-            CreateCamera();
+            const auto camera = CreateCamera();
             const auto left = CreateMesh(6, render::Color::White());
             const auto right = CreateMesh(6, render::Color::White());
             ECS_WORLD(GetInternalWorld());
@@ -444,9 +444,11 @@ TEST_CASE("MESH_BATCH02 instanced and separate shadow draws produce equal depth"
             settings.Resolution = 128;
             render::LightSnapshot snapshot;
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
+            const auto& cameraComponent = GET(camera, render::Camera);
+            const auto worldToCameraClip = cameraComponent.GetProjectionMatrix() * cameraComponent.GetViewMatrix();
             const auto depth = [&]
             {
-                REQUIRE(map.Render(snapshot.SpotLights, settings, casters.Collect(meshes.Collect(matrices))));
+                REQUIRE(map.Render(snapshot.SpotLights, worldToCameraClip, settings, casters.Collect(meshes.Collect(matrices))));
                 std::vector<f32> data(settings.Resolution * settings.Resolution * render::SpotLightDepthMap::MAX_LIGHTS);
                 i32 previousTexture;
                 glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &previousTexture);
@@ -469,6 +471,94 @@ TEST_CASE("MESH_BATCH02 instanced and separate shadow draws produce equal depth"
     }, 30000, 1024);
 }
 
+TEST_CASE("SPOT_PIPE04 camera culls spot shadow layers while preserving a beam from outside the view", "[native][gl][engine-integration][spotlight][isolated]")
+{
+    Isolated([]
+    {
+        NativeEngineFixture engine(internal::engine::PlayMode, "spot shadow slots", PrepareRenderResources);
+        engine.Start();
+        ecs::Entity crossLight = ecs::NULL_ENTITY;
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            const auto camera = CreateCamera();
+            const auto receiver = CreateMesh(5, render::Color::White());
+            auto material = GetAssetManager().CreateAsset<render::Material>(
+                GetAssetManager().GetById<render::Shader>(REI_SHADER_SIMPLE_LIT_ASSET_ID));
+            material->SetColor("_Color", render::Color::White());
+            material->SetDepth(true);
+            GET(receiver, render::MeshRenderer).SetSharedMaterial(material);
+            const auto blocker = CreateMesh(0, render::Color::White());
+            GET(blocker, Transform).SetLocalPosition({-3.6f, 0, 2});
+            GET(blocker, Transform).SetLocalScale({0.25f, 0.25f, 1});
+
+            const auto makeSpot = [&](const math::Vector3& position, const f32 yaw, const f32 angle)
+            {
+                const auto entity = CreateEntity("spot shadow candidate");
+                GetEntityManager().AddBehaviour(entity, 7311, nlohmann::json(), false);
+                GET(entity, Transform).SetLocalPosition(position);
+                GET(entity, Transform).SetRotation(math::Vector3(0, yaw, 0));
+                auto& spot = GET(entity, render::SpotLight);
+                spot.SetStrength(70);
+                spot.SetRange(14);
+                spot.SetInnerAngle(angle - 4);
+                spot.SetOuterAngle(angle);
+                spot.SetCastShadows(true);
+                return entity;
+            };
+            const auto outside = makeSpot({30, 0, 0}, 0, 20);
+            crossLight = makeSpot({-6, 0, 0}, 50.1944f, 50);
+            const auto inside = makeSpot({3, 0, 0}, 0, 14);
+            Refresh();
+
+            const auto& cameraComponent = GET(camera, render::Camera);
+            const auto worldToCameraClip = cameraComponent.GetProjectionMatrix() * cameraComponent.GetViewMatrix();
+            const auto source = worldToCameraClip * glm::vec4(-6, 0, 0, 1);
+            REQUIRE(std::abs(source.x) > source.w);
+
+            render::LightSnapshot snapshot;
+            render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
+            const auto candidate = [&](const ecs::Entity entity)
+            {
+                const auto found = std::ranges::find(snapshot.SpotLights, entity, &render::LightSnapshot::SpotLightData::Entity);
+                REQUIRE(found != snapshot.SpotLights.end());
+                return *found;
+            };
+            const std::array lights{candidate(outside), candidate(crossLight), candidate(inside)};
+            render::SpotLightDepthMap map;
+            const render::RendererSettings::SpotShadows settings{.MaxCasters = 2, .Resolution = 128};
+            REQUIRE(map.Render(lights, worldToCameraClip, settings, {}));
+            CHECK(map.GetLayerCount() == 2);
+            CHECK(map.FindLayer(outside) == -1);
+            CHECK(map.FindLayer(crossLight) == 0);
+            CHECK(map.FindLayer(inside) == 1);
+
+            const auto away = worldToCameraClip * glm::translate(glm::mat4(1), {0, 100, 0});
+            CHECK_FALSE(map.Render(lights, away, settings, {}));
+            CHECK(map.GetLayerCount() == 0);
+            REQUIRE(map.RenderPreview(lights, settings.Resolution, {}));
+            CHECK(map.FindLayer(outside) == 0);
+            map.Dispose();
+        });
+
+        const auto center = [&]
+        {
+            const auto frame = Capture(engine);
+            return Pixel(*frame, frame->Width / 2, frame->Height / 2)[0];
+        };
+        const auto shadowed = center();
+        engine.OnEngineThread([&]
+        {
+            ECS_WORLD(GetInternalWorld());
+            GET(crossLight, render::SpotLight).SetCastShadows(false);
+        });
+        const auto lit = center();
+        REQUIRE(lit > 100);
+        CHECK(shadowed < lit / 2);
+        engine.Stop();
+    }, 30000, 1024);
+}
+
 TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygon offset", "[native][gl][engine-integration][spotlight][isolated]")
 {
     Isolated([]
@@ -477,7 +567,7 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
         engine.Start();
         engine.OnEngineThread([]
         {
-            CreateCamera();
+            const auto camera = CreateCamera();
             const auto mesh = CreateMesh(0, render::Color::White());
             const auto light = CreateEntity("shadow caster");
             GetEntityManager().AddBehaviour(light, 7311, nlohmann::json(), false);
@@ -492,9 +582,11 @@ TEST_CASE("SPOT_PIPE03 spot depth map biases sloped surfaces and restores polygo
             render::SpotLightDepthMap map;
             render::RendererSettings::SpotShadows shadows;
             render::LightSnapshot snapshot;
+            const auto& cameraComponent = registry->Get<render::Camera>(camera);
+            const auto worldToCameraClip = cameraComponent.GetProjectionMatrix() * cameraComponent.GetViewMatrix();
             const auto renderMap = [&]
             {
-                return map.Render(snapshot.SpotLights, shadows, casters.Collect(collector.Collect(modelMatrices)));
+                return map.Render(snapshot.SpotLights, worldToCameraClip, shadows, casters.Collect(collector.Collect(modelMatrices)));
             };
             render::LightCollector::Collect(render::RendererSettings::Fallback(), snapshot);
             const auto readCenterDepths = [&](const i32 layer)

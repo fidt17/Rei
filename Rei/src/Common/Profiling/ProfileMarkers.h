@@ -120,6 +120,8 @@ namespace rei::profiling::markers
     inline constexpr auto SHADOW_MESH_INSTANCES = MakeCounter("Rei.Render.Shadows.MeshInstances");
     inline constexpr auto SHADOW_MESH_DRAWS = MakeCounter("Rei.Render.Shadows.MeshDraws");
     inline constexpr auto SPOT_SHADOW_MESH_DRAWS = MakeCounter("Rei.Render.Shadows.Spot.MeshDraws");
+    inline constexpr auto SPOT_SHADOW_MAPS = MakeCounter("Rei.Render.Shadows.Spot.Maps");
+    inline constexpr auto SPOT_SHADOW_CULLED_LIGHTS = MakeCounter("Rei.Render.Shadows.Spot.CulledLights");
     inline constexpr auto CASCADE_1_MESH_DRAWS = MakeCounter("Rei.Render.Shadows.Directional.Cascade1.MeshDraws");
     inline constexpr auto CASCADE_2_MESH_DRAWS = MakeCounter("Rei.Render.Shadows.Directional.Cascade2.MeshDraws");
     inline constexpr auto CASCADE_3_MESH_DRAWS = MakeCounter("Rei.Render.Shadows.Directional.Cascade3.MeshDraws");
@@ -171,7 +173,7 @@ namespace rei::profiling::markers
         GPU_CASCADE_3_NS, GPU_CASCADE_3_SAMPLES, GPU_CASCADE_4_NS, GPU_CASCADE_4_SAMPLES,
         FRAME_MESH_VISITED, FRAME_MESH_COLLECTED, GEOMETRY_VISIBLE_MESHES, GEOMETRY_CULLED_MESHES, GEOMETRY_MESH_INSTANCES, GEOMETRY_MESH_DRAWS, SHADOW_MESH_INSTANCES, SHADOW_MESH_DRAWS,
         GEOMETRY_INSTANCED_DRAWS, GEOMETRY_INSTANCED_MESHES,
-        SPOT_SHADOW_MESH_DRAWS, CASCADE_1_MESH_DRAWS, CASCADE_2_MESH_DRAWS, CASCADE_3_MESH_DRAWS, CASCADE_4_MESH_DRAWS,
+        SPOT_SHADOW_MESH_DRAWS, SPOT_SHADOW_MAPS, SPOT_SHADOW_CULLED_LIGHTS, CASCADE_1_MESH_DRAWS, CASCADE_2_MESH_DRAWS, CASCADE_3_MESH_DRAWS, CASCADE_4_MESH_DRAWS,
         SHADOW_CASTERS, SHADOW_CULLED_CASTERS, SHADOW_CASTER_SUBMISSIONS,
         CASCADE_1_CASTER_SUBMISSIONS, CASCADE_2_CASTER_SUBMISSIONS, CASCADE_3_CASTER_SUBMISSIONS, CASCADE_4_CASTER_SUBMISSIONS,
         WORLD_MATRIX_BUILDS, DRAW_CALLS, VERTICES, TRIANGLES, MATERIAL_BINDS, PROPERTY_WRITES, UNIFORMS, SHADER_USE_CALLS,

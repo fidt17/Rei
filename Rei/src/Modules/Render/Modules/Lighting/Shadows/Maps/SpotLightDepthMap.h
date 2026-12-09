@@ -6,6 +6,7 @@
 #include "../../Frame/LightSnapshot.h"
 #include "rei_data_assets/render/RendererSettings.h"
 #include <array>
+#include <optional>
 #include <span>
 
 namespace rei::render
@@ -15,7 +16,8 @@ namespace rei::render
     public:
         SpotLightDepthMap() : _depthPass(1024, MAX_LIGHTS) {}
 
-        bool Render(std::span<const LightSnapshot::SpotLightData> lights, const RendererSettings::SpotShadows& settings, std::span<const ShadowCaster> casters);
+        bool Render(std::span<const LightSnapshot::SpotLightData> lights, const glm::mat4& worldToCameraClip,
+            const RendererSettings::SpotShadows& settings, std::span<const ShadowCaster> casters);
         bool RenderPreview(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution, std::span<const ShadowCaster> casters);
         void Dispose();
 
@@ -41,8 +43,8 @@ namespace rei::render
             f32 ConeSlope = 0;
         };
 
-        bool Render(std::span<const LightSnapshot::SpotLightData> lights, i32 resolution, i32 limit, bool requireShadowCaster, std::span<const ShadowCaster> casters);
-        void UpdateProjections(std::span<const LightSnapshot::SpotLightData> lights, i32 limit, bool requireShadowCaster);
+        bool RenderDepth(i32 resolution, std::span<const ShadowCaster> casters);
+        void UpdateProjections(std::span<const LightSnapshot::SpotLightData> lights, i32 limit, const std::optional<glm::mat4>& worldToCameraClip);
 
         static constexpr f32 NEAR_CLIP = 0.10f;
         profiling::GpuTimer _gpuShadows{profiling::markers::GPU_SPOT_SHADOWS_NS.Id, profiling::markers::GPU_SPOT_SHADOWS_SAMPLES.Id};
